@@ -1555,13 +1555,16 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const mode=()=>$('app').classList.contains('phones')?'r':'c';
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(pos))}catch(e){}};
   const get=k=>pos[mode()+':'+k]||(pos[mode()+':'+k]={x:0,y:0,s:1});
-  const NAMES={top:'Barra de cima',sheet0:'Ficha 1',sheet1:'Ficha 2',enemy:'Inimigo',mapBox:'Mapa',histBox:'Histórico',actor0:'Personagem 1',actor1:'Personagem 2'};
-  const BASEZ={top:8,sheet0:2,sheet1:2,enemy:5,mapBox:5,histBox:5,actor0:3,actor1:3};
+  const NAMES={top:'Barra de cima',sheet0:'Ficha 1',sheet1:'Ficha 2',enemy:'Inimigo',mapBox:'Mapa',histBox:'Histórico',actor0:'Personagem 1',actor1:'Personagem 2',cactor0:'Personagem 1 (combate)',cactor1:'Personagem 2 (combate)',stage:'Inimigo (centro)',fagDock:'Fagulhas'};
+  const BASEZ={top:8,sheet0:2,sheet1:2,enemy:5,mapBox:5,histBox:5,actor0:3,actor1:3,cactor0:1,cactor1:1,stage:1,fagDock:9};
   function groups(){
     const g=[{k:'top',main:document.querySelector('#app>header'),extra:[$('tipsBtn'),$('menuBtn'),$('menu')],resize:false}];
     document.querySelectorAll('#sheets .sheet').forEach(el=>g.push({k:'sheet'+el.dataset.i,main:el,resize:true}));
     ['enemy','mapBox','histBox'].forEach(id=>$(id)&&g.push({k:id,main:$(id),resize:true}));
-    [...$('actors').children].forEach((el,i)=>g.push({k:'actor'+i,main:el,resize:false,scale:true}));
+    const cb=$('app').classList.contains('combate');
+    [...$('actors').children].forEach((el,i)=>g.push({k:(cb?'cactor':'actor')+i,main:el,resize:false,scale:true}));
+    if(cb&&$('stage'))g.push({k:'stage',main:$('stage'),resize:false,scale:true});
+    if($('fagDock'))g.push({k:'fagDock',main:$('fagDock'),resize:false,scale:true});
     return g;
   }
   const groupByEl=el=>groups().find(g=>g.main===el||(g.extra||[]).includes(el));
@@ -1578,7 +1581,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   window.mpApplyPos=apply;
   // Alinhar: espelha os pares (fichas, inimigo/histórico, personagens), iguala altura e tamanho, arredonda para a grade de 4px
   function align(){const m=mode(),r4=n=>Math.round((n||0)/4)*4;
-    [['sheet0','sheet1'],['enemy','histBox'],['actor0','actor1']].forEach(([a,b])=>{const A=pos[m+':'+a],B=pos[m+':'+b];if(!A&&!B)return;
+    [['sheet0','sheet1'],['enemy','histBox'],['actor0','actor1'],['cactor0','cactor1']].forEach(([a,b])=>{const A=pos[m+':'+a],B=pos[m+':'+b];if(!A&&!B)return;
       const va=get(a),vb=get(b),dx=r4(((va.x||0)-(vb.x||0))/2),y=r4(((va.y||0)+(vb.y||0))/2),sc=Math.round(((va.s||1)+(vb.s||1))/2*100)/100;
       va.x=dx;vb.x=-dx;va.y=vb.y=y;va.s=vb.s=sc;
       if(va.w||vb.w)va.w=vb.w=r4(((va.w||vb.w)+(vb.w||va.w))/2);if(va.h||vb.h)va.h=vb.h=r4(((va.h||vb.h)+(vb.h||va.h))/2)});
@@ -2224,7 +2227,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const FULL={};['golem','cervo'].forEach(k=>{const t=new Image();t.onload=()=>{FULL[k]=t.src;renderStage()};t.src=`img/inimigo-${k}-full.webp`});
   const st=document.createElement('div');st.id='stage';st.className='ui';st.setAttribute('aria-live','polite');
   st.innerHTML='<div class="sg-pic"><img alt=""><i class="sg-crack"></i></div><div class="sg-name"></div><div class="sg-bar"><i></i><b></b></div><div class="sg-stats"></div>';
-  app.append(st);
+  ($('actors')&&$('actors').parentElement===app?$('actors').before(st):app.append(st));
   let lastHp=null,lastOn=false;
   function renderStage(){const e=state.enemy;if(!e)return;st.classList.toggle('on',!!e.on);app.classList.toggle('combate',inCombat());
     if(e.on!==lastOn){lastOn=e.on;renderActors()}
@@ -2262,7 +2265,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     bt.onclick=()=>{try{localStorage.setItem('rpg3dt.pose'+i,pose(i)%4+1)}catch(e){}lbl();renderActors()};return bt};
   const eb=$('editLayout');if(eb)eb.before(mk(0),mk(1));
   const css=document.createElement('style');css.textContent=`
-  #stage{position:absolute;left:50%;top:150px;transform:translateX(-50%);width:660px;display:none;flex-direction:column;align-items:center;z-index:2;pointer-events:none}
+  #stage{position:absolute;left:50%;top:150px;transform:translateX(-50%);width:660px;display:none;flex-direction:column;align-items:center;z-index:1;pointer-events:none}
   #stage.on{display:flex}
   #stage .sg-pic{position:relative;width:640px;height:430px;display:flex;align-items:flex-end;justify-content:center}
   #stage .sg-pic::before{content:'';position:absolute;left:50%;bottom:-8px;width:300px;height:34px;margin-left:-150px;border-radius:50%;background:radial-gradient(closest-side,#000c,#0000);pointer-events:none}
@@ -2289,7 +2292,8 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #stage .sg-stats{display:flex;gap:26px;font:600 19px Grenze,serif;color:#dccaa3;text-shadow:0 1px 3px #000,0 0 8px #000}
   #stage .sg-stats b{color:#fff4dc;font-weight:700;margin-left:4px}
   #app.combate #scene{opacity:0;pointer-events:none;transition:opacity .4s}
-  #app.combate #actors .actor{z-index:1!important;filter:drop-shadow(0 18px 22px #000c) drop-shadow(0 0 1px #000)}
+  #app.combate #actors .actor:not([style*="z-index"]){z-index:1!important}
+  #app.combate #actors .actor{filter:drop-shadow(0 18px 22px #000c) drop-shadow(0 0 1px #000)}
   #app .chunk{position:absolute;z-index:9;pointer-events:none;background:radial-gradient(circle at 35% 30%,#8c8a80,#55534b 55%,#2e2d28);box-shadow:inset -2px -3px 0 #0005}`;
   document.head.append(css);renderStage()})();
 </script><script>
