@@ -28,11 +28,11 @@ button:disabled:hover{border-color:#c9a25a55;background:#11162499}
 #art,#background,#shade,#mist,#actors{position:absolute;inset:0;pointer-events:none}
 #art{width:100%;height:100%;z-index:-5;transition:opacity .6s}
 #background{z-index:-4;background-size:cover;background-position:center}
-#shade{z-index:-3;background:linear-gradient(0deg,#07080ee6 0,#07080e80 22%,transparent 48%),linear-gradient(90deg,#07080e8c,transparent 22%,transparent 78%,#07080e8c)}
+#shade{z-index:-3;background:radial-gradient(ellipse 58% 62% at 0% 100%,#05060cf0,#05060c99 45%,transparent 75%),radial-gradient(ellipse 58% 62% at 100% 100%,#05060cf0,#05060c99 45%,transparent 75%),linear-gradient(0deg,#05060cdd 0,#05060c88 17%,transparent 40%),linear-gradient(90deg,#05060cc8 0,#05060c55 14%,transparent 28%,transparent 72%,#05060c55 86%,#05060cc8 100%),radial-gradient(ellipse 30% 13% at 50% 70%,#05060c70,transparent 100%)}
 #actors{z-index:-2}
 #mist{z-index:-1;background:radial-gradient(ellipse at 30% 92%,#c3c6d81c,transparent 55%),radial-gradient(ellipse at 75% 88%,#c3c6d814,transparent 50%);animation:mist 14s ease-in-out infinite alternate}
 @keyframes mist{to{transform:translateX(70px)}}
-.actor{position:absolute;bottom:0;height:900px;max-width:760px;object-fit:contain;filter:drop-shadow(0 20px 24px #000a);transform:translateX(-50%) scaleX(var(--flip,1));transition:left .4s,bottom .4s,height .4s}
+.actor{position:absolute;bottom:0;height:930px;max-width:760px;object-fit:contain;filter:drop-shadow(0 20px 24px #000a);transform:translateX(-50%) scaleX(var(--flip,1));transition:left .4s,bottom .4s,height .4s}
 .glass{background:linear-gradient(160deg,#161b2cd6,#0b0d14c7);border:1px solid #c9a25a40;border-radius:14px;box-shadow:0 18px 44px #000a,inset 0 1px 0 #ffffff12;backdrop-filter:blur(10px)}
 
 /* Topo */
@@ -173,6 +173,15 @@ h1{margin:0;font-size:41px;font-weight:500;letter-spacing:.3px;text-shadow:0 2px
 #trayBox{left:28px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #histBox{right:28px}
 #orns{position:absolute;inset:0;pointer-events:none;z-index:6}
+:root{--frame-slice:128;--frame-w:34px;--frame-out:10px;--frame-w-small:18px}
+#app.framed .glass{border:1px solid transparent;border-image:url(img/moldura.png) var(--frame-slice) / var(--frame-w) / var(--frame-out) stretch;border-radius:6px}
+#app.framed .sheet .head{margin-top:8px}
+#app.framed header .glass,#app.framed .pill,#app.framed #menuBtn,#app.framed #tipsBtn,#app.framed #menu{--frame-w:var(--frame-w-small);--frame-out:4px}
+.crestTop{position:absolute;width:150px;height:46px;background:var(--crest) no-repeat center/contain;filter:drop-shadow(0 3px 6px #000c)}
+.mandala{position:absolute;left:50%;top:50%;width:216px;height:216px;margin:-108px 0 0 -108px;transform:scaleY(.58);pointer-events:none;z-index:0}
+.mandala i{position:absolute;inset:0;background:var(--mandala) no-repeat center/contain;opacity:.7;animation:mandalaSpin 120s linear infinite}
+@keyframes mandalaSpin{to{transform:rotate(360deg)}}
+#app.mandalaOn .tray::before,#app.mandalaOn .tray::after{display:none}
 .orn{position:absolute;width:48px;height:48px;background:var(--orn) no-repeat center/contain}
 #app.divider .head{border-bottom:0;padding-bottom:18px;background:var(--div) no-repeat center bottom/auto 14px}
 #app.divider #histBox h3::before{content:'';display:block;height:14px;margin-bottom:6px;background:var(--div) no-repeat center/auto 14px}
@@ -420,7 +429,7 @@ const imageURL=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Z
 const sumAttrs=a=>Object.keys(attrs).reduce((t,k)=>t+(a[k]||0),0);
 const maxOf=p=>p.attrs.R*5;
 const outcome=r=>!r.diff||!r.faces.length?'':r.total>=r.diff+3?'crit':r.total>=r.diff?'ok':'fail';
-const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',x:i?75:25,y:0,size:900,flip:false,locked:false,rested:false});
+const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',x:i?85:15,y:0,size:930,flip:false,locked:false,rested:false});
 const fresh=()=>({campaign:'A Academia da Névoa',scene:1,active:0,attribute:'H',sides:6,count:1,free:false,diff:0,fagulhas:0,extraDie:0,unlocked:false,
   visited:{1:true},enemy:{on:false,preset:'golem',...ENEMIES.golem,hp:ENEMIES.golem.max},notes:{},images:{},players:['Mauricio','Fran'].map(freshPlayer),history:[]});
 function validate(raw){
@@ -440,12 +449,15 @@ function validate(raw){
   if(s.diff===-1&&!s.enemy.on)s.diff=0;
   s.players=raw.players.map((p,i)=>{p=p&&typeof p==='object'?p:{};let a={};for(const k in attrs)a[k]=clamp(p.attrs?.[k],0,5);a.R=Math.max(1,a.R);
     return {name:str(p.name,30),attrs:a,hp:clamp(p.hp,0,a.R*5),mp:clamp(p.mp,0,a.R*5),items:str(p.items,2000),notes:str(p.notes,2000),png:imageURL(p.png),
-      x:clamp(p.x??(i?75:25),0,100),y:clamp(p.y??0,0,500),size:clamp(p.size??900,100,1000),flip:!!p.flip,
+      ...charPos(p,i),flip:!!p.flip,
       locked:typeof p.locked==='boolean'?p.locked:sumAttrs(a)===BUDGET,rested:!!p.rested}});
   s.history=(Array.isArray(raw.history)?raw.history:[]).slice(-50).filter(r=>r&&Array.isArray(r.faces)&&SIDES.includes(+r.sides)&&Object.hasOwn(attrs,r.attr)).map(r=>{
     let faces=r.faces.slice(0,4).map(v=>clamp(v,1,+r.sides)),bonus=clamp(r.bonus,0,5);
     return {player:clamp(r.player,0,1),name:str(r.name,30),attr:r.attr,sides:+r.sides,faces,bonus,total:faces.length?faces.reduce((a,b)=>a+b,bonus):0,diff:clamp(r.diff,0,30),note:str(r.note,80)}});
   return s}
+function charPos(p,i){let x=clamp(p.x??(i?85:15),0,100),y=clamp(p.y??0,0,500),size=clamp(p.size??930,100,1000);
+  if((x===(i?75:25)&&size===900)||(x===(i?68:32)&&size===730))return {x:i?85:15,y:0,size:930};
+  return {x,y,size}}
 function makeRoll(s,player,attr,sides,n,diff,note=''){
   let p=s.players[player],faces=Array.from({length:n},()=>1+Math.floor(Math.random()*sides)),bonus=p.attrs[attr];
   return {player,name:p.name,attr,sides,faces,bonus,total:faces.reduce((a,b)=>a+b,bonus),diff,note}}
@@ -507,18 +519,24 @@ function loadAssets(){
   for(let n=1;n<=10;n++)probe(['webp','jpg','png'].map(e=>`img/cena-${n}.${e}`)).then(u=>{if(!u)return;found.scene[n]=u;if(state.scene===n)renderScene()});
   [0,1].forEach(i=>probe([`img/personagem-${i+1}.png`,`img/personagem-${i+1}.webp`]).then(u=>{if(u){found.actor[i]=u;renderActors()}}));
   probe(['img/ornamento-canto.png']).then(u=>{if(!u)return;ornOn=true;$('app').classList.add('ornate');$('app').style.setProperty('--orn',`url("${u}")`);renderTips()});
+  probe(['img/moldura.png']).then(u=>{if(!u)return;$('app').classList.add('framed');renderOrn();renderTips()});
+  probe(['img/crest.png']).then(u=>{if(!u)return;crestOn=true;$('app').style.setProperty('--crest',`url("${u}")`);renderOrn()});
+  probe(['img/mandala.png']).then(u=>{if(!u)return;$('app').classList.add('mandalaOn');$('app').style.setProperty('--mandala',`url("${u}")`);
+    for(const t of document.querySelectorAll('.tray')){if(t.querySelector('.mandala'))continue;let m=el('div','mandala');m.append(el('i'));t.prepend(m)}});
   probe(['img/ornamento-divisor.png']).then(u=>{if(!u)return;$('app').classList.add('divider');$('app').style.setProperty('--div',`url("${u}")`);renderTips()});
 }
 // Ornamentos: 4 cantos por painel, desenhados numa camada por cima (não são cortados pelo scroll)
-let ornOn=false;
+let ornOn=false,crestOn=false;
 const ORN_PANELS='#sheets .sheet,#game,#trayBox,#histBox,#enemy';
 function renderOrn(){
-  let box=$('orns');if(!ornOn){box.replaceChildren();return}
+  let box=$('orns');if(!ornOn&&!crestOn){box.replaceChildren();return}
+  let corners=ornOn&&!$('app').classList.contains('framed');
   let a=$('app').getBoundingClientRect(),sc=a.width/1920,out=[];
   for(const pnl of document.querySelectorAll(ORN_PANELS)){
     let r=pnl.getBoundingClientRect();if(!r.width)continue;
     let x=(r.left-a.left)/sc,y=(r.top-a.top)/sc,w=r.width/sc,h=r.height/sc;
-    for(const [dx,dy,fx,fy] of [[-10,-10,1,1],[w-38,-10,-1,1],[-10,h-38,1,-1],[w-38,h-38,-1,-1]]){
+    if(crestOn&&pnl.matches('#sheets .sheet,#game')){let c=el('i','crestTop');c.style.left=x+w/2-75+'px';c.style.top=y-40+'px';out.push(c)}
+    if(corners)for(const [dx,dy,fx,fy] of [[-10,-10,1,1],[w-38,-10,-1,1],[-10,h-38,1,-1],[w-38,h-38,-1,-1]]){
       let o=el('i','orn');o.style.left=x+dx+'px';o.style.top=y+dy+'px';o.style.transform=`scale(${fx},${fy})`;out.push(o)}
   }
   box.replaceChildren(...out);
