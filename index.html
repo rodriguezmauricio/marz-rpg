@@ -1384,13 +1384,19 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
 // 5. Formas orgânicas: nenhum painel com borda reta. SVG desenhado no tamanho de cada elemento.
 (function(){
   const NSV='http://www.w3.org/2000/svg';
-  function shape(w,h,r,d,bow){
-    const R=r+d,k=Math.sqrt(Math.max(R*R-d*d,0)),f=n=>Math.round(n*10)/10;
-    return `M${f(k)} ${f(d)}Q${f(w/2)} ${f(d+bow)} ${f(w-k)} ${f(d)}A${f(R)} ${f(R)} 0 0 0 ${f(w-d)} ${f(k)}`+
-      `Q${f(w-d-bow)} ${f(h/2)} ${f(w-d)} ${f(h-k)}A${f(R)} ${f(R)} 0 0 0 ${f(w-k)} ${f(h-d)}`+
-      `Q${f(w/2)} ${f(h-d-bow)} ${f(k)} ${f(h-d)}A${f(R)} ${f(R)} 0 0 0 ${f(d)} ${f(h-k)}`+
-      `Q${f(d+bow)} ${f(h/2)} ${f(d)} ${f(k)}A${f(R)} ${f(R)} 0 0 0 ${f(k)} ${f(d)}Z`;
+  // Cantos e curvas diferentes em cada lado: nada simétrico
+  function shape(w,h,r,d,bow,v){
+    v=v||{r:[1,1,1,1],b:[1,1,1,1]};
+    const f=n=>Math.round(n*10)/10,K=c=>{const R=r*v.r[c]+d;return [R,Math.sqrt(Math.max(R*R-d*d,0))]};
+    const [R0,k0]=K(0),[R1,k1]=K(1),[R2,k2]=K(2),[R3,k3]=K(3),B=v.b.map(x=>x*bow);
+    return `M${f(k0)} ${f(d)}Q${f(w*.42)} ${f(d+B[0])} ${f(w-k1)} ${f(d)}A${f(R1)} ${f(R1)} 0 0 0 ${f(w-d)} ${f(k1)}`+
+      `Q${f(w-d-B[1])} ${f(h*.55)} ${f(w-d)} ${f(h-k2)}A${f(R2)} ${f(R2)} 0 0 0 ${f(w-k2)} ${f(h-d)}`+
+      `Q${f(w*.6)} ${f(h-d-B[2])} ${f(k3)} ${f(h-d)}A${f(R3)} ${f(R3)} 0 0 0 ${f(d)} ${f(h-k3)}`+
+      `Q${f(d+B[3])} ${f(h*.4)} ${f(d)} ${f(k0)}A${f(R0)} ${f(R0)} 0 0 0 ${f(k0)} ${f(d)}Z`;
   }
+  const VARS=[{r:[1.5,.55,1.25,.45],b:[1.7,.4,1.1,.3],fl:[1,0,.62,0]},{r:[.5,1.45,.6,1.2],b:[1.2,.3,1.6,.5],fl:[0,1,0,.6]},
+    {r:[1.3,.7,.5,1.4],b:[1.5,.6,.4,1],fl:[1,0,0,.7]},{r:[.6,1.2,1.5,.5],b:[.5,1.3,1.4,.4],fl:[0,.75,1,0]}];
+  const seedOf=n=>{const t=(n.id||'')+(n.dataset.i||'')+[...n.classList].join('');let x=0;for(const c of t)x=(x*31+c.charCodeAt(0))|0;return Math.abs(x)};
   let uid=0;
   function draw(node){
     const w=node.offsetWidth,h=node.offsetHeight;if(!w||!h)return;
@@ -1400,16 +1406,17 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     if(!s){s=document.createElementNS(NSV,'svg');s.dataset.wh='';s.setAttribute('class','orgsvg');s.setAttribute('aria-hidden','true');node.prepend(s);s.dataset.id=++uid}
     if(s.dataset.wh===w+'x'+h)return;s.dataset.wh=w+'x'+h;
     const id='og'+s.dataset.id,fl=small?0:Math.min(118,Math.max(70,Math.min(w,h)*.42));
+    const V=VARS[seedOf(node)%VARS.length];
     s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.setAttribute('width',w);s.setAttribute('height',h);
     const fill=dark?`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2548" stop-opacity=".96"/><stop offset="1" stop-color="#0b1128" stop-opacity=".96"/></linearGradient>`
       :`<radialGradient id="${id}" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#f4e9cd"/><stop offset=".55" stop-color="#ead9b2"/><stop offset="1" stop-color="#d6bf8c"/></radialGradient>`;
-    const corners=fl?[[0,0,0],[w,0,90],[w,h,180],[0,h,270]].map(([x,y,a])=>`<image href="img/floreio.webp" width="${fl}" height="${fl}" x="${-fl*.16}" y="${-fl*.16}" transform="translate(${x} ${y}) rotate(${a})" preserveAspectRatio="xMidYMid meet"/>`).join(''):'';
+    const corners=fl?[[0,0,0],[w,0,90],[w,h,180],[0,h,270]].map(([x,y,a],c)=>{const z=fl*(V.fl[c]||0)*1.25;return z?`<image href="img/floreio.webp" width="${z}" height="${z}" x="${-z*.16}" y="${-z*.16}" transform="translate(${x} ${y}) rotate(${a})" preserveAspectRatio="xMidYMid meet"/>`:''}).join(''):'';
     const map=node.id==='mapBox';
     const fill2=map?`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${w}" height="${h}"><image href="img/mapa.webp" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/></pattern><radialGradient id="${id}v" cx=".5" cy=".5" r=".7"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>`:fill;
-    s.innerHTML=`<defs>${fill2}</defs>${map?`<path d="${shape(w,h,r,0,bow)}" fill="url(#${id})"/><path d="${shape(w,h,r,0,bow)}" fill="url(#${id}v)"/>`:''}`+(map?'':`<path class="ofill" d="${shape(w,h,r,0,bow)}" fill="url(#${id})"/>`)+
-      (dark||map?'':`<path d="${shape(w,h,r,0,bow)}" fill="none" stroke="#7a5220" stroke-opacity=".28" stroke-width="22" style="filter:blur(10px)"/>`)+
-      `<path class="o1" d="${shape(w,h,r,1.5,bow)}" fill="none" stroke="${dark?'#c9a25a':'#9c7330'}" stroke-width="2.6"/>`+
-      `<path class="o2" d="${shape(w,h,r,small?5:8,bow)}" fill="none" stroke="${dark?'#e2bd6a':'#b98a3e'}" stroke-opacity=".75" stroke-width="1.1"/>`+corners;
+    s.innerHTML=`<defs>${fill2}</defs>${map?`<path d="${shape(w,h,r,0,bow,V)}" fill="url(#${id})"/><path d="${shape(w,h,r,0,bow,V)}" fill="url(#${id}v)"/>`:''}`+(map?'':`<path class="ofill" d="${shape(w,h,r,0,bow,V)}" fill="url(#${id})"/>`)+
+      (dark||map?'':`<path d="${shape(w,h,r,0,bow,V)}" fill="none" stroke="#7a5220" stroke-opacity=".28" stroke-width="22" style="filter:blur(10px)"/>`)+
+      `<path class="o1" d="${shape(w,h,r,1.5,bow,V)}" fill="none" stroke="${dark?'#c9a25a':'#9c7330'}" stroke-width="2.6"/>`+
+      `<path class="o2" d="${shape(w,h,r,small?5:8,bow,V)}" fill="none" stroke="${dark?'#e2bd6a':'#b98a3e'}" stroke-opacity=".75" stroke-width="1.1"/>`+corners;
   }
   const ro=window.ResizeObserver?new ResizeObserver(es=>es.forEach(e=>draw(e.target))):null;
   function scan(){document.querySelectorAll('#app .pp,#app .plate').forEach(n=>{if(!n.classList.contains('org')){n.classList.add('org');ro&&ro.observe(n)}if(!n.querySelector(':scope>svg.orgsvg'))draw(n)})}
@@ -1420,7 +1427,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   .org::after{display:none!important}
   .orgsvg{position:absolute;left:0;top:0;z-index:-1;overflow:visible;pointer-events:none;filter:drop-shadow(0 14px 22px #000b)}
   .plate .orgsvg{filter:drop-shadow(0 6px 12px #000b)}
-  .sheet.org.active .orgsvg .o1{stroke:var(--pc);stroke-width:4;filter:drop-shadow(0 0 7px var(--pc))}
+  .sheet.org.active>.orgsvg .o1{stroke:var(--pc);stroke-width:4;filter:drop-shadow(0 0 7px var(--pc))}
   .tab{border-radius:22px/50%;padding:4px 28px 5px}
   #rail{display:none}
   #mapBox::before{display:none}
@@ -1581,6 +1588,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
       <div class="otx"><b class="hpv">0</b><small class="hpm">/0</small><span>Vida</span></div>
       <div class="mtx"><span>Magia</span> <b class="mpv">0/0</b></div>
       <div class="down">Desmaiado</div>
+      <img class="of a" src="img/floreio.webp" alt=""><img class="of b" src="img/floreio.webp" alt="">
     </div>
     <div class="hname"></div><div class="strip pp"><div class="slots"></div><div class="sub"><span class="roll"></span><span class="ph"></span></div></div>`;
     const slots=h.querySelector('.slots');
@@ -1653,12 +1661,11 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #app.phones .sheet .head{display:none}
   .hname{position:absolute;top:-6px;left:168px;font:italic 700 36px/1 'EB Garamond',serif;color:#fff4dc;text-shadow:0 2px 0 #0009,0 0 14px #000,0 0 3px #000;white-space:nowrap;pointer-events:none}
   .hud.p1 .hname{left:auto;right:168px;text-align:right}
-  .hname::after{content:'';display:block;height:2px;margin-top:5px;background:linear-gradient(90deg,var(--pc),transparent)}
-  .hud.p1 .hname::after{background:linear-gradient(270deg,var(--pc),transparent)}
+  .hname::after{content:'';display:block;height:2px;margin-top:5px;background:linear-gradient(90deg,#e2bd6a,transparent)}
+  .hud.p1 .hname::after{background:linear-gradient(270deg,#e2bd6a,transparent)}
   #app .strip.pp{position:relative;border:0;border-radius:0;background:var(--parch);box-shadow:none;margin:18px -26px 0;padding:12px 22px 9px 44px}
   #app .hud.p1 .strip.pp{padding:12px 44px 9px 22px}
   #app.phones .sheet.active .strip{box-shadow:none}
-  #app.phones .sheet.active .strip .orgsvg .o1{stroke:var(--pc);stroke-width:4;filter:drop-shadow(0 0 7px var(--pc))}
   .slot{background:radial-gradient(circle at 50% 35%,#fffaf0,#ecdcb6 70%,#d9c08c);border:1.5px solid #8a6a3a;box-shadow:inset 0 0 6px #7a522040,0 2px 3px #0003}
   .slot:hover{border-color:var(--pc);box-shadow:inset 0 0 6px #7a522040,0 0 10px color-mix(in srgb,var(--pc) 55%,transparent)}
   .slot img{filter:none;opacity:.92}
@@ -1669,7 +1676,14 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   .sub .roll.crit{color:#a9761b}.sub .roll.ok{color:#2f7a3b}.sub .roll.fail,.sub .roll.fumble{color:#a3262f}
   .sub .ph::before{background:#a89270}.sub .ph.on::before{background:#3f9a55;box-shadow:0 0 6px #3f9a55}
   .orb svg>circle:first-of-type{fill:#e9d6ab;stroke:#6e4a1a}
-  .mtx{color:#fff4dc;text-shadow:0 1px 3px #000,0 0 8px #2a3cff}`;
+  .mtx{color:#fff4dc;text-shadow:0 1px 3px #000,0 0 8px #2a3cff}
+  .orb .of{position:absolute;pointer-events:none;z-index:1;filter:drop-shadow(0 2px 3px #000a)}
+  .orb .of.a{left:-22px;top:-40px;width:150px;rotate:-14deg}
+  .orb .of.b{right:-34px;bottom:-30px;width:100px;rotate:168deg}
+  .hud.p1 .orb .of{scale:-1 1}
+  .hud.p1 .orb .of.a{left:auto;right:-22px;rotate:14deg}
+  .hud.p1 .orb .of.b{right:auto;left:-34px;rotate:-168deg}
+  .orb .otx,.orb .mtx,.orb .down{z-index:2}`;
   document.head.append(css);
   hudUpdate();
 })();
