@@ -1602,8 +1602,8 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const KEY='rpg3dt.pos';let pos={};try{pos=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
   for(const k in pos)if(Array.isArray(pos[k]))pos[k]={x:pos[k][0]||0,y:pos[k][1]||0,s:pos[k][2]||1};
   // Padrões (layout ajustado pelo Mauricio em 7 dez): inimigo grande de acordo com o tipo, barra do inimigo no alto
-  const DEF={'r:actor0':{x:-64,y:276,s:1.71,z:1},'r:actor1':{x:568,y:288,s:1.71,z:1},'r:sheet0':{x:-24,y:-8,s:1},'r:sheet1':{x:24,y:-8,s:1},'r:fagDock':{x:0,y:44,s:1},
-    'r:cactor0':{x:-104,y:-108,s:.95},'r:cactor1':{x:104,y:-108,s:.95},'r:stageInfo':{x:8,y:104,s:1},'rc:fagDock':{x:0,y:-6,s:1},
+  const DEF={'r:actor0':{x:-72,y:192,s:1.62,z:1},'r:actor1':{x:556,y:212,s:1.62,z:1},'r:sheet0':{x:-24,y:-8,s:1},'r:sheet1':{x:24,y:-8,s:1},'r:fagDock':{x:0,y:44,s:1},
+    'r:cactor0':{x:60,y:60,s:1.27},'r:cactor1':{x:36,y:60,s:1.27},'r:scChar0':{x:-12,y:172,s:1.12},'r:scCard0':{x:-96,y:144,s:1.42},'r:scChar1':{x:-72,y:144,s:1.02,z:10},'r:scCard1':{x:88,y:24,s:1.34},'r:stageInfo':{x:8,y:104,s:1},'rc:fagDock':{x:0,y:-6,s:1},
     'r:stagePic-golem':{x:16,y:108,s:1.8},'r:stagePic-cervo':{x:0,y:200,s:1.55},'r:stagePic-custom':{x:0,y:60,s:1.1}};
   if(pos['r:stagePic']&&!pos['r:stagePic-golem'])pos['r:stagePic-golem']=pos['r:stagePic'];delete pos['r:stagePic'];delete pos['r:stage'];
   const OLD={'r:stageInfo':[[4,-456],[16,56]],'r:stagePic-golem':[[-16,292],[-12,180]],'r:cactor0':[[-240,8],[-188,-96]],'r:cactor1':[[184,-24],[184,-108]],'r:actor0':[[40,-100]],'r:actor1':[[-40,-100]],'r:sheet0':[[-4,20]],'r:sheet1':[[4,20]]};
