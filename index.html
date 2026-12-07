@@ -335,6 +335,17 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
 #enemy .portrait img{object-position:50% 30%}
 #modal.org{background:transparent!important;border-color:transparent!important;box-shadow:none!important;overflow:visible}
 </style>
+<style>
+/* v23: ornamentos dos cantos crescem de fora da tela */
+#ornB img{height:330px!important;bottom:-34px!important}
+#ornB .l{left:-38px!important;transform-origin:0% 100%}
+#ornB .r{right:-38px!important;transform-origin:100% 100%}
+#ornB img.grow{animation:vineIn 2.2s cubic-bezier(.2,.9,.3,1) both}
+#ornB .r.grow{animation-name:vineInR;animation-delay:.25s}
+@keyframes vineIn{0%{clip-path:circle(0% at 0% 100%);transform:translate(-40px,40px) scale(.55) rotate(-12deg);opacity:.2}60%{opacity:1}100%{clip-path:circle(150% at 0% 100%);transform:none;opacity:1}}
+@keyframes vineInR{0%{clip-path:circle(0% at 100% 100%);transform:translate(40px,40px) scale(.55) rotate(12deg);opacity:.2}60%{opacity:1}100%{clip-path:circle(150% at 100% 100%);transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#ornB img.grow{animation:none}}
+</style>
 </head>
 <body>
 <!-- Ícones -->
@@ -1395,10 +1406,11 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   // Cantos e curvas diferentes em cada lado: nada simétrico
   // Papiro rasgado: bordas irregulares, a mesma sequência para a borda e o filete interno
   function torn(w,h,d,seed,small){
+    if(d===0)torn.deep=[];
     let x=seed%233280||7;const rnd=()=>(x=(x*9301+49297)%233280)/233280;
     const step=small?11:16,amp=small?2.2:3.6,f=n=>Math.round(n*10)/10,pts=[];
     const side=(x0,y0,x1,y1,nx,ny)=>{const L=Math.hypot(x1-x0,y1-y0),n=Math.max(3,Math.round(L/step));
-      for(let k=0;k<n;k++){const t=k/n,b=rnd()<.13?2.4:1,j=(rnd()-.35)*amp*b;pts.push([x0+(x1-x0)*t+nx*j,y0+(y1-y0)*t+ny*j])}};
+      for(let k=0;k<n;k++){const t=k/n,b=rnd()<.13?2.4:1,j=(rnd()-.35)*amp*b,px=x0+(x1-x0)*t+nx*j,py=y0+(y1-y0)*t+ny*j;pts.push([px,py]);if(b>1&&d===0)torn.deep.push([px,py,nx,ny])}};
     const c=small?3:5;
     side(d+c,d,w-d-c,d,0,1);side(w-d,d+c,w-d,h-d-c,-1,0);side(w-d-c,h-d,d+c,h-d,0,-1);side(d,h-d-c,d,d+c,1,0);
     return 'M'+pts.map(p=>f(p[0])+' '+f(p[1])).join('L')+'Z';
@@ -1432,7 +1444,11 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     const map=node.id==='mapBox';
     const fill2=map?`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${w}" height="${h}"><image href="img/mapa.webp" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/></pattern><radialGradient id="${id}v" cx=".5" cy=".5" r=".7"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>`:fill;
     const sd=seedOf(node)+7,T=dd=>torn(w,h,dd,sd,small);
-    s.innerHTML=`<defs>${fill2}</defs>${map?`<path d="${T(0)}" fill="url(#${id})"/><path d="${T(0)}" fill="url(#${id}v)"/>`:''}`+(map?'':`<path class="ofill" d="${T(0)}" fill="url(#${id})"/>`)+
+    const outline=T(0),deep=(torn.deep||[]).slice();
+    const burn=`<clipPath id="${id}c"><path d="${outline}"/></clipPath><radialGradient id="${id}b"><stop offset="0" stop-color="#1a0b02" stop-opacity=".85"/><stop offset=".45" stop-color="#3a1a06" stop-opacity=".5"/><stop offset="1" stop-color="#5a2a08" stop-opacity="0"/></radialGradient>`;
+    const burnG=`<g clip-path="url(#${id}c)"><path d="${outline}" fill="none" stroke="#2a1405" stroke-opacity="${dark?.0:.45}" stroke-width="${small?5:9}" style="filter:blur(${small?2:4}px)"/>`+deep.map(([x,y],k)=>{const r=(small?8:14)+((k*37)%9);return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="url(#${id}b)"/>`}).join('')+`</g>`+
+      deep.map(([x,y],k)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(small?4:6)+((k*13)%4)}" fill="none" stroke="#e0662a" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="3 4" style="filter:drop-shadow(0 0 2px #ff7a2a)"/>`).join('');
+    s.innerHTML=`<defs>${fill2}${burn}</defs>${map?`<path d="${T(0)}" fill="url(#${id})"/><path d="${T(0)}" fill="url(#${id}v)"/>`:''}`+(map?'':`<path class="ofill" d="${T(0)}" fill="url(#${id})"/>`)+burnG+
       (dark||map?'':`<path d="${T(0)}" fill="none" stroke="#5a3a14" stroke-opacity=".35" stroke-width="18" style="filter:blur(8px)"/>`)+
       `<path class="o1" d="${T(0)}" fill="none" stroke="#3a240c" stroke-width="${small?2.4:3.2}" stroke-linejoin="round"/>`+
       `<path class="o2" d="${T(small?4:7)}" fill="none" stroke="${dark?'#e2bd6a':'#b98a3e'}" stroke-opacity=".85" stroke-width="1.2" stroke-linejoin="round"/>`+corners;
@@ -1959,6 +1975,14 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   ($('editLayout')||$('phones')).after(b);
   const css=document.createElement('style');css.textContent='#app.noShadow .actor{filter:none!important}';document.head.append(css);
   apply();
+})();
+</script><script>
+// 12. Ornamentos dos cantos crescem de fora da tela ao abrir e a cada troca de cena
+(function(){
+  const grow=()=>document.querySelectorAll('#ornB img').forEach(im=>{im.classList.remove('grow');void im.offsetWidth;im.classList.add('grow')});
+  ['ornL','ornR'].forEach(id=>{const im=$(id);if(im)im.addEventListener('load',grow,{once:true})});
+  setTimeout(grow,300);
+  const _ss=setScene;setScene=function(n,f){const b=state.scene;_ss(n,f);if(state.scene!==b)grow()};
 })();
 </script></body>
 </html>
