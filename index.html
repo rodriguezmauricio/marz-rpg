@@ -1350,6 +1350,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
       else{const o=outcome(last);R.mroll.append(el('span','mlbl',`${ABR[last.attr]} ${last.faces.length}d${last.sides}`),el('b','mtot',String(last.total)));if(o)R.mroll.append(el('span','mw '+o,OUTW[o]))}
       R.mphone.className='mphone'+(phoneOn(i)?' on':'');R.mphone.textContent=phoneOn(i)?'ficha no celular':'sem celular · menu > Celulares';
     });
+    window.hudUpdate&&hudUpdate();
   }
   const _build=buildSheets;buildSheets=function(){_build();sheetRefs.forEach(R=>R.mini=null);decorate()};
   const _push=push;push=function(){_push();decorate()};window.mpPush=push;
@@ -1548,13 +1549,108 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #layBar button:hover{background:#24305e}
   #layDone{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:26;font:700 20px Cinzel,serif;color:#0b1128;background:linear-gradient(180deg,#fff0c0,#e0b25a);border:2px solid #6e4a1a;border-radius:999px;padding:10px 26px;box-shadow:0 8px 20px #000c;cursor:pointer}
   #app #mapBox #map{position:absolute;left:70px;top:30px;width:calc(100% - 140px);height:calc(100% - 40px);translate:none!important}
-  #app.phones .sheet .attrs{display:flex}
   #app.phones .sheet .astep{display:none}
   #app.phones .sheet .attr{grid-template-columns:32px 1fr 34px;height:31px}
   #app.phones .sheet .attr input{pointer-events:none}
-  #app.phones .sheet{top:390px}`;
+`;
   document.head.append(css);
   setEditing(false);grips();apply();
+})();
+</script>
+<script>
+// 7. HUD de jogo no modo resumo: orbe de Vida com arco de Magia e uma faixa fina de atributos (ícone, letra e número)
+(function(){
+  const K=['F','H','R','A','PdF'],C=2*Math.PI*63,ARC=C*200/360;
+  const OUTW={ok:'Sucesso',crit:'Sucesso brilhante',fail:'Falha',fumble:'Falha desastrosa'};
+  function build(R,i){
+    const h=el('div','hud p'+i);
+    h.innerHTML=`<div class="orb" title="Vida e Magia">
+      <svg viewBox="-70 -70 140 140" aria-hidden="true">
+        <defs><clipPath id="oc${i}"><circle r="53"/></clipPath>
+          <linearGradient id="lq${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a52"/><stop offset=".45" stop-color="#c3121f"/><stop offset="1" stop-color="#5c0610"/></linearGradient>
+          <radialGradient id="gl${i}" cx=".38" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+          <linearGradient id="mq${i}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6d8bff"/><stop offset="1" stop-color="#a77bff"/></linearGradient></defs>
+        <circle r="66" fill="#0b1128" stroke="#2a1a0a" stroke-width="3"/>
+        <circle r="53" fill="#1a0507"/>
+        <g clip-path="url(#oc${i})"><g class="liq"><path class="wave" d="M-160 -4 Q-140 -12 -120 -4 T-80 -4 T-40 -4 T0 -4 T40 -4 T80 -4 T120 -4 T160 -4 V120 H-160Z" fill="url(#lq${i})"/></g></g>
+        <circle r="53" fill="url(#gl${i})"/>
+        <circle class="mtrk" r="63" fill="none" stroke="#05070f" stroke-width="7" stroke-linecap="round" stroke-dasharray="${ARC} ${C}" transform="rotate(170)"/>
+        <circle class="mfil" r="63" fill="none" stroke="url(#mq${i})" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 ${C}" transform="rotate(170)"/>
+        <circle r="57.5" fill="none" stroke="#e2bd6a" stroke-width="3"/><circle r="68.5" fill="none" stroke="#c9a25a" stroke-width="1.6"/>
+      </svg>
+      <div class="otx"><b class="hpv">0</b><small class="hpm">/0</small><span>Vida</span></div>
+      <div class="mtx"><span>Magia</span> <b class="mpv">0/0</b></div>
+      <div class="down">Desmaiado</div>
+    </div>
+    <div class="strip"><div class="slots"></div><div class="sub"><span class="roll"></span><span class="ph"></span></div></div>`;
+    const slots=h.querySelector('.slots');
+    K.forEach(k=>{const b=document.createElement('button');b.className='slot';b.dataset.k=k;b.title=attrs[k]+' · clique para rolar';
+      b.innerHTML=`<img src="img/icon-${k}.png" alt=""><em>${k}</em><b>0</b>`;b.onclick=()=>rollWith(i,k);slots.append(b)});
+    R.card.append(h);R.hud=h;R.hudLast={hp:null};
+  }
+  window.hudUpdate=function(){
+    sheetRefs.forEach((R,i)=>{
+      if(!R.hud||!R.card.contains(R.hud))build(R,i);
+      const p=state.players[i],m=maxOf(p)||1,h=R.hud;
+      const fr=Math.max(0,Math.min(1,p.hp/m));
+      h.querySelector('.liq').style.transform=`translateY(${Math.round((1-fr)*106-53+4)}px)`;
+      h.querySelector('.mfil').setAttribute('stroke-dasharray',`${(ARC*Math.max(0,Math.min(1,p.mp/m))).toFixed(1)} ${C}`);
+      h.querySelector('.hpv').textContent=p.hp;h.querySelector('.hpm').textContent='/'+m;h.querySelector('.mpv').textContent=p.mp+'/'+m;
+      h.classList.toggle('low',p.hp>0&&fr<=.3);h.classList.toggle('isdown',p.hp<=0);
+      if(R.hudLast.hp!=null&&p.hp<R.hudLast.hp){h.classList.remove('hit');void h.offsetWidth;h.classList.add('hit')}
+      if(R.hudLast.hp!=null&&p.hp>R.hudLast.hp){h.classList.remove('heal');void h.offsetWidth;h.classList.add('heal')}
+      R.hudLast.hp=p.hp;
+      h.querySelectorAll('.slot').forEach(s=>s.querySelector('b').textContent=p.attrs[s.dataset.k]);
+      const last=[...state.history].reverse().find(r=>r.player===i&&r.faces.length),live=rolling&&state.history.at(-1)===last;
+      const rl=h.querySelector('.roll');rl.className='roll';
+      if(!last||live)rl.textContent=live?'Rolando…':'Nenhuma rolagem ainda';
+      else{const o=outcome(last);rl.innerHTML='';rl.append(`${ABR[last.attr]} ${last.faces.length}d${last.sides} = `,el('b','',String(last.total)));if(o){rl.append(' · '+OUTW[o]);rl.classList.add(o)}}
+      const on=R.mphone&&R.mphone.classList.contains('on');const ph=h.querySelector('.ph');ph.className='ph'+(on?' on':'');ph.textContent=on?'celular':'sem celular';
+    });
+  };
+  const css=document.createElement('style');
+  css.textContent=`.hud{display:none}
+  #app.phones .sheet{width:470px;padding:0;background:none;min-height:0!important;top:640px;z-index:6}
+  #app.phones .sheet[data-i="0"]{left:18px}#app.phones .sheet[data-i="1"]{right:18px;padding:0}
+  #app.phones .sheet>.orgsvg,#app.phones .sheet .attrs,#app.phones .sheet .resource,#app.phones .sheet .mini-sum,#app.phones .sheet .badge{display:none!important}
+  #app.phones .sheet.active{box-shadow:none}
+  #app.phones .sheet .head{left:132px;right:22px;top:-52px;height:76px}
+  #app.phones .sheet[data-i="1"] .head{left:22px;right:132px}
+  #app.phones .sheet .head .name{top:30px;height:38px;font-size:32px;line-height:38px;left:40px;right:40px}
+  #app.phones .hud{display:flex;align-items:center;position:relative;height:150px}
+  #app.phones .hud.p1{flex-direction:row-reverse}
+  .orb{position:relative;width:150px;height:150px;flex:none;z-index:2;filter:drop-shadow(0 8px 14px #000d)}
+  .orb svg{width:100%;height:100%;overflow:visible}
+  .orb .liq{transition:transform .9s cubic-bezier(.3,1.3,.5,1)}
+  .orb .wave{animation:wave 3.2s linear infinite}
+  @keyframes wave{to{transform:translateX(80px)}}
+  .orb .mfil{transition:stroke-dasharray .7s ease;filter:drop-shadow(0 0 4px #8fa6ff)}
+  .otx{position:absolute;left:0;right:0;top:44px;text-align:center;color:#fff4dc;text-shadow:0 2px 4px #000,0 0 2px #000;line-height:1}
+  .otx b{font:700 38px Cinzel,serif}.otx small{font:600 18px Cinzel,serif;opacity:.85}
+  .otx span{display:block;font:italic 600 15px 'EB Garamond',serif;letter-spacing:1px;margin-top:3px;opacity:.9}
+  .mtx{position:absolute;left:0;right:0;bottom:-20px;text-align:center;font:600 14px Cinzel,serif;color:#b9c6ff;text-shadow:0 1px 3px #000,0 0 6px #4a5cff}
+  .mtx b{color:#fff}
+  .orb .down{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);font:700 15px Cinzel,serif;color:#fff;background:#8e2230;border:1px solid #e0b25a;border-radius:6px;padding:3px 8px}
+  .hud.isdown .orb svg{filter:grayscale(1) brightness(.6)}.hud.isdown .orb .down{display:block}.hud.isdown .otx{opacity:.3}
+  .hud.low .orb{animation:lowpulse 1.1s ease-in-out infinite}
+  @keyframes lowpulse{50%{filter:drop-shadow(0 0 16px #ff2a3a) drop-shadow(0 8px 14px #000d)}}
+  .hud.hit .orb{animation:hit .5s ease}@keyframes hit{20%{transform:translateX(-5px) scale(1.04);filter:brightness(1.8) drop-shadow(0 0 18px #ff2a3a)}50%{transform:translateX(4px)}}
+  .hud.heal .orb{animation:heal .7s ease}@keyframes heal{30%{filter:brightness(1.4) drop-shadow(0 0 18px #ffd36b)}}
+  .strip{position:relative;flex:1;margin:0 -26px;padding:9px 18px 7px 40px;background:linear-gradient(180deg,#1b2548f0,#0b1128f2);border:1.5px solid #c9a25a;box-shadow:inset 0 0 0 1px #f3d48a22,0 8px 18px #000c;border-radius:0 40px 40px 0/0 50% 50% 0}
+  .hud.p1 .strip{padding:9px 40px 7px 18px;border-radius:40px 0 0 40px/50% 0 0 50%}
+  .slots{display:flex;gap:8px;justify-content:space-between}
+  .slot{position:relative;width:50px;height:50px;border-radius:12px 4px 12px 4px;background:radial-gradient(circle at 50% 35%,#2c3a6e,#0b1128);border:1.5px solid #c9a25a;box-shadow:inset 0 0 8px #000a;display:grid;place-items:center;cursor:pointer;padding:0}
+  .slot:hover{border-color:#fff0c0;box-shadow:inset 0 0 8px #000a,0 0 10px #e2bd6a88}
+  .slot img{width:32px;height:32px;filter:invert(85%) sepia(40%) saturate(500%) hue-rotate(-10deg) brightness(1.05)}
+  .slot em{position:absolute;left:3px;top:1px;font:700 11px Cinzel,serif;font-style:normal;color:#c9b07a}
+  .slot b{position:absolute;right:-6px;bottom:-6px;min-width:22px;height:22px;border-radius:11px;background:#0b1128;border:1.5px solid #e2bd6a;font:700 15px/19px Cinzel,serif;color:#fff4dc;text-align:center}
+  .sub{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font:italic 15px 'EB Garamond',serif;color:#d8c79e;white-space:nowrap}
+  .sub .roll b{font:700 17px Cinzel,serif;font-style:normal;color:#fff4dc}
+  .sub .roll.crit{color:#f1d28a}.sub .roll.ok{color:#9fe0a8}.sub .roll.fail,.sub .roll.fumble{color:#ff9a9a}
+  .sub .ph{display:flex;align-items:center;gap:6px;opacity:.85}.sub .ph::before{content:'';width:7px;height:7px;border-radius:50%;background:#7d6b4a}.sub .ph.on::before{background:#e2bd6a;box-shadow:0 0 6px #e2bd6a}
+  #app.phones .sheet.active .strip{border-color:var(--pc);box-shadow:0 0 0 1px var(--pc),0 0 18px color-mix(in srgb,var(--pc) 60%,transparent),0 8px 18px #000c}`;
+  document.head.append(css);
+  hudUpdate();
 })();
 </script>
 </body>
