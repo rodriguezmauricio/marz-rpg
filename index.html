@@ -571,7 +571,7 @@ const imageURL=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Z
 const sumAttrs=a=>Object.keys(attrs).reduce((t,k)=>t+(a[k]||0),0);
 const maxOf=p=>p.attrs.R*5;
 const outcome=r=>!r.diff||!r.faces.length?'':r.total>=r.diff+3?'crit':r.total>=r.diff?'ok':r.total<=r.diff-3?'fumble':'fail';
-const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',x:i?75.3:25.9,y:110,size:i?720:760,flip:false,locked:false,rested:false});
+const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',x:i?25.9:75.3,y:110,size:i?720:760,flip:true,locked:false,rested:false});
 const fresh=()=>({campaign:'A Academia da Névoa',scene:1,active:0,attribute:'H',sides:6,count:1,free:false,diff:0,fagulhas:0,extraDie:0,unlocked:false,
   visited:{1:true},enemy:{on:false,preset:'golem',...ENEMIES.golem,hp:ENEMIES.golem.max},notes:{},images:{},players:['Mauricio','Fran'].map(freshPlayer),history:[]});
 function validate(raw){
@@ -597,7 +597,7 @@ function validate(raw){
     let faces=r.faces.slice(0,11).map(v=>clamp(v,1,+r.sides)),bonus=clamp(r.bonus,0,5);
     return {player:clamp(r.player,0,1),name:str(r.name,30),attr:r.attr,sides:+r.sides,faces,bonus,total:faces.length?faces.reduce((a,b)=>a+b,bonus):0,diff:clamp(r.diff,0,30),note:str(r.note,80)}});
   return s}
-const NEWPOS=i=>({x:i?75.3:25.9,y:110,size:i?720:760});
+const NEWPOS=i=>({x:i?25.9:75.3,y:110,size:i?720:760});
 function charPos(p,i){let x=+p.x,y=+p.y,size=+p.size;if(!Number.isFinite(x)||!Number.isFinite(size))return NEWPOS(i);
   x=Math.max(0,Math.min(100,x));y=clamp(Number.isFinite(y)?y:0,0,500);size=clamp(size,100,1000);
   if((x===(i?76:25)&&y===0&&size===(i?760:800))||(x===(i?77:25)&&size===960)||(x===(i?85:15)&&size===930)||(x===(i?75:25)&&size===900)||(x===(i?68:32)&&size===730))return NEWPOS(i);
@@ -1555,15 +1555,15 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const mode=()=>$('app').classList.contains('phones')?'r':'c';
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(pos))}catch(e){}};
   const get=k=>pos[mode()+':'+k]||(pos[mode()+':'+k]={x:0,y:0,s:1});
-  const NAMES={top:'Barra de cima',sheet0:'Ficha 1',sheet1:'Ficha 2',enemy:'Inimigo',mapBox:'Mapa',histBox:'Histórico',actor0:'Personagem 1',actor1:'Personagem 2',cactor0:'Personagem 1 (combate)',cactor1:'Personagem 2 (combate)',stage:'Inimigo (centro)',fagDock:'Fagulhas'};
-  const BASEZ={top:8,sheet0:2,sheet1:2,enemy:5,mapBox:5,histBox:5,actor0:3,actor1:3,cactor0:1,cactor1:1,stage:1,fagDock:9};
+  const NAMES={top:'Barra de cima',sheet0:'Ficha 1',sheet1:'Ficha 2',enemy:'Inimigo',mapBox:'Mapa',histBox:'Histórico',actor0:'Personagem 1',actor1:'Personagem 2',cactor0:'Personagem 1 (combate)',cactor1:'Personagem 2 (combate)',stagePic:'Inimigo (imagem)',stageInfo:'Inimigo (nome e barra)',fagDock:'Fagulhas'};
+  const BASEZ={top:8,sheet0:2,sheet1:2,enemy:5,mapBox:5,histBox:5,actor0:3,actor1:3,cactor0:1,cactor1:1,stagePic:1,stageInfo:2,fagDock:9};
   function groups(){
     const g=[{k:'top',main:document.querySelector('#app>header'),extra:[$('tipsBtn'),$('menuBtn'),$('menu')],resize:false}];
     document.querySelectorAll('#sheets .sheet').forEach(el=>g.push({k:'sheet'+el.dataset.i,main:el,resize:true}));
     ['enemy','mapBox','histBox'].forEach(id=>$(id)&&g.push({k:id,main:$(id),resize:true}));
     const cb=$('app').classList.contains('combate');
     [...$('actors').children].forEach((el,i)=>g.push({k:(cb?'cactor':'actor')+i,main:el,resize:false,scale:true}));
-    if(cb&&$('stage'))g.push({k:'stage',main:$('stage'),resize:false,scale:true});
+    if(cb&&$('stage')){g.push({k:'stagePic',main:$('stage').querySelector('.sg-pic'),resize:false,scale:true});g.push({k:'stageInfo',main:$('stage').querySelector('.sg-info'),resize:false,scale:true})}
     if($('fagDock'))g.push({k:'fagDock',main:$('fagDock'),resize:false,scale:true});
     return g;
   }
@@ -1687,7 +1687,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const K=['F','H','R','A','PdF'],C=2*Math.PI*49,ARC=C*230/360;
   const OUTW={ok:'Sucesso',crit:'Sucesso brilhante',fail:'Falha',fumble:'Falha desastrosa'};
   function build(R,i){
-    const h=el('div','hud p'+i);
+    const h=el('div','hud p'+(1-i));
     h.innerHTML=`<div class="vial" title="Mana"><svg viewBox="0 0 34 150" aria-hidden="true">
         <defs><clipPath id="vc${i}"><rect x="7" y="14" width="20" height="122" rx="10"/></clipPath>
           <linearGradient id="vq${i}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2440b8"/><stop offset=".45" stop-color="#6f8cff"/><stop offset="1" stop-color="#1d2f8f"/></linearGradient>
@@ -2226,7 +2226,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const inCombat=()=>!!(state.enemy&&state.enemy.on&&state.enemy.hp>0);
   const FULL={};['golem','cervo'].forEach(k=>{const t=new Image();t.onload=()=>{FULL[k]=t.src;renderStage()};t.src=`img/inimigo-${k}-full.webp`});
   const st=document.createElement('div');st.id='stage';st.className='ui';st.setAttribute('aria-live','polite');
-  st.innerHTML='<div class="sg-pic"><img alt=""><i class="sg-crack"></i></div><div class="sg-name"></div><div class="sg-bar"><i></i><b></b></div><div class="sg-stats"></div>';
+  st.innerHTML='<div class="sg-pic"><img alt=""><i class="sg-crack"></i></div><div class="sg-info"><div class="sg-name"></div><div class="sg-bar"><i></i><b></b></div><div class="sg-stats"></div></div>';
   ($('actors')&&$('actors').parentElement===app?$('actors').before(st):app.append(st));
   let lastHp=null,lastOn=false;
   function renderStage(){const e=state.enemy;if(!e)return;st.classList.toggle('on',!!e.on);app.classList.toggle('combate',inCombat());
@@ -2258,16 +2258,17 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
         {duration:t1+1500,easing:'cubic-bezier(.45,0,.55,1)',fill:'forwards'}).onfinish=()=>d.remove()}}
   const _ra=renderActors;renderActors=function(){_ra();const on=inCombat();app.classList.toggle('combate',on);if(!on)return;
     $('actors').querySelectorAll('.actor').forEach((img,i)=>{if(i>1)return;const src=`img/combate/${WHO[i]}_c${pose(i)}.webp`;
-      if(img.getAttribute('src')!==src)img.src=src;img.style.setProperty('--flip',1);img.style.height='800px';img.style.left=(i?80:20)+'%';img.style.bottom='-110px'})};
+      if(img.getAttribute('src')!==src)img.src=src;img.style.setProperty('--flip',-1);img.style.height='800px';img.style.left=(i?20:80)+'%';img.style.bottom='-110px'})};
   const _re=renderEnemy;renderEnemy=function(){_re();renderStage()};
   // Menu: trocar a pose de combate de cada um (1 a 4)
   const mk=i=>{const bt=document.createElement('button');const lbl=()=>bt.textContent=`Pose de combate (${state.players[i]?.name||WHO[i]}): ${pose(i)} de 4`;lbl();
     bt.onclick=()=>{try{localStorage.setItem('rpg3dt.pose'+i,pose(i)%4+1)}catch(e){}lbl();renderActors()};return bt};
   const eb=$('editLayout');if(eb)eb.before(mk(0),mk(1));
   const css=document.createElement('style');css.textContent=`
-  #stage{position:absolute;left:50%;top:150px;transform:translateX(-50%);width:660px;display:none;flex-direction:column;align-items:center;z-index:1;pointer-events:none}
+  #stage{position:absolute;left:calc(50% - 330px);top:150px;width:660px;display:none;flex-direction:column;align-items:center;pointer-events:none}
   #stage.on{display:flex}
-  #stage .sg-pic{position:relative;width:640px;height:430px;display:flex;align-items:flex-end;justify-content:center}
+  #stage .sg-info{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center}
+  #stage .sg-pic{z-index:1;position:relative;width:640px;height:430px;display:flex;align-items:flex-end;justify-content:center}
   #stage .sg-pic::before{content:'';position:absolute;left:50%;bottom:-8px;width:300px;height:34px;margin-left:-150px;border-radius:50%;background:radial-gradient(closest-side,#000c,#0000);pointer-events:none}
   #stage.bust .sg-pic::before{display:none}
   #stage .sg-pic img{position:relative;height:100%;width:auto;max-width:100%;object-fit:contain;object-position:center bottom;filter:brightness(.86) saturate(.85) drop-shadow(0 24px 30px #000d);transition:filter .6s}
@@ -2303,9 +2304,9 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const COL=['#cfeaff','#ffb347'];
   function burst(i){const pic=document.querySelector('#stage .sg-pic img');if(!pic)return;const a=app.getBoundingClientRect(),sc=a.width/1920,b=pic.getBoundingClientRect();
-    const d=document.createElement('i');d.className='impact';d.style.left=((b.left+b.width*(i?.62:.38))-a.left)/sc+'px';d.style.top=((b.top+b.height*.42)-a.top)/sc+'px';d.style.setProperty('--c',COL[i]||'#fff');app.append(d);
+    const d=document.createElement('i');d.className='impact';d.style.left=((b.left+b.width*(i?.38:.62))-a.left)/sc+'px';d.style.top=((b.top+b.height*.42)-a.top)/sc+'px';d.style.setProperty('--c',COL[i]||'#fff');app.append(d);
     d.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:1},{transform:'translate(-50%,-50%) scale(1.6)',opacity:.9,offset:.35},{transform:'translate(-50%,-50%) scale(2.2)',opacity:0}],{duration:520,easing:'ease-out'}).onfinish=()=>d.remove()}
-  function strike(i){if(reduce||!inCombat())return;const img=$('actors').querySelectorAll('.actor')[i];if(!img)return;const dir=i?-1:1;
+  function strike(i){if(reduce||!inCombat())return;const img=$('actors').querySelectorAll('.actor')[i];if(!img)return;const dir=i?1:-1;
     img.animate([{translate:'0 0',scale:'1',filter:'brightness(1)'},{translate:`${dir*-24}px 10px`,scale:'.98',offset:.22},{translate:`${dir*90}px -26px`,scale:'1.07',filter:'brightness(1.7) drop-shadow(0 0 26px '+COL[i]+')',offset:.5},{translate:'0 0',scale:'1',filter:'brightness(1)'}],
       {duration:560,easing:'cubic-bezier(.3,1.3,.5,1)',composite:'add'});setTimeout(()=>burst(i),260)}
   function enemyLunge(){if(reduce||!inCombat())return;const p=document.querySelector('#stage .sg-pic');if(!p)return;
@@ -2394,5 +2395,21 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #app .hud .mwrap .mtxt{font:italic 600 16px/1 Grenze,serif;color:#c9d4ff;text-shadow:0 1px 3px #000,0 0 8px #000;white-space:nowrap}
   #app .hud .mwrap .mtxt b{font-style:normal;color:#fff;font-size:18px}`;
   document.head.append(css)})();
+</script><script>
+// ── 22 · Fran à esquerda, Mauricio à direita (padrão geral); migra o estado salvo uma vez. Brilho quando a Mana enche ──
+(()=>{const $=id=>document.getElementById(id);
+  try{if(!localStorage.getItem('rpg3dt.lado')&&!(state.players[0]&&+state.players[0].x>50)){
+    state.players.forEach(p=>{if(Number.isFinite(+p.x))p.x=Math.round((100-p.x)*10)/10;p.flip=!p.flip});
+    if(window.mpLayout){const L=mpLayout.dump();for(const k in L)if(/:(sheet|actor|cactor)\d$/.test(k)&&L[k])L[k].x=-(L[k].x||0);mpLayout.load(L)}
+    localStorage.setItem('rpg3dt.lado','1');save();renderActors&&renderActors()}else localStorage.setItem('rpg3dt.lado','1')}catch(e){}
+  const css=document.createElement('style');css.textContent=`
+  .sheet[data-i="0"]{left:auto!important;right:26px}.sheet[data-i="1"]{right:auto!important;left:26px}
+  #app.phones .sheet[data-i="0"]{left:auto!important;right:4px!important}#app.phones .sheet[data-i="1"]{right:auto!important;left:4px!important}
+  @keyframes manaFull{0%{filter:drop-shadow(0 3px 4px #000c)}25%{filter:drop-shadow(0 0 10px #8fc4ff) drop-shadow(0 0 22px #4f7dff) brightness(1.5)}100%{filter:drop-shadow(0 3px 4px #000c)}}
+  #app .hud .mwrap.cheia .obar svg{animation:manaFull 1.1s ease-out}`;
+  document.head.append(css);
+  const last={};const tick=()=>{state.players.forEach((p,i)=>{const m=(typeof maxOf==='function'?maxOf(p):0)||1,w=document.querySelector(`#sheets .sheet[data-i="${i}"] .mwrap`);
+    if(w&&last[i]!=null&&p.mp>=m&&last[i]<m){w.classList.remove('cheia');void w.offsetWidth;w.classList.add('cheia')}last[i]=p.mp})};
+  if(window.hudUpdate){const _hu=hudUpdate;window.hudUpdate=function(){_hu();tick()};tick()}})();
 </script></body>
 </html>
