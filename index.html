@@ -1562,9 +1562,11 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   for(const k in pos)if(Array.isArray(pos[k]))pos[k]={x:pos[k][0]||0,y:pos[k][1]||0,s:pos[k][2]||1};
   // Padrões (layout ajustado pelo Mauricio em 7 dez): inimigo grande de acordo com o tipo, barra do inimigo no alto
   const DEF={'r:actor0':{x:40,y:-100,s:.95},'r:actor1':{x:-40,y:-100,s:.95},'r:sheet0':{x:-4,y:20,s:1},'r:sheet1':{x:4,y:20,s:1},
-    'r:cactor0':{x:-240,y:8,s:.94},'r:cactor1':{x:184,y:-24,s:.89},'r:stageInfo':{x:4,y:-456,s:1},
-    'r:stagePic-golem':{x:-16,y:292,s:1.8},'r:stagePic-cervo':{x:0,y:200,s:1.55},'r:stagePic-custom':{x:0,y:60,s:1.1}};
+    'r:cactor0':{x:-188,y:-96,s:.94},'r:cactor1':{x:184,y:-108,s:.89},'r:stageInfo':{x:16,y:56,s:1},
+    'r:stagePic-golem':{x:-12,y:180,s:2.27},'r:stagePic-cervo':{x:0,y:200,s:1.55},'r:stagePic-custom':{x:0,y:60,s:1.1}};
   if(pos['r:stagePic']&&!pos['r:stagePic-golem'])pos['r:stagePic-golem']=pos['r:stagePic'];delete pos['r:stagePic'];delete pos['r:stage'];
+  const OLD={'r:stageInfo':[4,-456],'r:stagePic-golem':[-16,292],'r:cactor0':[-240,8],'r:cactor1':[184,-24]};
+  for(const k in OLD){const v=pos[k];if(v&&v.x===OLD[k][0]&&v.y===OLD[k][1])pos[k]={...DEF[k]}}
   for(const k in DEF)if(!pos[k])pos[k]={...DEF[k]};
   const mode=()=>$('app').classList.contains('phones')?'r':'c';
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(pos))}catch(e){}};
@@ -2014,7 +2016,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     },2300);
   }
   window.bossIntro=play;
-  const _re=renderEnemy;renderEnemy=function(){_re();const on=state.enemy.on;if(on&&!prevOn&&!reduceMotion)setTimeout(play,60);prevOn=on};
+  const _re=renderEnemy;renderEnemy=function(){_re();const on=state.enemy.on;prevOn=on};
   const css=document.createElement('style');
   css.textContent=`#bossIntro{position:absolute;inset:0;z-index:19;pointer-events:none}
   #bossIntro .bi-shade{position:absolute;inset:0;background:radial-gradient(ellipse 45% 55% at 50% 48%,#05060c99,#05060ce6 70%);opacity:0;transition:opacity .5s}
@@ -2527,6 +2529,32 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #cbCtl button.x{margin-left:auto}
   #cbCtl .hitTxt{font-style:italic;color:#8e2230;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
   #app .cbFlash{position:absolute;inset:0;z-index:45;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#0000 40%,color-mix(in srgb,var(--c) 70%,transparent) 100%)}`;
+  document.head.append(css)})();
+</script><script>
+// ── 25 · Entrada do combate: vocês entram primeiro, depois o inimigo se revela grande, depois a barra; nome da campanha some ──
+(()=>{const $=id=>document.getElementById(id),app=$('app');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let prev=!!(state.enemy&&state.enemy.on),anims=[];
+  const A=(el,kf,o)=>{if(!el)return;const a=el.animate(kf,o);anims.push(a);return a};
+  function entrance(){if(reduce){app.classList.remove('entering');return}
+    const acts=[...$('actors').querySelectorAll('.actor')],pic=document.querySelector('#stage .sg-pic'),info=document.querySelector('#stage .sg-info');
+    acts.forEach((a,i)=>{const dir=i?-1:1,d=i?160:0;
+      A(a,[{translate:`${dir*-520}px 40px`,scale:'1.12'},{translate:`${dir*30}px 0`,scale:'1.01',offset:.75},{translate:'0 0',scale:'1'}],{duration:900,delay:d,easing:'cubic-bezier(.2,.9,.3,1)',composite:'add'});
+      A(a,[{opacity:0},{opacity:1}],{duration:600,delay:d,fill:'both'})});
+    A(pic,[{translate:'0 60px',scale:'1.12'},{translate:'0 30px',scale:'1.06',offset:.45},{translate:'0 -6px',scale:'1.01',offset:.82},{translate:'0 0',scale:'1'}],{duration:1300,delay:950,easing:'cubic-bezier(.3,.7,.3,1)',composite:'add'});
+    A(pic,[{opacity:0,filter:'brightness(0) blur(6px)'},{opacity:.7,filter:'brightness(.2) blur(2px)',offset:.45},{opacity:1,filter:'brightness(1.5)',offset:.82},{opacity:1,filter:'brightness(1)'}],{duration:1300,delay:950,fill:'both'});
+    setTimeout(()=>{window.mpSFX&&mpSFX.crumble();app.animate([{translate:'0 0'},{translate:'-6px 3px'},{translate:'6px -2px'},{translate:'-4px 2px'},{translate:'3px 0'},{translate:'0 0'}],{duration:700})},1650);
+    A(info,[{translate:'0 30px'},{translate:'0 0'}],{duration:500,delay:2250,easing:'cubic-bezier(.2,1.2,.4,1)',composite:'add'});
+    A(info,[{opacity:0},{opacity:1}],{duration:400,delay:2250,fill:'both'});
+    const liq=info&&info.querySelector('.bliq');if(liq){const w=liq.getAttribute('width');liq.style.transition='none';liq.setAttribute('width','0');setTimeout(()=>{liq.style.transition='';liq.setAttribute('width',w)},2500)}
+    document.querySelectorAll('#app.phones .sheet .hud').forEach((h,i)=>{A(h,[{translate:'0 80px'},{translate:'0 0'}],{duration:600,delay:2600+i*120,easing:'cubic-bezier(.2,1.1,.4,1)',composite:'add'});A(h,[{opacity:0},{opacity:1}],{duration:500,delay:2600+i*120,fill:'both'})});
+    app.classList.remove('entering');
+    setTimeout(()=>{anims.forEach(a=>{try{a.cancel()}catch(e){}});anims=[]},3600)}
+  window.mpEntrance=()=>{app.classList.add('entering');setTimeout(entrance,350)};
+  const _re=renderEnemy;renderEnemy=function(){_re();const on=!!(state.enemy&&state.enemy.on);if(on&&!prev)window.mpEntrance();prev=on};
+  const css=document.createElement('style');css.textContent=`
+  #app.combate header .campaign{opacity:0;pointer-events:none;transition:opacity .4s}
+  #app.entering #actors .actor,#app.entering #stage .sg-pic,#app.entering #stage .sg-info,#app.entering .sheet .hud{opacity:0}`;
   document.head.append(css)})();
 </script></body>
 </html>
