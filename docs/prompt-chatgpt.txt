@@ -1,0 +1,35 @@
+Quero que você atue como diretor de arte premiado (nível Awwwards, Behance Featured, capa de artbook de RPG) e crie conceitos visuais para a interface de um jogo.
+
+O PROJETO
+MarzRPG é uma tela de RPG de mesa para casais, duplas ou jogador solo. O mestre do jogo é uma IA que fala por voz (modo de voz do Claude) e NÃO vê a tela. A tela roda num computador ligado a um projetor Full HD na parede da sala, 1920x1080, e os jogadores ficam a uns 3 metros. É um arquivo HTML único, mas a interface tem que parecer uma peça de arte de fantasia, não um site.
+
+O QUE A TELA PRECISA MOSTRAR (tudo ao mesmo tempo)
+1. Imagem da cena atual em destaque (ex.: um castelo-academia de magia à noite com lua cheia). É o foco principal.
+2. Duas fichas de personagem, uma por jogador (Mauricio = azul, Fran = laranja), cada uma com: nome; 5 atributos de 0 a 5 (Força, Habilidade, Resistência, Armadura, Poder de Fogo) com botões − e +; pontos livres de criação (7 pontos); Vida e Magia (máximo = Resistência × 5); Itens; Anotações; botão Rolar.
+3. Os dois personagens ilustrados de corpo inteiro, em pé, parcialmente na frente da interface.
+4. Área de dados: escolher atributo, quantidade de dados (1d6 grátis, 2d6 custa 1 de Magia, 3d6 custa 2) e dificuldade (Livre, 5, 8, 11, 14), um botão Rolar grande e o resultado do dado em destaque (Sucesso, Falha, Sucesso brilhante).
+5. Histórico das últimas 4 jogadas.
+6. Mapa da campanha: 10 lugares numerados ligados por caminhos; o lugar atual brilha; os lugares 6 a 10 ficam trancados até o 5.
+7. Título da cena (ex.: "Cena 1 · Entrada da Academia") e uma linha de notas.
+8. Contador de "Fagulhas" do casal (0 a 3), controle de som e volume, botão de menu.
+9. Quando há combate, um cartão do inimigo com Defesa, Dano e barra de Vida.
+
+REGRAS
+- Todos os textos visíveis em português do Brasil.
+- Tem que ser legível a 3 metros: números grandes e contraste alto.
+- Azul e laranja identificam os jogadores. Não use verde, a não ser que a informação peça.
+- A cena e os personagens são as estrelas; a interface serve à história.
+- Tema: fantasia medieval genérica, sem lugar real específico e sem franquias existentes.
+
+ANEXOS
+1-tela-atual: a versão que funciona hoje (base de conteúdo e layout).
+2-conceito-manuscrito: um conceito de grimório vivo (direção artística).
+3 e 4: os personagens, para manter rosto e roupa.
+5 e 6: referências de estilo (pergaminho, ícones gravados a tinta, personagem de corpo inteiro na frente da interface).
+7: exemplo de imagem de cena.
+8: moldura dourada de linhas aprovada.
+
+O QUE EU QUERO DE VOCÊ
+Force um design EXTREMO dentro do tema. Fuja de interface padrão de jogo (caixas simétricas nos cantos, barras de progresso, botões genéricos). Pense como artista, não como desenvolvedor. Use as imagens anexadas como referência de personagens, cores, pergaminho, molduras douradas e ícones gravados a tinta.
+
+Gere 3 imagens 16:9, cada uma numa direção radicalmente diferente, por exemplo: um grimório vivo, um diorama de teatro de papel em camadas e uma mesa de cartógrafo com objetos reais. Todas mostrando a tela completa com TODOS os elementos da lista. Embaixo de cada imagem, explique em 3 frases a ideia e o que ela recusa.

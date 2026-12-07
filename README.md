@@ -1,0 +1,25 @@
+# MarzRPG
+
+Construído com o Claude (código, regras e direção de arte), com imagens geradas no Google Flow e uma referência de design do ChatGPT.
+
+Mesa de RPG para casais, duplas ou jogador solo, com uma IA como mestre por voz. A tela roda no projetor: fichas, mapa da campanha, cena, inimigo e dados 3D no centro.
+
+## Como abrir
+Abra `index.html` no navegador, em tela cheia, no computador ligado ao projetor. As imagens ficam na pasta `img/` e são carregadas sozinhas. O dado 3D usa a biblioteca three.js pela internet; sem conexão, aparece o dado simples.
+
+## O que tem na tela
+- Duas fichas com as regras do 3D&T simplificado automatizadas: 7 pontos, Vida e Magia = Resistência × 5, custo de Magia por dado extra, dificuldade, combate, Fagulhas, descanso e desmaio.
+- Mapa de 10 cenas, com as cenas 6 a 10 trancadas até a 5.
+- Dados 3D no meio da tela, de 1 a 10 dados com 2 a 100 lados. O resultado aparece grande e vai para o histórico.
+- Atalhos: Espaço rola, Tab troca o jogador, 1 a 0 trocam a cena, M liga o som.
+
+## Pastas
+- `img/`: cenas, personagens, ícones, molduras e ornamentos. Em `img/opcoes/` ficam as 8 opções de roupa.
+- `docs/`: briefing do mestre, plano do multiplayer, registro da campanha, diário da websérie, conceito artístico e prompt usado no ChatGPT.
+- `serie/`: imagens de cada etapa da construção, numeradas na ordem da história.
+
+## Histórico
+Cada commit é uma versão da tela, do HTML original (v0) até a v8. O diário completo está em `docs/serie-diario-marzrpg.md`.
+
+## Próximo passo
+Multiplayer na nuvem (Vercel + Supabase): ficha no celular e a tela do projetor como mesa. Ver `docs/plano-multiplayer.md`.
