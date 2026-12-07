@@ -1441,7 +1441,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   $('game').after(mapBox);
   const lb=document.createElement('button');lb.id='layoutBtn';lb.title='Resumo: fichas e dados nos celulares. Completa: tudo nesta tela.';
   lb.hidden=true;lb.onclick=()=>{compact=true;try{localStorage.setItem('rpg3dt.layout',compact?'compact':'full')}catch(e){}applyLayout();menuClose()};
-  mb.after(lb);
+  mb.after(lb);lb.remove();
   function applyLayout(){$('app').classList.toggle('phones',compact);lb.textContent='Tela: '+(compact?'resumo (fichas no celular)':'fichas completas');decorate()}
   const OUTW={ok:'Sucesso',crit:'Sucesso brilhante',fail:'Falha',fumble:'Falha desastrosa'};
   function decorate(){
@@ -1654,6 +1654,8 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     try{const P=state.players;if(P&&P.length>1){const px=Math.round(((P[0].x)+(100-P[1].x))/2*2)/2;P[0].x=px;P[1].x=100-px;
       const y=r4((P[0].y+P[1].y)/2),sz=r4((P[0].size+P[1].size)/2);P[0].y=P[1].y=y;P[0].size=P[1].size=sz;window.save&&window.save();window.renderActors&&renderActors()}}catch(e){}
     save();apply();rec('Alinhado');window.notice&&notice('Layout alinhado: pares espelhados e na mesma altura.')}
+  window.mpEditScreen=id=>{try{menuClose()}catch(e){}if(!editing)setEditing(true);goScreen(id)};
+  window.mpScreens=()=>screens().map(([id,t])=>[id,t]);
   window.mpLayout={dump:()=>JSON.parse(JSON.stringify(pos)),load:o=>{pos=o&&typeof o==='object'?o:{};save();apply()},align};
   // No modo resumo o mapa mora dentro do painel do mapa (estica junto)
   function placeMap(){const m=$('map'),box=$('mapBox');if(!m||!box)return;
@@ -1674,9 +1676,11 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     const L=[['normal','Normal'],['golem','Combate · Golem'],['cervo','Combate · Rei Cervo']];
     if(state.enemy&&state.enemy.preset==='custom')L.push(['custom','Combate · '+(state.enemy.name||'Inimigo')]);
     L.push(['f1','Ficha · '+nm(1)],['f0','Ficha · '+nm(0)]);return L}
+  const THUMB={normal:'img/telas/normal.webp',golem:'img/telas/golem.webp',cervo:'img/telas/cervo.webp',custom:'img/telas/golem.webp',f0:'img/telas/f0.webp',f1:'img/telas/f1.webp'};
+  const SHORT={normal:'Normal',golem:'Golem',cervo:'Rei Cervo',custom:'Inimigo',f0:'Mauricio',f1:'Fran'};
   function paint(){if(dock.hidden&&!editing)return;const now=scrNow(),last=lastScr();
-    dock.innerHTML='<div class="lsPop" hidden></div><span class="lsT">Editando a tela</span>'+screens().map(([id,t])=>`<button data-s="${id}" class="${id===now?'on':''}" title="${id===last&&id!==now?'Última tela que você mexeu':''}">${t}${id===last&&id!==now?'<i class="lsDot"></i>':''}</button>`).join('')+
-      `<div class="lsTools"><button data-a="undo" title="Desfaz a última mudança (Ctrl+Z)">↶ Desfazer</button><button data-a="hist" title="Volta só esta tela para um momento anterior">Voltar esta tela ▾</button><button data-a="copy" title="Copia as posições desta tela para outra">Copiar para ▾</button><button data-a="file" title="Pega só esta tela de um JSON exportado antes">Trazer de um arquivo</button></div>`}
+    dock.innerHTML='<div class="lsPop" hidden></div><div class="lsRow">'+screens().map(([id])=>`<button data-s="${id}" class="lsCard ${id===now?'on':''}" title="${(screens().find(x=>x[0]===id)||[0,''])[1]}"><img src="${THUMB[id]||THUMB.normal}" alt=""><span>${SHORT[id]||id}</span>${id===last&&id!==now?'<i class="lsDot"></i>':''}</button>`).join('')+'</div>'+
+      `<div class="lsTools"><button data-a="undo" title="Desfazer (Ctrl+Z)">↶</button><button data-a="hist" title="Voltar esta tela para antes">🕘</button><button data-a="copy" title="Copiar esta tela para outra">⧉</button><button data-a="file" title="Trazer esta tela de um arquivo">📂</button></div>`}
   // ── Histórico do layout: cada mudança vira um momento salvo (com a tela e a hora) ──
   const HK='rpg3dt.layHist';let hist=[];try{hist=JSON.parse(localStorage.getItem(HK)||'[]')||[]}catch(e){}
   const hsave=()=>{for(let n=hist.length;n>0;n=Math.floor(n*.6)){try{localStorage.setItem(HK,JSON.stringify(hist.slice(-n)));return}catch(e){}}};
@@ -1800,12 +1804,21 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #layScreens .lsPop b{font:600 14px Grenze,serif;color:#efe2c4aa;letter-spacing:.06em;padding:0 4px 2px}
   #layScreens .lsPop span{font:italic 15px Grenze,serif;color:#efe2c4aa;padding:4px}
   #layScreens .lsPop button{text-align:left;border-radius:10px}
+  #layScreens{flex-direction:column;align-items:stretch;max-width:none;width:auto;gap:8px}
+  #layScreens .lsRow{display:flex;gap:10px}
+  #layScreens .lsCard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 5px 6px;border-radius:12px;width:132px}
+  #layScreens .lsCard img{width:122px;height:69px;object-fit:cover;border-radius:7px;border:1px solid #efe2c444;display:block}
+  #layScreens .lsCard span{font:600 15px Grenze,serif}
+  #layScreens .lsCard.on{outline:3px solid #fff4d6;outline-offset:1px}
+  #layScreens .lsCard.on img{border-color:#fff4d6}
+  #layScreens .lsTools{margin:0;border-top:0;padding-top:0;justify-content:center}
+  #layScreens .lsTools button{font-size:20px;padding:2px 14px}
   #layScreens .lsT{width:100%;font:600 13px Grenze,serif;letter-spacing:.16em;text-transform:uppercase;color:#efe2c4aa;padding:0 4px 2px}
   #layScreens button{position:relative;font:600 16px Grenze,serif;color:#efe2c4;background:#1b2548;border:1px solid #efe2c466;border-radius:999px;padding:5px 13px;cursor:pointer}
   #layScreens button:hover{background:#24305e}
   #layScreens button.on{color:#0b1128;background:linear-gradient(180deg,#fff4d6,#e6d3a8);border-color:#6e4a1a}
   #layScreens .lsDot{position:absolute;right:-2px;top:-2px;width:11px;height:11px;border-radius:50%;background:#ff9d2e;box-shadow:0 0 8px #ff8a1e}
-  #layAlign{position:absolute;left:calc(50% - 230px);bottom:22px;z-index:26;font:700 20px Grenze,serif;color:#efe2c4;background:#1b2548;border:2px solid #efe2c4aa;border-radius:999px;padding:10px 22px;box-shadow:0 8px 20px #000c;cursor:pointer}
+  #layAlign{position:absolute;left:calc(50% + 160px);bottom:22px;z-index:26;font:700 20px Grenze,serif;color:#efe2c4;background:#1b2548;border:2px solid #efe2c4aa;border-radius:999px;padding:10px 22px;box-shadow:0 8px 20px #000c;cursor:pointer}
   #layBar button{font:600 15px Grenze,serif;color:#f4e8cc;background:#1b2548;border:1px solid #c9a25a88;border-radius:999px;padding:4px 12px;cursor:pointer}
   #layBar button:hover{background:#24305e}
   #layDone{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:26;font:700 20px Grenze,serif;color:#0b1128;background:linear-gradient(180deg,#fff0c0,#e0b25a);border:2px solid #6e4a1a;border-radius:999px;padding:10px 26px;box-shadow:0 8px 20px #000c;cursor:pointer}
@@ -2744,15 +2757,24 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   btns.forEach(b=>{const key=(b.id||'')+' '+b.textContent;let grp='tela';for(const [re,g] of RULE)if(re.test(b.id)||re.test(key)){grp=g;break}box[grp].append(b);
     if(b.id==='export')b.dataset.alias='salvar';if(b.id==='import')b.dataset.alias='abrir carregar';if(HINT[b.id])b.dataset.key=HINT[b.id]});
   const ren={export:'Salvar arquivo (.json)',import:'Abrir arquivo salvo',copy:'Copiar resumo da sessão'};for(const id in ren)if($(id))$(id).textContent=ren[id];
-  menu.prepend(search,grid);
+  const mS=document.createElement('div');mS.className='mScreens';
+  const SH={normal:'Normal',golem:'Golem',cervo:'Rei Cervo',custom:'Inimigo',f0:'Mauricio',f1:'Fran'},TH={normal:'normal',golem:'golem',cervo:'cervo',custom:'golem',f0:'f0',f1:'f1'};
+  function paintScreens(){mS.innerHTML='<h4>Telas</h4><div class="mRow">'+(window.mpScreens?mpScreens():[['normal'],['golem'],['cervo'],['f1'],['f0']]).map(([id])=>`<button data-s="${id}"><img src="img/telas/${TH[id]||'normal'}.webp" alt=""><span>${SH[id]||id}</span></button>`).join('')+'</div>'}
+  paintScreens();mS.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b&&window.mpEditScreen)mpEditScreen(b.dataset.s)});
+  menu.prepend(search,mS,grid);
   const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-  search.addEventListener('input',()=>{const q=norm(search.value.trim());grid.querySelectorAll('.mGroup').forEach(g=>{let any=false;g.querySelectorAll('button').forEach(b=>{const ok=!q||norm(b.textContent+' '+(b.dataset.alias||'')+' '+b.id).includes(q);b.hidden=!ok;any=any||ok});g.hidden=!any})});
+  search.addEventListener('input',()=>{const q=norm(search.value.trim());mS.hidden=!!q;grid.querySelectorAll('.mGroup').forEach(g=>{let any=false;g.querySelectorAll('button').forEach(b=>{const ok=!q||norm(b.textContent+' '+(b.dataset.alias||'')+' '+b.id).includes(q);b.hidden=!ok;any=any||ok});g.hidden=!any})});
   $('menuBtn').addEventListener('click',()=>setTimeout(()=>{if(!menu.hidden){search.value='';search.dispatchEvent(new Event('input'));search.focus()}},0));
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden&&typeof menuClose==='function')menuClose()});
   const css=document.createElement('style');css.textContent=`
   #app #menu{right:24px;top:86px;width:900px;padding:22px 26px 24px;gap:14px;display:flex;flex-direction:column;max-height:986px}
   #app #menu .mSearch{font:500 20px Grenze,serif;color:#2a1a0a;background:#fff6dfcc;border:1.5px solid #8a6a3a99;border-radius:999px;padding:8px 18px;outline:none}
   #app #menu .mSearch:focus{border-color:#7a1c24}
+  #app #menu .mScreens h4{margin:0 0 6px;font:italic 700 26px/1 Grenze,serif;color:#3a2410}
+  #app #menu .mRow{display:flex;gap:10px}
+  #app #menu .mRow button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 5px 6px;border-radius:12px 4px 12px 4px;font:600 16px Grenze,serif}
+  #app #menu .mRow img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:7px;border:1px solid #8a6a3a88;display:block}
+  #app #menu .mRow button:hover{outline:2px solid #7a1c24}
   #app #menu .mGrid{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"jogo jog" "arq tela" ". tela";grid-template-rows:auto auto 1fr;gap:16px 26px;overflow:auto;min-height:0}
   #app #menu .g-jogo{grid-area:jogo}#app #menu .g-jog{grid-area:jog}#app #menu .g-tela{grid-area:tela}#app #menu .g-arq{grid-area:arq}
   #app #menu{overflow:hidden}
