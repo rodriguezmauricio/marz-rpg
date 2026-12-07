@@ -1428,6 +1428,27 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     {r:[1.3,.7,.5,1.4],b:[1.5,.6,.4,1],fl:[1,0,0,.7]},{r:[.6,1.2,1.5,.5],b:[.5,1.3,1.4,.4],fl:[0,.75,1,0]}];
   const seedOf=n=>{const t=(n.id||'')+(n.dataset.i||'')+[...n.classList].join('');let x=0;for(const c of t)x=(x*31+c.charCodeAt(0))|0;return Math.abs(x)};
   let uid=0;
+  // Tema alternativo "Cristal celeste": vidro azul, fio dourado e fio celeste, gemas, pontas chanfradas e assimétricas
+  function crystalPath(w,h,d,sd){
+    const a=8+(sd%7),b=14+(sd%11),c=6+(sd%5),e=18+(sd%9),f=n=>Math.round(n*10)/10;
+    return `M${f(d+a)} ${f(d)}L${f(w-d-b)} ${f(d)}Q${f(w-d)} ${f(d)} ${f(w-d)} ${f(d+b*.7)}L${f(w-d)} ${f(h-d-c)}L${f(w-d-c)} ${f(h-d)}L${f(d+e)} ${f(h-d)}Q${f(d)} ${f(h-d)} ${f(d)} ${f(h-d-e*.6)}L${f(d)} ${f(d+a)}Z`;
+  }
+  function gem(x,y,k,c1,c2){return `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 -11 L7 0 L0 11 L-7 0Z" fill="${c1}" stroke="#e2bd6a" stroke-width="1.6"/><path d="M0 -11 L7 0 L0 2Z" fill="#fff" fill-opacity=".35"/><circle r="2" fill="#fff" fill-opacity=".8"/></g>`}
+  function drawCrystal(node,s,w,h,dark,small){
+    const id='cg'+s.dataset.id,sd=seedOf(node),map=node.id==='mapBox';
+    s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.setAttribute('width',w);s.setAttribute('height',h);
+    const P=d=>crystalPath(w,h,d,sd);
+    let stars='';for(let k=0;k<Math.round(w*h/9000);k++){const x=((sd*13+k*97)%1000)/1000*w,y=((sd*7+k*61)%1000)/1000*h,r=(k%5===0)?1.4:.7;stars+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#dfe8ff" fill-opacity="${k%3?.35:.7}"/>`}
+    const defs=`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2a8c" stop-opacity=".94"/><stop offset=".55" stop-color="#2d3fb8" stop-opacity=".9"/><stop offset="1" stop-color="#14206a" stop-opacity=".95"/></linearGradient>
+      <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".25" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <clipPath id="${id}c"><path d="${P(0)}"/></clipPath>`+(map?`<pattern id="${id}m" patternUnits="userSpaceOnUse" width="${w}" height="${h}"><image href="img/mapa.webp" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/></pattern>`:'');
+    const gems=small?gem(w-14,h/2,.7,'#4fb3ff','#1b6fd1'):gem(w*.62,1,1,'#4fb3ff','#1b6fd1')+gem(2,h*.55,.8,'#7fd0ff','#1b6fd1');
+    const wisp=small?'':`<path d="M${w*.04} ${h*.2} C ${w*.18} ${h*.05}, ${w*.3} ${h*.32}, ${w*.42} ${h*.12}" fill="none" stroke="#9fd6ff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>`;
+    s.innerHTML=`<defs>${defs}</defs><path d="${P(0)}" fill="url(#${map?id+'m':id})"/>`+(map?'':`<g clip-path="url(#${id}c)">${stars}${wisp}</g>`)+
+      `<path d="${P(0)}" fill="url(#${id}s)"/><path d="${P(0)}" fill="none" stroke="#e2bd6a" stroke-width="${small?1.6:2.2}" stroke-linejoin="round"/>`+
+      `<path d="${P(small?4:6)}" fill="none" stroke="#8fd0ff" stroke-opacity=".8" stroke-width="1" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px #4fb3ff)"/>`+gems;
+  }
+  window.mpRedrawFrames=()=>document.querySelectorAll('svg.orgsvg').forEach(sv=>{sv.dataset.wh='';draw(sv.parentElement)});
   function draw(node){
     const w=node.offsetWidth,h=node.offsetHeight;if(!w||!h)return;
     const dark=node.classList.contains('plate')||node.classList.contains('tab'),small=h<90;
@@ -1435,6 +1456,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     let s=node.querySelector(':scope>svg.orgsvg');
     if(!s){s=document.createElementNS(NSV,'svg');s.dataset.wh='';s.setAttribute('class','orgsvg');s.setAttribute('aria-hidden','true');node.prepend(s);s.dataset.id=++uid}
     if(s.dataset.wh===w+'x'+h)return;s.dataset.wh=w+'x'+h;
+    if($('app').classList.contains('tema-cristal')){drawCrystal(node,s,w,h,dark,small);return}
     const id='og'+s.dataset.id,fl=small?0:Math.min(118,Math.max(70,Math.min(w,h)*.42));
     const V0=VARS[seedOf(node)%VARS.length],V=node.id==='mapBox'?{...V0,fl:[0,0,0,0]}:node.id==='enemy'?{...V0,fl:[0,.8,0,0]}:V0;
     s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.setAttribute('width',w);s.setAttribute('height',h);
@@ -1983,6 +2005,29 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   ['ornL','ornR'].forEach(id=>{const im=$(id);if(im)im.addEventListener('load',grow,{once:true})});
   setTimeout(grow,300);
   const _ss=setScene;setScene=function(n,f){const b=state.scene;_ss(n,f);if(state.scene!==b)grow()};
+})();
+</script><script>
+// 14. Tema de teste: Papiro (padrão) ou Cristal celeste (Menu)
+(function(){
+  let t='papiro';try{t=localStorage.getItem('rpg3dt.tema')||'papiro'}catch(e){}
+  const b=document.createElement('button');b.title='Troca o estilo das molduras e painéis';
+  const apply=()=>{$('app').classList.toggle('tema-cristal',t==='cristal');b.textContent='Tema: '+(t==='cristal'?'Cristal celeste (teste)':'Papiro');window.mpRedrawFrames&&mpRedrawFrames()};
+  b.onclick=()=>{t=t==='cristal'?'papiro':'cristal';try{localStorage.setItem('rpg3dt.tema',t)}catch(e){}apply()};
+  ($('editLayout')||$('phones')).after(b);
+  const css=document.createElement('style');
+  css.textContent=`#app.tema-cristal .pp{color:#e8efff}
+  #app.tema-cristal .pp input,#app.tema-cristal .pp select{color:#f4f7ff}
+  #app.tema-cristal #enemy .stats label,#app.tema-cristal #enemyIdle,#app.tema-cristal .entry,#app.tema-cristal .empty,#app.tema-cristal #enemy .rname,#app.tema-cristal #enemy strong{color:#e8efff}
+  #app.tema-cristal .entry{border-bottom-color:#8fd0ff33}
+  #app.tema-cristal .entry.evt{color:#bfe3ff}
+  #app.tema-cristal .entry .wd.fail,#app.tema-cristal .entry .wd.fumble{color:#ff9aa8}
+  #app.tema-cristal .tab{color:#eaf6ff!important;text-shadow:0 0 10px #4fb3ff,0 2px 2px #000}
+  #app.tema-cristal .orb .aro,#app.tema-cristal #ornB img{filter:hue-rotate(185deg) saturate(.8) brightness(1.15) drop-shadow(0 0 6px #4fb3ff)}
+  #app.tema-cristal .slot{background:radial-gradient(circle at 45% 38%,#eaf3ff,#b9d4ff 60%,#6f93e0);box-shadow:0 0 0 2px #0b1128,0 0 0 3.5px #e2bd6a,0 0 10px #4fb3ff88}
+  #app.tema-cristal .sub{background:linear-gradient(90deg,#14206ae0,#2d3fb8a0 70%,#2d3fb800);border-color:#8fd0ff88}
+  #app.tema-cristal .hud.p1 .sub{background:linear-gradient(270deg,#14206ae0,#2d3fb8a0 70%,#2d3fb800)}`;
+  document.head.append(css);
+  apply();
 })();
 </script></body>
 </html>

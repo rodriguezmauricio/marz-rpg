@@ -5,3 +5,12 @@
 - Ornamentos são molduras e floreios dourados (estilo barroco orgânico), nunca objetos como livros ou velas.
 - Retratos de inimigo: o rosto sempre aparece e nunca olha para a esquerda (o cartão fica no canto inferior esquerdo). Olhar para a direita ou para baixo serve. Se a arte vier olhando para a esquerda, espelhar.
 - Cores: Mauricio azul, Fran laranja, sem verde na interface. Vida vermelha, Mana azul. O nome do recurso é Mana em todo o jogo.
+
+## Tema alternativo guardado: Cristal celeste (7 de dezembro de 2026)
+Ideia do Mauricio para virar o tema geral no lugar do papiro. Referência em docs/referencias/tema-cristal-celeste.png (arte de terceiros, só para consulta interna, não publicar).
+- Faixas e painéis de vidro azul profundo, com brilho interno e pontos de estrela.
+- Fio dourado por fora e fio azul-celeste por dentro, pontas chanfradas e diferentes em cada lado.
+- Gemas em losango azul presas com ouro, nas pontas ou no topo.
+- Criaturas-espírito translúcidas (cavalo, cervo, carpa) e névoa azul saindo das pontas, ornamento dourado ondulado embaixo.
+- Teste no ar: Menu > Tema: Cristal celeste. Falta gerar no Flow as pontas com criaturas e as gemas para chegar ao nível da referência.
+- Atenção: o azul do tema conflita com o azul do Mauricio; no tema cristal a cor dele precisa mudar (prata ou turquesa).
