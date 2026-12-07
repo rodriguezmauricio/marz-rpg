@@ -84,6 +84,9 @@ button{cursor:pointer;touch-action:manipulation}
 .seg button small{font-size:14px;color:var(--ink2)}
 .seg button[aria-pressed=true]{border-color:var(--pc);background:#fffaf0;box-shadow:inset 0 0 0 2px var(--pc)}
 .seg button:disabled{opacity:.35}
+.seg.diff{grid-template-columns:repeat(3,1fr)}
+.seg.diff button{height:48px}
+.seg button[hidden]{display:none}
 .note{font-size:15px;color:var(--ink2);margin:8px 0 0}
 
 /* Mesa */
@@ -160,6 +163,11 @@ details textarea{width:100%;height:150px;margin-top:8px;resize:vertical;backgrou
         <button data-n="2" aria-pressed="false"><b>2d6</b><small>−1 Magia</small></button>
         <button data-n="3" aria-pressed="false"><b>3d6</b><small>−2 Magia</small></button>
       </div>
+      <div class="h" style="margin-top:14px"><span>Dificuldade (o mestre diz)</span></div>
+      <div class="seg diff" id="diffSeg">
+        <button data-d="0"><b>Livre</b></button><button data-d="5"><b>5</b></button><button data-d="8"><b>8</b></button>
+        <button data-d="11"><b>11</b></button><button data-d="14"><b>14</b></button><button data-d="-1" id="diffEnemy"><b>Inimigo</b><small></small></button>
+      </div>
       <p class="note" id="diceNote"></p>
     </section>
 
@@ -213,7 +221,7 @@ const ATTRS=[['F','Força'],['H','Habilidade'],['R','Resistência'],['A','Armadu
 const q=new URLSearchParams(location.search);
 let code=MarzNet.cleanCode(q.get('sala')||localStorage.getItem('marz.ficha.sala'));
 let me=q.get('j')==='0'||q.get('j')==='1'?+q.get('j'):null;
-let S=null,net=null,count=1,waitingRoll=false,lastKey='',helloTimer=null,first=true,busyT=null;
+let S=null,net=null,count=1,diff=null,waitingRoll=false,lastKey='',helloTimer=null,first=true,busyT=null;
 const P=()=>S&&me!==null?S.players[me]:null;
 
 function busy(t,ms=2600){$('busy').textContent=t;$('busy').hidden=false;clearTimeout(busyT);busyT=setTimeout(()=>$('busy').hidden=true,ms)}
@@ -257,7 +265,7 @@ function roll(k){
   if(p.hp<=0){busy('Você está desmaiado. Peça para o parceiro reanimar.');return}
   const cost=S.free?0:count-1;
   if(p.mp<cost){busy(`Magia insuficiente para ${count} dados.`);return}
-  waitingRoll=true;send({t:'roll',k,n:count});
+  waitingRoll=true;send({t:'roll',k,n:count,d:diff});
   $('result').classList.add('wait');$('resLine').textContent='Rolando na tela grande…';$('resWord').textContent='';
   if(navigator.vibrate)navigator.vibrate(30);
   if(!S.free&&count>1){count=1;renderDice()}   // volta para 1 dado depois de gastar Magia
@@ -285,6 +293,10 @@ function renderResult(){
 
 function renderDice(){
   const p=P();
+  if(diff===null)diff=S.diffMode;
+  if(diff===-1&&!S.enemy.on)diff=0;
+  document.querySelectorAll('#diffSeg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===diff));
+  $('diffEnemy').hidden=!S.enemy.on;$('diffEnemy').querySelector('small').textContent=S.enemy.on?'defesa '+S.enemy.def:'';
   document.querySelectorAll('#seg button').forEach(b=>{const n=+b.dataset.n;b.setAttribute('aria-pressed',n===count);b.disabled=S.free||p.mp<n-1});
   $('diceNote').textContent=S.free?`A mesa está em dados livres (${S.count}d${S.sides}). Quem escolhe é a mesa.`:'Mais dados custam Magia. Depois de rolar, volta para 1d6.';
 }
@@ -301,6 +313,7 @@ function render(){
   renderAttrs(p);renderDice();renderResult();
   $('sceneTxt').textContent=S.sceneName?`${S.scene}. ${S.sceneName}`:S.scene;
   $('diffTxt').textContent=S.diff?(S.diffMode===-1?`${S.diff} (defesa do inimigo)`:S.diff):'Livre';
+  $('diffTxt').parentElement.firstElementChild.textContent='Última dificuldade';
   $('fagTxt').textContent=S.fagulhas?'✦'.repeat(S.fagulhas):'nenhuma';$('fagTxt').classList.toggle('on',S.fagulhas>0);
   $('enemyBox').hidden=!S.enemy.on;
   if(S.enemy.on){$('enemyTxt').textContent=`${S.enemy.name} · ${S.enemy.hp}/${S.enemy.max}`;$('enemyFill').style.width=(S.enemy.hp/S.enemy.max*100)+'%'}
@@ -315,6 +328,7 @@ function render(){
 // ── Eventos ──
 document.querySelectorAll('.sq[data-res]').forEach(b=>b.onclick=()=>send({t:'res',k:b.dataset.res,d:+b.dataset.d}));
 document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{count=+b.dataset.n;renderDice()});
+document.querySelectorAll('#diffSeg button').forEach(b=>b.onclick=()=>{diff=+b.dataset.d;renderDice()});
 $('lock').onclick=()=>send({t:'lock'});
 $('edit').onclick=()=>{if(confirm('Destravar os atributos? Use só para corrigir a ficha.'))send({t:'unlock'})};
 $('rest').onclick=()=>send({t:'rest'});
