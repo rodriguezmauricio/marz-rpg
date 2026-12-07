@@ -2445,7 +2445,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     cardImg.src=`img/carta-${WHO[i]}.webp`;
     const p=state.players[i];charImg.src=(p&&p.png)||(typeof found!=='undefined'&&found.actor&&found.actor[i])||`img/personagem-${i+1}-full.png`;
     sc.hidden=false;app.classList.add('showcase');requestAnimationFrame(()=>sc.classList.add('in'));
-    let m=sc.querySelector('.sc-motes');m.replaceChildren();for(let k=0;k<26;k++){const d=document.createElement('i');d.style.left=(1180+Math.random()*560)+'px';d.style.top=(120+Math.random()*820)+'px';d.style.animationDelay=(-Math.random()*6)+'s';d.style.animationDuration=(4+Math.random()*5)+'s';m.append(d)}
+    let m=sc.querySelector('.sc-motes');m.replaceChildren();for(let k=0;k<26;k++){const d=document.createElement('i');d.style.left=((i===0?180:1180)+Math.random()*560)+'px';d.style.top=(120+Math.random()*820)+'px';d.style.animationDelay=(-Math.random()*6)+'s';d.style.animationDuration=(4+Math.random()*5)+'s';m.append(d)}
     window.mpApplyPos&&mpApplyPos()}
   function hide(){if(open<0)return;open=-1;sc.classList.remove('in');app.classList.remove('showcase');setTimeout(()=>{if(open<0)sc.hidden=true;window.mpApplyPos&&mpApplyPos()},280)}
   window.mpShowcaseOpen=()=>open;
@@ -2555,6 +2555,49 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const css=document.createElement('style');css.textContent=`
   #app.combate header .campaign{opacity:0;pointer-events:none;transition:opacity .4s}
   #app.entering #actors .actor,#app.entering #stage .sg-pic,#app.entering #stage .sg-info,#app.entering .sheet .hud{opacity:0}`;
+  document.head.append(css)})();
+</script><script>
+// ── 26 · Vitrine: Mauricio do lado esquerdo, selo arcano girando atrás da carta, ornamentos na moldura,
+//        brilhos flutuando dentro da carta, barras de Vida e Mana ornamentadas na ficha ──
+(()=>{const sc=document.getElementById('showcase');if(!sc)return;
+  const sig=document.createElement('div');sig.className='sc-sigil';sig.innerHTML=`<svg viewBox="0 0 900 900" fill="none" stroke="#dccaa3" stroke-width="1.4" stroke-linecap="round"><circle cx="450" cy="450" r="430"/><circle cx="450" cy="450" r="380" stroke-dasharray="2 9"/><circle cx="450" cy="450" r="300"/><g><line x1="880.0" y1="450.0" x2="866.0" y2="450.0"/><line x1="878.4" y1="487.5" x2="871.4" y2="486.9"/><line x1="873.5" y1="524.7" x2="866.6" y2="523.5"/><line x1="865.3" y1="561.3" x2="858.6" y2="559.5"/><line x1="854.1" y1="597.1" x2="847.5" y2="594.7"/><line x1="839.7" y1="631.7" x2="833.4" y2="628.8"/><line x1="822.4" y1="665.0" x2="810.3" y2="658.0"/><line x1="802.2" y1="696.6" x2="796.5" y2="692.6"/><line x1="779.4" y1="726.4" x2="774.0" y2="721.9"/><line x1="754.1" y1="754.1" x2="749.1" y2="749.1"/><line x1="726.4" y1="779.4" x2="721.9" y2="774.0"/><line x1="696.6" y1="802.2" x2="692.6" y2="796.5"/><line x1="665.0" y1="822.4" x2="658.0" y2="810.3"/><line x1="631.7" y1="839.7" x2="628.8" y2="833.4"/><line x1="597.1" y1="854.1" x2="594.7" y2="847.5"/><line x1="561.3" y1="865.3" x2="559.5" y2="858.6"/><line x1="524.7" y1="873.5" x2="523.5" y2="866.6"/><line x1="487.5" y1="878.4" x2="486.9" y2="871.4"/><line x1="450.0" y1="880.0" x2="450.0" y2="866.0"/><line x1="412.5" y1="878.4" x2="413.1" y2="871.4"/><line x1="375.3" y1="873.5" x2="376.5" y2="866.6"/><line x1="338.7" y1="865.3" x2="340.5" y2="858.6"/><line x1="302.9" y1="854.1" x2="305.3" y2="847.5"/><line x1="268.3" y1="839.7" x2="271.2" y2="833.4"/><line x1="235.0" y1="822.4" x2="242.0" y2="810.3"/><line x1="203.4" y1="802.2" x2="207.4" y2="796.5"/><line x1="173.6" y1="779.4" x2="178.1" y2="774.0"/><line x1="145.9" y1="754.1" x2="150.9" y2="749.1"/><line x1="120.6" y1="726.4" x2="126.0" y2="721.9"/><line x1="97.8" y1="696.6" x2="103.5" y2="692.6"/><line x1="77.6" y1="665.0" x2="89.7" y2="658.0"/><line x1="60.3" y1="631.7" x2="66.6" y2="628.8"/><line x1="45.9" y1="597.1" x2="52.5" y2="594.7"/><line x1="34.7" y1="561.3" x2="41.4" y2="559.5"/><line x1="26.5" y1="524.7" x2="33.4" y2="523.5"/><line x1="21.6" y1="487.5" x2="28.6" y2="486.9"/><line x1="20.0" y1="450.0" x2="34.0" y2="450.0"/><line x1="21.6" y1="412.5" x2="28.6" y2="413.1"/><line x1="26.5" y1="375.3" x2="33.4" y2="376.5"/><line x1="34.7" y1="338.7" x2="41.4" y2="340.5"/><line x1="45.9" y1="302.9" x2="52.5" y2="305.3"/><line x1="60.3" y1="268.3" x2="66.6" y2="271.2"/><line x1="77.6" y1="235.0" x2="89.7" y2="242.0"/><line x1="97.8" y1="203.4" x2="103.5" y2="207.4"/><line x1="120.6" y1="173.6" x2="126.0" y2="178.1"/><line x1="145.9" y1="145.9" x2="150.9" y2="150.9"/><line x1="173.6" y1="120.6" x2="178.1" y2="126.0"/><line x1="203.4" y1="97.8" x2="207.4" y2="103.5"/><line x1="235.0" y1="77.6" x2="242.0" y2="89.7"/><line x1="268.3" y1="60.3" x2="271.2" y2="66.6"/><line x1="302.9" y1="45.9" x2="305.3" y2="52.5"/><line x1="338.7" y1="34.7" x2="340.5" y2="41.4"/><line x1="375.3" y1="26.5" x2="376.5" y2="33.4"/><line x1="412.5" y1="21.6" x2="413.1" y2="28.6"/><line x1="450.0" y1="20.0" x2="450.0" y2="34.0"/><line x1="487.5" y1="21.6" x2="486.9" y2="28.6"/><line x1="524.7" y1="26.5" x2="523.5" y2="33.4"/><line x1="561.3" y1="34.7" x2="559.5" y2="41.4"/><line x1="597.1" y1="45.9" x2="594.7" y2="52.5"/><line x1="631.7" y1="60.3" x2="628.8" y2="66.6"/><line x1="665.0" y1="77.6" x2="658.0" y2="89.7"/><line x1="696.6" y1="97.8" x2="692.6" y2="103.5"/><line x1="726.4" y1="120.6" x2="721.9" y2="126.0"/><line x1="754.1" y1="145.9" x2="749.1" y2="150.9"/><line x1="779.4" y1="173.6" x2="774.0" y2="178.1"/><line x1="802.2" y1="203.4" x2="796.5" y2="207.4"/><line x1="822.4" y1="235.0" x2="810.3" y2="242.0"/><line x1="839.7" y1="268.3" x2="833.4" y2="271.2"/><line x1="854.1" y1="302.9" x2="847.5" y2="305.3"/><line x1="865.3" y1="338.7" x2="858.6" y2="340.5"/><line x1="873.5" y1="375.3" x2="866.6" y2="376.5"/><line x1="878.4" y1="412.5" x2="871.4" y2="413.1"/></g><g><path transform="translate(848.6 502.1) rotate(97.4)" d="M0 -9 L0 9 M0 -9 L6 -3 L0 1 M-5 3 L5 9"/><path transform="translate(769.1 694.4) rotate(127.4)" d="M0 -9 L0 9 M0 -9 L6 -3 L0 1 M-5 3 L5 9"/><path transform="translate(604.2 821.3) rotate(157.4)" d="M0 -9 L0 9 M0 -9 L6 -3 L0 1 M-5 3 L5 9"/><path transform="translate(397.9 848.6) rotate(187.4)" d="M0 -9 L0 9 M0 -9 L6 -3 L0 1 M-5 3 L5 9"/><path transform="translate(205.6 769.1) rotate(217.4)" d="M0 -9 L0 9 M0 -9 L6 -3 L0 1 M-5 3 L5 9"/><path transform="translate(78.7 604.2) rotate(247.4)" d="M0 -9 L0 9 M0 -9 L6 -3 L0 1 M-5 3 L5 9"/><path transform="translate(51.4 397.9) rotate(277.4)" d="M0 -9 L0 9 M0 -9 L6 -3 L0 1 M-5 3 L5 9"/><path transform="translate(130.9 205.6) rotate(307.4)" d="M0 -9 L0 9 M0 -9 L6 -3 L0 1 M-5 3 L5 9"/><path transform="translate(295.8 78.7) rotate(337.4)" d="M0 -9 L0 9 M0 -9 L6 -3 L0 1 M-5 3 L5 9"/><path transform="translate(502.1 51.4) rotate(367.4)" d="M0 -9 L0 9 M0 -9 L6 -3 L0 1 M-5 3 L5 9"/><path transform="translate(694.4 130.9) rotate(397.4)" d="M0 -9 L0 9 M0 -9 L6 -3 L0 1 M-5 3 L5 9"/><path transform="translate(821.3 295.8) rotate(427.4)" d="M0 -9 L0 9 M0 -9 L6 -3 L0 1 M-5 3 L5 9"/></g><path d="M450 150 L711 600 L189 600 Z" opacity=".6"/><path d="M450 750 L711 300 L189 300 Z" opacity=".6"/><polyline points="514,576 604,680 575,670 205,432 681,527 658,249" stroke-dasharray="1 6" opacity=".8"/><g fill="#dccaa3" stroke="none"><circle cx="514" cy="576" r="3"/><circle cx="604" cy="680" r="3"/><circle cx="575" cy="670" r="3"/><circle cx="205" cy="432" r="3"/><circle cx="681" cy="527" r="3"/><circle cx="658" cy="249" r="3"/><circle cx="434" cy="318" r="3"/><circle cx="473" cy="488" r="3"/><circle cx="197" cy="303" r="3"/></g></svg>`;sc.querySelector('.sc-card').before(sig);
+  const card=sc.querySelector('.sc-card');
+  ['tl','br','tr'].forEach(k=>{const im=document.createElement('img');im.className='sc-orn '+k;im.src='img/floreio.webp';im.alt='';card.append(im)});
+  const spark=document.createElement('div');spark.className='sc-spark';card.append(spark);
+  const fill=()=>{spark.replaceChildren();for(let k=0;k<34;k++){const d=document.createElement('i');const y=8+Math.random()*84;d.style.left=(14+Math.random()*72)+'%';d.style.top=y+'%';
+      const z=1.5+Math.random()*2.5;d.style.width=d.style.height=z+'px';d.style.animationDuration=(5+Math.random()*7)+'s,'+(2+Math.random()*3)+'s';d.style.animationDelay=(-Math.random()*8)+'s,'+(-Math.random()*4)+'s';spark.append(d)}};
+  const bars=()=>{sc.querySelectorAll('.bs-bar').forEach(b=>{if(b.querySelector('.obar')||!window.mkOrnBar)return;const t=b.querySelector('i'),r=(parseFloat(t&&t.style.width)||0)/100,kind=b.classList.contains('mp')?'mp':'hp';
+      const o=mkOrnBar(800,kind,'diamond');b.append(o);o.set(r)});requestAnimationFrame(()=>{const sv=sc.querySelector('.sc-sheet>svg.orgsvg');if(sv){sv.dataset.wh='';window.mpRedrawFrames&&mpRedrawFrames()}})};
+  new MutationObserver(()=>{if(!sc.hidden){bars();if(!spark.childElementCount)fill()}}).observe(sc,{attributes:true,childList:true,subtree:true,attributeFilter:['hidden']});fill();
+  const css=document.createElement('style');css.textContent=`
+  #showcase .sc-sigil{position:absolute;left:1022px;top:68px;width:900px;height:900px;opacity:.16;pointer-events:none;animation:sigil 240s linear infinite;
+    -webkit-mask-image:radial-gradient(circle,#000 55%,#0000 72%);mask-image:radial-gradient(circle,#000 55%,#0000 72%)}
+  #showcase .sc-sigil svg{width:100%;height:100%}
+  @keyframes sigil{to{rotate:360deg}}
+  #showcase.p0 .sc-sigil{left:-2px;animation-direction:reverse}
+  #showcase .sc-orn{position:absolute;pointer-events:none;filter:sepia(.35) saturate(.55) brightness(1.12) drop-shadow(0 2px 3px #000c)}
+  #showcase .sc-orn.tl{left:-46px;top:150px;width:150px;rotate:-8deg}
+  #showcase .sc-orn.br{right:-40px;bottom:-30px;width:130px;rotate:180deg}
+  #showcase .sc-orn.tr{right:-22px;top:120px;width:70px;rotate:96deg;opacity:.9}
+  #showcase .sc-spark{position:absolute;left:8%;right:8%;top:16%;bottom:6%;pointer-events:none}
+  #showcase .sc-spark i{position:absolute;border-radius:50%;background:#ffd79a;box-shadow:0 0 6px #ffb347;animation:spFloat ease-in-out infinite alternate,spTw ease-in-out infinite alternate}
+  #showcase.p0 .sc-spark i{background:#f3e7c0;box-shadow:0 0 6px #cfe4ff}
+  @keyframes spFloat{from{translate:-6px 8px}to{translate:6px -14px}}
+  @keyframes spTw{from{opacity:.15}to{opacity:.95}}
+  #showcase .bs-bar{display:grid!important;grid-template-columns:1fr auto;align-items:end;padding:0 6px!important;background:none!important;border:0!important;box-shadow:none!important;overflow:visible!important;height:auto;font:600 20px Grenze,serif}
+  #showcase .bs-bar>i{display:none}
+  #showcase .bs-bar .obar{grid-column:1/-1;height:58px;margin:-12px -10px -10px}
+  #showcase.p0 .sc-card{left:198px}
+  #showcase.p0 .sc-char{left:140px}
+  #showcase.p0 .sc-glow{left:100px}
+  #showcase.p0 .sc-sheet{left:920px}
+  #showcase.p0 .sc-close{left:auto;right:150px}
+  #showcase.p0 .sc-card .sc-orn.tl{left:auto;right:-46px;scale:-1 1}
+  #showcase.p0 .sc-card .sc-orn.br{right:auto;left:-40px;scale:-1 1}
+  #showcase.p0 .sc-card .sc-orn.tr{right:auto;left:-22px;scale:-1 1}
+  #showcase.p0 .sc-bg{background:radial-gradient(ellipse 46% 62% at 26% 56%,#04061aee 0,#04061ad9 40%,#04061a88 70%,#04061a00 100%),
+               linear-gradient(270deg,#04061a00 0,#04061a55 30%,#04061acc 60%,#04061af2 100%),
+               linear-gradient(180deg,#04061a00 0,#04061a66 50%,#04061ab0 100%)}`;
   document.head.append(css)})();
 </script></body>
 </html>
