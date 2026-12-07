@@ -1406,7 +1406,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     if(!s){s=document.createElementNS(NSV,'svg');s.dataset.wh='';s.setAttribute('class','orgsvg');s.setAttribute('aria-hidden','true');node.prepend(s);s.dataset.id=++uid}
     if(s.dataset.wh===w+'x'+h)return;s.dataset.wh=w+'x'+h;
     const id='og'+s.dataset.id,fl=small?0:Math.min(118,Math.max(70,Math.min(w,h)*.42));
-    const V0=VARS[seedOf(node)%VARS.length],V=node.id==='mapBox'?{...V0,fl:[0,0,0,0]}:V0;
+    const V0=VARS[seedOf(node)%VARS.length],V=node.id==='mapBox'?{...V0,fl:[0,0,0,0]}:node.id==='enemy'?{...V0,fl:[0,.8,0,0]}:V0;
     s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.setAttribute('width',w);s.setAttribute('height',h);
     const fill=dark?`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2548" stop-opacity=".96"/><stop offset="1" stop-color="#0b1128" stop-opacity=".96"/></linearGradient>`
       :`<radialGradient id="${id}" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#f4e9cd"/><stop offset=".55" stop-color="#ead9b2"/><stop offset="1" stop-color="#d6bf8c"/></radialGradient>`;
@@ -1903,5 +1903,43 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   document.head.append(css);
 })();
 </script>
-</body>
+<script>
+// 10. Retrato do inimigo num retângulo de papiro rasgado (SVG, bordas irregulares)
+(function(){
+  let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+  function edge(x0,y0,x1,y1,n,amp,nx,ny){const pts=[];for(let k=1;k<n;k++){const t=k/n,j=(rnd()-.5)*amp*(k%3===0?2.2:1);pts.push([x0+(x1-x0)*t+nx*j,y0+(y1-y0)*t+ny*j])}return pts}
+  const P=[[.03,.02],...edge(.03,.02,.97,.035,16,.035,0,1),[.97,.035],...edge(.97,.035,.955,.975,18,.03,1,0),[.955,.975],...edge(.955,.975,.04,.96,16,.04,0,1),[.04,.96],...edge(.04,.96,.03,.02,18,.03,1,0)];
+  const d='M'+P.map(p=>p.map(v=>v.toFixed(4)).join(' ')).join('L')+'Z';
+  const defs=document.createElementNS('http://www.w3.org/2000/svg','svg');defs.setAttribute('width',0);defs.setAttribute('height',0);defs.style.position='absolute';
+  defs.innerHTML=`<defs><clipPath id="tornClip" clipPathUnits="objectBoundingBox"><path d="${d}"/></clipPath></defs>`;
+  document.body.prepend(defs);
+  function wrap(){const pt=$('enemyPortrait');if(!pt)return;
+    let ed=pt.querySelector(':scope>svg.torn');
+    if(!ed){ed=document.createElementNS('http://www.w3.org/2000/svg','svg');ed.setAttribute('class','torn');ed.setAttribute('viewBox','0 0 1 1');ed.setAttribute('preserveAspectRatio','none');
+      ed.innerHTML=`<path d="${d}" fill="none" stroke="#3a240c" stroke-width="5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#c9a25a" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" opacity=".9"/>`;pt.append(ed)}}
+  const _re=renderEnemy;renderEnemy=function(){_re();wrap()};wrap();
+  const css=document.createElement('style');
+  css.textContent=`#enemy .portrait{width:128px;height:160px;border-radius:0;border:0;overflow:visible;background:none;box-shadow:none;position:relative;filter:drop-shadow(0 4px 6px #0009)}
+  #enemy .portrait img{width:100%;height:100%;object-fit:cover;clip-path:url(#tornClip);background:#1b2548}
+  #enemy .portrait>svg.ic{clip-path:url(#tornClip)}
+  #enemy .portrait::before{content:'';position:absolute;inset:0;clip-path:url(#tornClip);background:radial-gradient(ellipse at 50% 40%,transparent 55%,#3a240c99 100%);z-index:1;pointer-events:none}
+  #enemy .portrait svg.torn{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:2;pointer-events:none}
+  #enemy{grid-template-columns:132px 1fr}
+  #enemy.expanded .portrait{width:220px;height:280px}
+  #enemy.expanded{grid-template-columns:230px 1fr!important}`;
+  document.head.append(css);
+})();
+</script>
+<script>
+// 11. Liga e desliga a sombra atrás dos personagens (Menu)
+(function(){
+  let off=false;try{off=localStorage.getItem('rpg3dt.sombra')==='0'}catch(e){}
+  const b=document.createElement('button');b.title='Mostra ou esconde a sombra atrás dos personagens';
+  const apply=()=>{$('app').classList.toggle('noShadow',off);b.textContent='Sombra dos personagens: '+(off?'desligada':'ligada')};
+  b.onclick=()=>{off=!off;try{localStorage.setItem('rpg3dt.sombra',off?'0':'1')}catch(e){}apply()};
+  ($('editLayout')||$('phones')).after(b);
+  const css=document.createElement('style');css.textContent='#app.noShadow .actor{filter:none!important}';document.head.append(css);
+  apply();
+})();
+</script></body>
 </html>
