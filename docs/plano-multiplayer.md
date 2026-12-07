@@ -41,7 +41,7 @@ O MarzOS só entra no crédito quando fizer parte de verdade, e o crédito diz e
 - Módulo: um módulo leve do MarzOS se conecta ao MarzRPG por API. Se um dia houver marketplace, ele pode ser o primeiro item.
 
 ## Fases (refeitas para a nuvem)
-1. Base: repositório no GitHub (criado: rodriguezmauricio/marz-rpg), Next.js na Vercel, projeto no Supabase. O HTML atual vira /mesa.
+1. Base: repositório no GitHub (rodriguezmauricio/marz-rpg, privado), Next.js na Vercel, projeto no Supabase. O HTML atual vira /mesa.
 2. MVP: sala com código e QR, /ficha no celular para 2 jogadores, estado da sala sincronizado, dado sorteado no servidor com a animação na /mesa.
 3. Campanhas salvas no banco do Supabase, de 3 a 6 jogadores e painel /mestre.
 4. MCP para a IA ler o estado da sala, módulo do MarzOS (só se for usado de verdade), som e vibração no celular, expressões dos personagens.
