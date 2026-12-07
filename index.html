@@ -2262,17 +2262,19 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     bt.onclick=()=>{try{localStorage.setItem('rpg3dt.pose'+i,pose(i)%4+1)}catch(e){}lbl();renderActors()};return bt};
   const eb=$('editLayout');if(eb)eb.before(mk(0),mk(1));
   const css=document.createElement('style');css.textContent=`
-  #stage{position:absolute;left:50%;top:92px;transform:translateX(-50%);width:660px;display:none;flex-direction:column;align-items:center;z-index:2;pointer-events:none}
+  #stage{position:absolute;left:50%;top:150px;transform:translateX(-50%);width:660px;display:none;flex-direction:column;align-items:center;z-index:2;pointer-events:none}
   #stage.on{display:flex}
-  #stage .sg-pic{position:relative;width:640px;height:470px;display:grid;place-items:end center}
-  #stage .sg-pic img{max-width:100%;max-height:100%;filter:drop-shadow(0 24px 30px #000d);transition:filter .6s}
+  #stage .sg-pic{position:relative;width:640px;height:430px;display:flex;align-items:flex-end;justify-content:center}
+  #stage .sg-pic::before{content:'';position:absolute;left:50%;bottom:-8px;width:300px;height:34px;margin-left:-150px;border-radius:50%;background:radial-gradient(closest-side,#000c,#0000);pointer-events:none}
+  #stage.bust .sg-pic::before{display:none}
+  #stage .sg-pic img{position:relative;height:100%;width:auto;max-width:100%;object-fit:contain;object-position:center bottom;filter:brightness(.86) saturate(.85) drop-shadow(0 0 1px #0008) drop-shadow(0 24px 30px #000d);filter:drop-shadow(0 24px 30px #000d);transition:filter .6s}
   #stage.bust .sg-pic img{width:440px;height:440px;object-fit:cover;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 46%,#000 52%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 46%,#000 52%,transparent 100%)}
   #stage .sg-crack{position:absolute;inset:0;margin:auto;pointer-events:none;opacity:0;transition:opacity .6s;
     background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23120404' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M98 20l-6 26 10 14-9 22 12 18-7 30 9 24'/%3E%3Cpath d='M102 60l22 8 10 20 24 6'/%3E%3Cpath d='M93 82l-24 6-12 22-20 4'/%3E%3Cpath d='M100 130l-26 14-6 24'/%3E%3Cpath d='M107 150l20 10 6 22'/%3E%3C/g%3E%3Cg fill='none' stroke='%23ff5a3a' stroke-opacity='.55' stroke-width='.7'%3E%3Cpath d='M98 20l-6 26 10 14-9 22 12 18-7 30 9 24'/%3E%3C/g%3E%3C/svg%3E") center/62% no-repeat;
     -webkit-mask-size:contain;mask-size:contain;-webkit-mask-position:center bottom;mask-position:center bottom;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
   #stage.bust .sg-crack{width:440px;height:440px;bottom:0;top:auto}
   #stage.ferido .sg-crack{opacity:.55}#stage.quase .sg-crack{opacity:.95}
-  #stage.ferido .sg-pic img{filter:saturate(1.15) brightness(.95) drop-shadow(0 0 16px #ff2a3a55) drop-shadow(0 24px 30px #000d)}
+  #stage.ferido .sg-pic img{filter:saturate(1.1) brightness(.8) drop-shadow(0 0 16px #ff2a3a55) drop-shadow(0 24px 30px #000d)}
   #stage.quase .sg-pic img{filter:grayscale(.45) brightness(.72) contrast(1.15) drop-shadow(0 0 24px #ff2a3a99) drop-shadow(0 24px 30px #000d)}
   #stage.quase .sg-pic{animation:sgtremor 1.6s ease-in-out infinite}
   @keyframes sgtremor{0%,100%{translate:0 0}30%{translate:-2px 1px}60%{translate:2px 0}}
@@ -2290,5 +2292,33 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #app.combate #actors .actor{z-index:1!important;filter:drop-shadow(0 18px 22px #000c) drop-shadow(0 0 1px #000)}
   #app .chunk{position:absolute;z-index:9;pointer-events:none;background:radial-gradient(circle at 35% 30%,#8c8a80,#55534b 55%,#2e2d28);box-shadow:inset -2px -3px 0 #0005}`;
   document.head.append(css);renderStage()})();
+</script><script>
+// ── 20 · Combate: card do inimigo só com controles, mapa mais largo; flash do golpe (personagem avança) e ataque do inimigo ──
+(()=>{const $=id=>document.getElementById(id),app=$('app');
+  const inCombat=()=>!!(state.enemy&&state.enemy.on&&state.enemy.hp>0);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const COL=['#cfeaff','#ffb347'];
+  function burst(i){const pic=document.querySelector('#stage .sg-pic img');if(!pic)return;const a=app.getBoundingClientRect(),sc=a.width/1920,b=pic.getBoundingClientRect();
+    const d=document.createElement('i');d.className='impact';d.style.left=((b.left+b.width*(i?.62:.38))-a.left)/sc+'px';d.style.top=((b.top+b.height*.42)-a.top)/sc+'px';d.style.setProperty('--c',COL[i]||'#fff');app.append(d);
+    d.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:1},{transform:'translate(-50%,-50%) scale(1.6)',opacity:.9,offset:.35},{transform:'translate(-50%,-50%) scale(2.2)',opacity:0}],{duration:520,easing:'ease-out'}).onfinish=()=>d.remove()}
+  function strike(i){if(reduce||!inCombat())return;const img=$('actors').querySelectorAll('.actor')[i];if(!img)return;const dir=i?-1:1;
+    img.animate([{translate:'0 0',scale:'1',filter:'brightness(1)'},{translate:`${dir*-24}px 10px`,scale:'.98',offset:.22},{translate:`${dir*90}px -26px`,scale:'1.07',filter:'brightness(1.7) drop-shadow(0 0 26px '+COL[i]+')',offset:.5},{translate:'0 0',scale:'1',filter:'brightness(1)'}],
+      {duration:560,easing:'cubic-bezier(.3,1.3,.5,1)',composite:'add'});setTimeout(()=>burst(i),260)}
+  function enemyLunge(){if(reduce||!inCombat())return;const p=document.querySelector('#stage .sg-pic');if(!p)return;
+    p.animate([{scale:'1',translate:'0 0'},{scale:'.96',translate:'0 -6px',offset:.25},{scale:'1.16',translate:'0 26px',offset:.55},{scale:'1',translate:'0 0'}],{duration:620,easing:'cubic-bezier(.3,1.2,.5,1)'});
+    setTimeout(()=>app.animate([{translate:'0 0'},{translate:'-8px 4px'},{translate:'7px -3px'},{translate:'-4px 2px'},{translate:'0 0'}],{duration:320}),330)}
+  window.mpStrike=strike;window.mpEnemyLunge=enemyLunge;
+  const _cr=commitRoll;commitRoll=function(r,...rest){const out=_cr.call(this,r,...rest);try{if(r&&r.player>=0&&inCombat())setTimeout(()=>strike(r.player),900)}catch(e){}return out};
+  $('enemyAtk').addEventListener('click',()=>enemyLunge());
+  const css=document.createElement('style');css.textContent=`
+  #app.combate #enemy:not(.expanded){display:flex!important;flex-direction:column;justify-content:center;gap:10px;top:900px!important;height:156px!important;width:390px!important;padding:24px 34px 18px!important}
+  #app.combate #enemy:not(.expanded) .portrait,#app.combate #enemy:not(.expanded) #enemyName,#app.combate #enemy:not(.expanded) .stats,#app.combate #enemy:not(.expanded) #enemyPreset,#app.combate #enemy:not(.expanded) #enemyTrack{display:none!important}
+  #app.combate #enemy:not(.expanded)>.row:has(#enemyClose){position:absolute;right:24px;top:18px;margin:0}
+  #app.combate #enemy:not(.expanded) .rtop{margin-right:40px}
+  #app.combate #enemy:not(.expanded) .tab{top:-22px}
+  #app.combate #mapBox:not(.expanded){left:430px!important;width:876px!important}
+  #app .impact{position:absolute;z-index:8;width:220px;height:220px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle,#fff 0 8%,var(--c) 18%,color-mix(in srgb,var(--c) 40%,transparent) 42%,transparent 70%);mix-blend-mode:screen}`;
+  document.head.append(css)})();
 </script></body>
 </html>
