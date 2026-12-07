@@ -2128,5 +2128,23 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 36%),linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);-webkit-mask-composite:source-in;
             mask-image:linear-gradient(180deg,transparent 0,#000 36%),linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);mask-composite:intersect}`;
   document.head.append(st);window.mpRedrawFrames&&mpRedrawFrames()})();
+</script><script>
+// ── 17 · Sem dourado brega: logo e ornamentos em bege de papiro (só no tema Papiro) ──
+(()=>{const B='sepia(.35) saturate(.55) brightness(1.12)';const st=document.createElement('style');st.textContent=`
+  #app:not(.tema-cristal) #logo span{background:linear-gradient(180deg,#fffaf0 6%,#efe2c4 42%,#cdb68c 80%,#e8dab9 96%);-webkit-background-clip:text;background-clip:text;
+    filter:drop-shadow(0 3px 2px #000) drop-shadow(0 0 10px #0008)}
+  #app:not(.tema-cristal) #logo svg{stroke:#dccaa3}
+  #app:not(.tema-cristal) #logo svg path[fill]{fill:#dccaa3}
+  #app:not(.tema-cristal) #ornB img{filter:${B} drop-shadow(0 4px 6px #000c)!important}
+  #app:not(.tema-cristal) #orns img{filter:${B}}
+  #app:not(.tema-cristal) .orb .aro{filter:${B} drop-shadow(0 3px 4px #000c)}
+  #app:not(.tema-cristal) svg.orgsvg image{filter:${B}}
+  #app:not(.tema-cristal) .strip::after,#app:not(.tema-cristal) .sub::before,#app:not(.tema-cristal) .tab::before{filter:${B} drop-shadow(0 1px 2px #000c)}
+  .bi-aro{filter:${B} drop-shadow(0 6px 10px #000c)}
+  #app:not(.tema-cristal) #scene .rule{background-image:linear-gradient(90deg,transparent,#dccaa3 18%,#dccaa3 82%,transparent)}
+  #app:not(.tema-cristal) #scene .rule::after{background:#dccaa3;box-shadow:0 0 6px #0008}
+  #app:not(.tema-cristal) .hname::after{background:linear-gradient(90deg,#dccaa3,transparent)}
+  #app:not(.tema-cristal) .hud.p1 .hname::after{background:linear-gradient(270deg,#dccaa3,transparent)}`;
+  document.head.append(st)})();
 </script></body>
 </html>
