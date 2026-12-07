@@ -2214,5 +2214,81 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #app .vial span{font-size:16px;bottom:-45px}
   #app .hud.p0 .strip{margin-left:-10px!important}#app .hud.p1 .strip{margin-right:-2px!important}`;
   document.head.append(st)})();
+</script><script>
+// ── 19 · Modo combate: inimigo grande no centro (nome, barra, status), personagens de costas encarando ele,
+//        dano muda o inimigo (ferido, quase caído) e solta pedaços que caem e rolam pela tela ──
+(()=>{const $=id=>document.getElementById(id),app=$('app');
+  const WHO=['mauricio','fran'],DEF=[2,3];
+  const pose=i=>{let v=0;try{v=+localStorage.getItem('rpg3dt.pose'+i)}catch(e){}return v>=1&&v<=4?v:DEF[i]};
+  const inCombat=()=>!!(state.enemy&&state.enemy.on&&state.enemy.hp>0);
+  const FULL={};['golem','cervo'].forEach(k=>{const t=new Image();t.onload=()=>{FULL[k]=t.src;renderStage()};t.src=`img/inimigo-${k}-full.webp`});
+  const st=document.createElement('div');st.id='stage';st.className='ui';st.setAttribute('aria-live','polite');
+  st.innerHTML='<div class="sg-pic"><img alt=""><i class="sg-crack"></i></div><div class="sg-name"></div><div class="sg-bar"><i></i><b></b></div><div class="sg-stats"></div>';
+  app.append(st);
+  let lastHp=null,lastOn=false;
+  function renderStage(){const e=state.enemy;if(!e)return;st.classList.toggle('on',!!e.on);app.classList.toggle('combate',inCombat());
+    if(e.on!==lastOn){lastOn=e.on;renderActors()}
+    if(!e.on){lastHp=null;return}
+    const full=FULL[e.preset],pic=full||ENEMY_IMG[e.preset]||ENEMY_IMG.any,im=st.querySelector('.sg-pic img');
+    if(pic&&im.getAttribute('src')!==pic){im.src=pic;const c=st.querySelector('.sg-crack');c.style.webkitMaskImage=c.style.maskImage=`url("${pic}")`}
+    st.classList.toggle('bust',!full);
+    st.querySelector('.sg-name').textContent=e.name;
+    const r=Math.max(0,e.hp)/Math.max(1,e.max);st.querySelector('.sg-bar i').style.width=(r*100)+'%';st.querySelector('.sg-bar b').textContent=Math.max(0,e.hp)+' / '+e.max;
+    st.querySelector('.sg-stats').innerHTML=`<span>Defesa <b>${e.def}</b></span><span>Dano <b>${e.dmg}</b></span>`;
+    st.classList.toggle('ferido',r<=.66&&r>.33);st.classList.toggle('quase',r<=.33&&r>0);st.classList.toggle('caido',e.hp<=0);
+    if(lastHp!=null&&e.hp<lastHp)hit(lastHp-e.hp,e.hp<=0);
+    if(lastHp!=null&&e.hp>0&&lastHp<=0)renderActors();
+    if(lastHp!=null&&e.hp<=0&&lastHp>0)setTimeout(renderActors,1400);
+    lastHp=e.hp}
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function hit(dmg,dead){const pic=st.querySelector('.sg-pic');st.classList.remove('hit');void st.offsetWidth;st.classList.add('hit');setTimeout(()=>st.classList.remove('hit'),500);
+    if(reduce)return;
+    const a=app.getBoundingClientRect(),sc=a.width/1920,b=pic.querySelector('img').getBoundingClientRect();
+    const X=(b.left-a.left)/sc,Y=(b.top-a.top)/sc,W=b.width/sc,H=b.height/sc,floor=846,n=dead?18:Math.min(12,3+dmg*2);
+    for(let k=0;k<n;k++){const d=document.createElement('i');d.className='chunk';const z=10+Math.random()*(dead?30:20);
+      const pts=Array.from({length:6},(_,j)=>{const t=j/6*Math.PI*2,rr=38+Math.random()*12;return `${50+rr*Math.cos(t)}% ${50+rr*Math.sin(t)}%`}).join(',');
+      d.style.cssText=`width:${z}px;height:${z*(.7+Math.random()*.5)}px;clip-path:polygon(${pts});left:${X+W*(.25+Math.random()*.5)}px;top:${Y+H*(.15+Math.random()*.6)}px`;
+      app.append(d);const fall=floor-(Y+H*.5)-z,dir=Math.random()<.5?-1:1,roll=dir*(60+Math.random()*(dead?420:260)),rot=dir*(200+Math.random()*540),t1=500+Math.random()*350;
+      d.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${roll*.18}px,${fall}px) rotate(${rot*.3}deg)`,offset:.42,easing:'cubic-bezier(.2,.7,.4,1)'},
+        {transform:`translate(${roll*.32}px,${fall-14-Math.random()*16}px) rotate(${rot*.45}deg)`,offset:.55},{transform:`translate(${roll*.5}px,${fall}px) rotate(${rot*.6}deg)`,offset:.66},
+        {transform:`translate(${roll}px,${fall}px) rotate(${rot}deg)`,opacity:1,offset:.9},{transform:`translate(${roll*1.05}px,${fall}px) rotate(${rot*1.05}deg)`,opacity:0}],
+        {duration:t1+1500,easing:'cubic-bezier(.45,0,.55,1)',fill:'forwards'}).onfinish=()=>d.remove()}}
+  const _ra=renderActors;renderActors=function(){_ra();const on=inCombat();app.classList.toggle('combate',on);if(!on)return;
+    $('actors').querySelectorAll('.actor').forEach((img,i)=>{if(i>1)return;const src=`img/combate/${WHO[i]}_c${pose(i)}.webp`;
+      if(img.getAttribute('src')!==src)img.src=src;img.style.setProperty('--flip',1);img.style.height='800px';img.style.left=(i?80:20)+'%';img.style.bottom='-110px'})};
+  const _re=renderEnemy;renderEnemy=function(){_re();renderStage()};
+  // Menu: trocar a pose de combate de cada um (1 a 4)
+  const mk=i=>{const bt=document.createElement('button');const lbl=()=>bt.textContent=`Pose de combate (${state.players[i]?.name||WHO[i]}): ${pose(i)} de 4`;lbl();
+    bt.onclick=()=>{try{localStorage.setItem('rpg3dt.pose'+i,pose(i)%4+1)}catch(e){}lbl();renderActors()};return bt};
+  const eb=$('editLayout');if(eb)eb.before(mk(0),mk(1));
+  const css=document.createElement('style');css.textContent=`
+  #stage{position:absolute;left:50%;top:92px;transform:translateX(-50%);width:660px;display:none;flex-direction:column;align-items:center;z-index:2;pointer-events:none}
+  #stage.on{display:flex}
+  #stage .sg-pic{position:relative;width:640px;height:470px;display:grid;place-items:end center}
+  #stage .sg-pic img{max-width:100%;max-height:100%;filter:drop-shadow(0 24px 30px #000d);transition:filter .6s}
+  #stage.bust .sg-pic img{width:440px;height:440px;object-fit:cover;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 46%,#000 52%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 46%,#000 52%,transparent 100%)}
+  #stage .sg-crack{position:absolute;inset:0;margin:auto;pointer-events:none;opacity:0;transition:opacity .6s;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23120404' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M98 20l-6 26 10 14-9 22 12 18-7 30 9 24'/%3E%3Cpath d='M102 60l22 8 10 20 24 6'/%3E%3Cpath d='M93 82l-24 6-12 22-20 4'/%3E%3Cpath d='M100 130l-26 14-6 24'/%3E%3Cpath d='M107 150l20 10 6 22'/%3E%3C/g%3E%3Cg fill='none' stroke='%23ff5a3a' stroke-opacity='.55' stroke-width='.7'%3E%3Cpath d='M98 20l-6 26 10 14-9 22 12 18-7 30 9 24'/%3E%3C/g%3E%3C/svg%3E") center/62% no-repeat;
+    -webkit-mask-size:contain;mask-size:contain;-webkit-mask-position:center bottom;mask-position:center bottom;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+  #stage.bust .sg-crack{width:440px;height:440px;bottom:0;top:auto}
+  #stage.ferido .sg-crack{opacity:.55}#stage.quase .sg-crack{opacity:.95}
+  #stage.ferido .sg-pic img{filter:saturate(1.15) brightness(.95) drop-shadow(0 0 16px #ff2a3a55) drop-shadow(0 24px 30px #000d)}
+  #stage.quase .sg-pic img{filter:grayscale(.45) brightness(.72) contrast(1.15) drop-shadow(0 0 24px #ff2a3a99) drop-shadow(0 24px 30px #000d)}
+  #stage.quase .sg-pic{animation:sgtremor 1.6s ease-in-out infinite}
+  @keyframes sgtremor{0%,100%{translate:0 0}30%{translate:-2px 1px}60%{translate:2px 0}}
+  #stage.caido .sg-pic{animation:sgfall 1.3s ease-in forwards}
+  @keyframes sgfall{40%{translate:0 8px;filter:grayscale(1) brightness(.6)}100%{translate:0 70px;opacity:.12;filter:grayscale(1) brightness(.4)}}
+  #stage.hit .sg-pic{animation:sghit .45s ease}
+  @keyframes sghit{15%{translate:-10px 2px;filter:brightness(2.2) sepia(1) hue-rotate(-30deg) saturate(4)}35%{translate:8px -2px}55%{translate:-5px 0}80%{translate:2px 0}}
+  #stage .sg-name{margin-top:2px;font:italic 700 40px/1.1 Grenze,serif;color:#efe2c4;text-shadow:0 2px 3px #000,0 0 16px #000}
+  #stage .sg-bar{position:relative;width:430px;height:18px;margin:8px 0 6px;border-radius:999px 999px 999px 999px/60% 40% 60% 40%;background:#1a070bd9;border:1.5px solid #dccaa3b0;overflow:hidden;box-shadow:0 4px 10px #000b}
+  #stage .sg-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,#ff6a6a,#c0283a 55%,#7a1420);transition:width .6s cubic-bezier(.3,1.2,.5,1)}
+  #stage .sg-bar b{position:absolute;inset:0;display:grid;place-items:center;font:700 14px/1 Grenze,serif;color:#fff4dc;text-shadow:0 1px 2px #000}
+  #stage .sg-stats{display:flex;gap:26px;font:600 19px Grenze,serif;color:#dccaa3;text-shadow:0 1px 3px #000,0 0 8px #000}
+  #stage .sg-stats b{color:#fff4dc;font-weight:700;margin-left:4px}
+  #app.combate #scene{opacity:0;pointer-events:none;transition:opacity .4s}
+  #app.combate #actors .actor{z-index:1!important;filter:drop-shadow(0 18px 22px #000c) drop-shadow(0 0 1px #000)}
+  #app .chunk{position:absolute;z-index:9;pointer-events:none;background:radial-gradient(circle at 35% 30%,#8c8a80,#55534b 55%,#2e2d28);box-shadow:inset -2px -3px 0 #0005}`;
+  document.head.append(css);renderStage()})();
 </script></body>
 </html>
