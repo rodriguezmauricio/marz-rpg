@@ -8,7 +8,7 @@ Mesa de RPG para casais, duplas ou jogador solo, com uma IA como mestre por voz.
 Abra `index.html` no navegador, em tela cheia, no computador ligado ao projetor. As imagens ficam na pasta `img/` e são carregadas sozinhas. O dado 3D usa a biblioteca three.js pela internet; sem conexão, aparece o dado simples.
 
 ## O que tem na tela
-- Duas fichas com as regras do 3D&T simplificado automatizadas: 7 pontos, Vida e Magia = Resistência × 5, custo de Magia por dado extra, dificuldade, combate, Fagulhas, descanso e desmaio.
+- Duas fichas com as regras do 3D&T simplificado automatizadas: 7 pontos, Vida e Mana = Resistência × 5, custo de Mana por dado extra, dificuldade, combate, Fagulhas, descanso e desmaio.
 - Mapa de 10 cenas, com as cenas 6 a 10 trancadas até a 5.
 - Dados 3D no meio da tela, de 1 a 10 dados com 2 a 100 lados. O resultado aparece grande e vai para o histórico.
 - Atalhos: Espaço rola, Tab troca o jogador, 1 a 0 trocam a cena, M liga o som.

@@ -50,7 +50,7 @@ button{cursor:pointer;touch-action:manipulation}
 #result.wait .big{opacity:.35}
 .muted{color:var(--ink2);font-style:italic}
 
-/* Vida e Magia */
+/* Vida e Mana */
 .res{display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:center;gap:8px;margin:6px 0}
 .res img{width:30px;height:30px;object-fit:contain}
 .track{height:14px;border-radius:7px;background:#2b1e1222;border:1px solid #6e5432;overflow:hidden}
@@ -147,11 +147,11 @@ details textarea{width:100%;height:150px;margin-top:8px;resize:vertical;backgrou
     </section>
 
     <section class="card">
-      <div class="h"><span>Vida e Magia</span><b id="maxTxt"></b></div>
+      <div class="h"><span>Vida e Mana</span><b id="maxTxt"></b></div>
       <div class="res hp"><img src="img/icon-vida.png" alt=""><div class="track"><div class="fill" id="hpFill"></div></div>
         <button class="sq" data-res="hp" data-d="-1" aria-label="Menos 1 de Vida">−</button><span class="n" id="hpN">0</span><button class="sq" data-res="hp" data-d="1" aria-label="Mais 1 de Vida">+</button></div>
       <div class="res mp"><img src="img/icon-magia.png" alt=""><div class="track"><div class="fill" id="mpFill"></div></div>
-        <button class="sq" data-res="mp" data-d="-1" aria-label="Menos 1 de Magia">−</button><span class="n" id="mpN">0</span><button class="sq" data-res="mp" data-d="1" aria-label="Mais 1 de Magia">+</button></div>
+        <button class="sq" data-res="mp" data-d="-1" aria-label="Menos 1 de Mana">−</button><span class="n" id="mpN">0</span><button class="sq" data-res="mp" data-d="1" aria-label="Mais 1 de Mana">+</button></div>
     </section>
 
     <section class="card">
@@ -164,8 +164,8 @@ details textarea{width:100%;height:150px;margin-top:8px;resize:vertical;backgrou
       <div class="h"><span>Dados no próximo teste</span></div>
       <div class="seg" id="seg">
         <button data-n="1" aria-pressed="true"><b>1d6</b><small>grátis</small></button>
-        <button data-n="2" aria-pressed="false"><b>2d6</b><small>−1 Magia</small></button>
-        <button data-n="3" aria-pressed="false"><b>3d6</b><small>−2 Magia</small></button>
+        <button data-n="2" aria-pressed="false"><b>2d6</b><small>−1 Mana</small></button>
+        <button data-n="3" aria-pressed="false"><b>3d6</b><small>−2 Mana</small></button>
       </div>
       <div class="h" style="margin-top:14px"><span>Dificuldade (o mestre diz)</span></div>
       <div class="seg diff" id="diffSeg">
@@ -247,7 +247,7 @@ function renderAttrs(p){
   $('lock').textContent=left===0?'Concluir ficha':left>0?`Faltam ${left} pontos`:`Tire ${-left} pontos`;
   ATTRS.forEach(([k])=>{
     const r=rows[k],v=p.attrs[k],ctl=r.querySelector('.ctl'),sm=r.querySelector('small');
-    sm.textContent=k==='R'?'mín. 1 · Vida e Magia = R × 5':k==='A'?'reduz o dano recebido':'soma no teste';
+    sm.textContent=k==='R'?'mín. 1 · Vida e Mana = R × 5':k==='A'?'reduz o dano recebido':'soma no teste';
     const mode=p.locked?'roll':'edit';
     if(ctl.dataset.mode!==mode){
       ctl.dataset.mode=mode;
@@ -268,11 +268,11 @@ function roll(k){
   if(S.rolling){busy('Espere a rolagem na tela terminar.');return}
   if(p.hp<=0){busy('Você está desmaiado. Peça para o parceiro reanimar.');return}
   const cost=S.free?0:count-1;
-  if(p.mp<cost){busy(`Magia insuficiente para ${count} dados.`);return}
+  if(p.mp<cost){busy(`Mana insuficiente para ${count} dados.`);return}
   waitingRoll=true;send({t:'roll',k,n:count,d:diff});
   $('result').classList.add('wait');$('resLine').textContent='Rolando na tela grande…';$('resWord').textContent='';
   if(navigator.vibrate)navigator.vibrate(30);
-  if(!S.free&&count>1){count=1;renderDice()}   // volta para 1 dado depois de gastar Magia
+  if(!S.free&&count>1){count=1;renderDice()}   // volta para 1 dado depois de gastar Mana
 }
 
 function outWord(o){return o==='crit'?'Sucesso brilhante':o==='ok'?'Sucesso':o==='fail'?'Falha':o==='fumble'?'Falha desastrosa':''}
@@ -302,7 +302,7 @@ function renderDice(){
   document.querySelectorAll('#diffSeg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===diff));
   $('diffEnemy').hidden=!S.enemy.on;$('diffEnemy').querySelector('small').textContent=S.enemy.on?'defesa '+S.enemy.def:'';
   document.querySelectorAll('#seg button').forEach(b=>{const n=+b.dataset.n;b.setAttribute('aria-pressed',n===count);b.disabled=S.free||p.mp<n-1});
-  $('diceNote').textContent=S.free?`A mesa está em dados livres (${S.count}d${S.sides}). Quem escolhe é a mesa.`:'Mais dados custam Magia. Depois de rolar, volta para 1d6.';
+  $('diceNote').textContent=S.free?`A mesa está em dados livres (${S.count}d${S.sides}). Quem escolhe é a mesa.`:'Mais dados custam Mana. Depois de rolar, volta para 1d6.';
 }
 
 function render(){
