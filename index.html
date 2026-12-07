@@ -2675,5 +2675,35 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #fg .lf{position:absolute;top:0;height:auto}
   @media (prefers-reduced-motion: reduce){#fg .br{animation:none}}`;
   document.head.append(css)})();
+</script><script>
+// ── 29 · Dano automático no combate (sem "Aplicar"), − e + da vida do inimigo no status dele, histórico livre;
+//        a lanterna da Fran ilumina de laranja as folhas que passam perto ──
+(()=>{const $=id=>document.getElementById(id),app=$('app');
+  const inCombat=()=>!!(state.enemy&&state.enemy.on&&state.enemy.hp>0);
+  // aplica o dano sozinho logo depois do golpe
+  const _ch=checkHit;checkHit=function(r){_ch(r);try{if(inCombat()&&pending)setTimeout(()=>{if(pending)applyDamage()},650)}catch(e){}};
+  // controles no status do inimigo
+  const stt=document.querySelector('#stage .sg-stats');
+  function ctl(){if(!stt)return;let hv=stt.querySelector('.hpv');if(!hv)return;
+    if(!stt.querySelector('.hpm')){const mk=(c,t,tl,id)=>{const b=document.createElement('button');b.className='sgb '+c;b.textContent=t;b.title=tl;b.onclick=()=>$(id)&&$(id).click();return b};
+      hv.before(mk('hpm','−','Tirar 1 de Vida do inimigo','enemyMinus'));hv.after(mk('hpp','+','Dar 1 de Vida ao inimigo','enemyPlus'));
+      stt.append(mk('atk','Inimigo ataca','O jogador destacado testa Habilidade contra 8','enemyAtk'),mk('x','×','Encerrar combate','enemyClose'))}}
+  const _re=renderEnemy;renderEnemy=function(){_re();ctl()};ctl();
+  // lanterna da Fran
+  const FR=1;
+  setInterval(()=>{const fg=$('fg');if(!fg)return;const leaves=fg.querySelectorAll('.lf');if(!leaves.length)return;
+    const img=$('actors').querySelectorAll('.actor')[FR];if(!img)return;const a=app.getBoundingClientRect(),sc=a.width/1920,r=img.getBoundingClientRect();
+    const cb=app.classList.contains('combate'),fx=cb?.74:.86,fy=cb?.1:.45,lx=(r.left-a.left+r.width*fx)/sc,ly=(r.top-a.top+r.height*fy)/sc;
+    leaves.forEach(l=>{const b=l.getBoundingClientRect(),x=(b.left-a.left+b.width/2)/sc,y=(b.top-a.top+b.height/2)/sc,d=Math.hypot(x-lx,y-ly),k=Math.max(0,1-d/300);
+      if(!l.dataset.base)l.dataset.base=l.style.filter;l.style.filter=k>.02?`${l.dataset.base} brightness(${1+k*.9}) sepia(${k*.5}) drop-shadow(0 0 ${Math.round(4+k*16)}px rgba(255,140,40,${(k*.9).toFixed(2)}))`:l.dataset.base})},120);
+  const css=document.createElement('style');css.textContent=`
+  #app.combate #cbCtl{display:none!important}
+  #app.combate #histBox #history{margin-top:0}
+  #stage .sg-stats{align-items:center;pointer-events:auto}
+  #stage .sg-stats .sgb{font:700 15px/1 Grenze,serif;color:#efe2c4;background:#0b1128b3;border:1px solid #dccaa399;border-radius:999px;min-width:26px;height:26px;padding:0 8px;cursor:pointer}
+  #stage .sg-stats .sgb.hpm{margin-right:-18px}#stage .sg-stats .sgb.hpp{margin-left:-18px}
+  #stage .sg-stats .sgb.atk{color:#fff4dc;background:linear-gradient(180deg,#a8283acc,#6e1220cc);padding:0 12px}
+  #stage .sg-stats .sgb:hover{border-color:#efe2c4}`;
+  document.head.append(css)})();
 </script></body>
 </html>
