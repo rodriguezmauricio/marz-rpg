@@ -1438,5 +1438,67 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const lb=$('layoutBtn');if(lb)lb.addEventListener('click',()=>setTimeout(renderActors,0));
 })();
 </script>
+<script>
+// 6. Arrastar os grupos da tela: barra de cima (pelo logo), fichas (pela faixa do nome), inimigo/mapa/histórico (pela etiqueta)
+//    e personagens (arrastando o próprio personagem; a roda do mouse muda o tamanho). Duplo clique volta ao lugar.
+(function(){
+  const KEY='rpg3dt.pos';let pos={};try{pos=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+  const mode=()=>$('app').classList.contains('phones')?'r':'c';
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(pos))}catch(e){}};
+  const HANDLE='#logo,.sheet .head,#enemy>.tab,#histBox>.tab,#mapBox>.tab,#actors .actor';
+  function groupOf(h){
+    if(h.id==='logo')return {k:'top',els:()=>[document.querySelector('#app>header'),$('tipsBtn'),$('menuBtn'),$('menu')]};
+    if(h.classList.contains('actor')){const i=[...$('actors').children].indexOf(h);return {k:'actor'+i,els:()=>[$('actors').children[i]]}}
+    const p=h.closest('.sheet,#enemy,#histBox,#mapBox');
+    if(p.classList.contains('sheet')){const i=p.dataset.i;return {k:'sheet'+i,els:()=>[document.querySelector(`#sheets .sheet[data-i="${i}"]`)]}}
+    if(p.id==='mapBox')return {k:'mapBox',els:()=>[p,$('map')]};
+    return {k:p.id,els:()=>[p]};
+  }
+  function setT(el,v){if(!el)return;el.style.translate=v&&(v[0]||v[1])?`${v[0]}px ${v[1]}px`:'';el.style.scale=v&&v[2]&&v[2]!==1?String(v[2]):''}
+  function apply(){
+    document.querySelectorAll(HANDLE).forEach(h=>{const g=groupOf(h);g.els().forEach(el=>setT(el,pos[mode()+':'+g.k]))});
+    ['#app .sheet','#enemy','#histBox','#mapBox','#map'].forEach(sel=>document.querySelectorAll(sel).forEach(el=>{
+      const h=el.matches('#map')?$('mapBox')&&$('mapBox').querySelector('.tab'):null;}));
+  }
+  window.mpApplyPos=apply;
+  let drag=null;
+  document.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;const h=e.target.closest(HANDLE);if(!h||h.closest('dialog'))return;
+    const g=groupOf(h),k=mode()+':'+g.k,v=pos[k]||[0,0,1];
+    drag={g,k,x:e.clientX,y:e.clientY,v0:[v[0]||0,v[1]||0,v[2]||1],on:false,id:e.pointerId,h};
+  },true);
+  document.addEventListener('pointermove',e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const sc=parseFloat(getComputedStyle($('app')).getPropertyValue('--scale'))||1;
+    const dx=(e.clientX-drag.x)/sc,dy=(e.clientY-drag.y)/sc;
+    if(!drag.on){if(Math.hypot(dx,dy)<6)return;drag.on=true;document.activeElement&&document.activeElement.blur();$('app').classList.add('dragging')}
+    e.preventDefault();
+    const v=[Math.round(drag.v0[0]+dx),Math.round(drag.v0[1]+dy),drag.v0[2]];pos[drag.k]=v;drag.g.els().forEach(el=>setT(el,v));
+  });
+  const end=e=>{if(!drag)return;if(drag.on){save();const kill=ev=>{ev.stopPropagation();ev.preventDefault()};addEventListener('click',kill,{capture:true,once:true});setTimeout(()=>removeEventListener('click',kill,{capture:true}),50)}$('app').classList.remove('dragging');drag=null};
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+  document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('#actors'))e.preventDefault()});
+  // Roda do mouse sobre o personagem: tamanho
+  $('app').addEventListener('wheel',e=>{const h=e.target.closest('#actors .actor');if(!h)return;e.preventDefault();
+    const g=groupOf(h),k=mode()+':'+g.k,v=pos[k]||[0,0,1];v[2]=Math.max(.5,Math.min(1.8,Math.round(((v[2]||1)*(e.deltaY<0?1.04:1/1.04))*100)/100));pos[k]=v;g.els().forEach(el=>setT(el,v));save()},{passive:false});
+  document.addEventListener('dblclick',e=>{const h=e.target.closest(HANDLE);if(!h||e.target.closest('input,textarea'))return;
+    const g=groupOf(h);delete pos[mode()+':'+g.k];save();g.els().forEach(el=>setT(el,null))});
+  const rb=document.createElement('button');rb.textContent='Restaurar posições da tela';rb.title='Desfaz tudo o que foi arrastado neste modo de tela';
+  rb.onclick=()=>{for(const k in pos)if(k.startsWith(mode()+':'))delete pos[k];save();document.querySelectorAll('[style*="translate"],[style*="scale"]').forEach(el=>{el.style.translate='';el.style.scale=''});apply();menuClose()};
+  ($('layoutBtn')||$('phones')).after(rb);
+  const lb=$('layoutBtn');if(lb)lb.addEventListener('click',()=>setTimeout(()=>{document.querySelectorAll('#app [style*="translate"],#app [style*="scale"]').forEach(el=>{el.style.translate='';el.style.scale=''});apply()},0));
+  new MutationObserver(apply).observe($('sheets'),{childList:true});
+  new MutationObserver(apply).observe($('actors'),{childList:true});
+  const css=document.createElement('style');
+  css.textContent=`#logo,.sheet .head,#enemy>.tab,#histBox>.tab,#mapBox>.tab,#actors .actor{cursor:grab;touch-action:none}
+  #actors .actor{pointer-events:auto;transform-origin:50% 60%;-webkit-user-drag:none;user-select:none}
+  #logo{pointer-events:auto}
+  #app.dragging,#app.dragging *{cursor:grabbing!important;user-select:none}
+  #app.dragging .sheet,#app.dragging #enemy,#app.dragging #histBox,#app.dragging #mapBox,#app.dragging #map,#app.dragging .actor{transition:none}
+  #app.phones .sheet{top:540px}`;
+  document.head.append(css);
+  apply();
+})();
+</script>
 </body>
 </html>
