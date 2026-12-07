@@ -62,52 +62,55 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 #tipsBtn[aria-pressed=true]{border-color:var(--gold);color:var(--gold);box-shadow:0 0 18px #e2bd6a44,inset 0 1px 0 #ffffff12}
 
 /* Fichas */
-.sheet{position:absolute;top:196px;width:322px;max-height:850px;overflow-y:auto;scrollbar-width:none;padding:16px 20px 20px;--accent:#6f9cf0;transition:border-color .3s,box-shadow .3s}
+.sheet{position:absolute;top:196px;width:260px;max-height:632px;overflow-y:auto;scrollbar-width:none;padding:12px 14px 14px;--accent:#6f9cf0;transition:border-color .3s,box-shadow .3s}
 .sheet::-webkit-scrollbar{display:none}
 .sheet[data-i="0"]{left:28px}
 .sheet[data-i="1"]{right:28px;--accent:#f0954a}
 .sheet::before{content:'';position:absolute;left:-1px;top:-1px;width:120px;height:120px;border-top:4px solid var(--accent);border-left:4px solid var(--accent);border-top-left-radius:14px;-webkit-mask:linear-gradient(135deg,#000 22%,transparent 58%);mask:linear-gradient(135deg,#000 22%,transparent 58%);pointer-events:none}
 .sheet.active{border-color:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 18px 44px #000a,0 0 30px color-mix(in srgb,var(--accent) 22%,transparent),inset 0 1px 0 #ffffff12}
-.head{display:flex;align-items:center;gap:10px;padding:0 4px 10px;border-bottom:1px solid #ffffff1a;margin-bottom:8px}
-.name{flex:1;min-width:0;font-size:34px;background:transparent;border:0;border-radius:6px;padding:0 0 0 18px;color:var(--cream)}
+.head{display:flex;align-items:center;gap:8px;padding:0 2px 8px;border-bottom:1px solid #ffffff1a;margin-bottom:6px}
+.name{flex:1;min-width:0;font-size:29px;background:transparent;border:0;border-radius:6px;padding:0 0 0 12px;color:var(--cream)}
 .badge{font-size:15px;padding:2px 8px;border-radius:5px;background:#7b2430;border:1px solid #e0566a;color:#ffe3e6;white-space:nowrap}
-.attr{display:grid;grid-template-columns:44px 1fr 48px;align-items:center;height:33px;cursor:text}
-.attr b{color:var(--accent);font-size:23px;font-weight:600}
-.attr span{font-size:19px}
-.attr input{width:48px;text-align:right;background:#0b0d1444;border:1px solid #c9a25a33;border-radius:5px;padding:1px 6px;font-size:21px;-moz-appearance:textfield;appearance:textfield}
+.attr{display:grid;grid-template-columns:38px 1fr 22px 32px 22px;gap:0 3px;align-items:center;height:29px}
+.atl{background:transparent;border:0;border-radius:5px;padding:0 2px;text-align:left;color:var(--accent);font-size:21px;font-weight:600;cursor:pointer;line-height:1}
+.atl:hover,.atl:focus-visible{background:transparent;color:#fff;text-shadow:0 0 10px var(--accent),0 0 3px var(--accent)}
+.attr span{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.astep{width:22px;height:22px;padding:0;font-size:15px;line-height:1;border-radius:5px;background:#0b0d1466}
+.sheet.locked .astep{visibility:hidden}
+.attr input{width:32px;text-align:center;background:#0b0d1444;border:1px solid #c9a25a33;border-radius:5px;padding:0;font-size:19px;-moz-appearance:textfield;appearance:textfield}
 .attr input:hover,.attr input:focus{border-color:#c9a25a88;background:#0b0d1499}
 .attr input::-webkit-inner-spin-button,.attr input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.sheet.locked .attr{cursor:default}
 .sheet.locked .attr input{pointer-events:none;border-color:transparent;background:transparent}
-.acts{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:34px}
-.pts{flex:1;font-size:18px;color:#d8cba8}
-.pts b{font-weight:600;color:var(--gold);font-size:21px}
+.acts{display:flex;align-items:center;gap:6px;margin-top:8px;min-height:30px}
+.pts{flex:1;font-size:15px;color:#d8cba8;white-space:nowrap}
+.pts b{font-weight:600;color:var(--gold);font-size:18px}
+.acts .mini{font-size:14px;padding:3px 8px}
 .pts.over b{color:var(--bad)}
 .acts .mini{flex:none}
-.resource{margin-top:16px}
-.rtop{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.rtop>.ic{font-size:22px}
+.resource{margin-top:11px}
+.rtop{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.rtop>.ic{font-size:19px}
 .hp .rtop>.ic{color:#e0485a}
 .mp .rtop>.ic{color:#a985ff}
-.rname{font-size:21px;flex:1}
-.rtop strong{font-weight:500;font-size:21px;font-variant-numeric:tabular-nums;min-width:62px;text-align:right}
-.step{width:26px;height:26px;padding:0;line-height:1;font-size:18px;opacity:0}
+.rname{font-size:18px;flex:1}
+.rtop strong{font-weight:500;font-size:18px;font-variant-numeric:tabular-nums;min-width:50px;text-align:right}
+.step{width:24px;height:24px;padding:0;line-height:1;font-size:16px;opacity:0}
 .resource:hover .step,.resource:focus-within .step,#enemy .step{opacity:1}
-.track{position:relative;height:16px;border-radius:3px;background:#05070cb3;border:1px solid #ffffff14;overflow:hidden;cursor:pointer}
+.track{position:relative;height:14px;border-radius:3px;background:#05070cb3;border:1px solid #ffffff14;overflow:hidden;cursor:pointer}
 .track::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 3px),#0d1120 calc(10% - 3px) 10%)}
 .fill{height:100%;transition:width .3s;background:linear-gradient(180deg,#e0566a,#a42a3c)}
 .mp .fill{background:linear-gradient(180deg,#8f72e6,#5b3d9f)}
 .sheet.down .attr,.sheet.down .resource{opacity:.55}
-details{margin-top:10px;border:1px solid #ffffff22;border-radius:8px;background:#0b0d1466}
-details:first-of-type{margin-top:18px}
-summary{list-style:none;display:flex;align-items:center;gap:12px;padding:8px 14px;cursor:pointer;font-size:20px;border-radius:8px}
+details{margin-top:8px;border:1px solid #ffffff22;border-radius:8px;background:#0b0d1466}
+details:first-of-type{margin-top:13px}
+summary{list-style:none;display:flex;align-items:center;gap:10px;padding:5px 12px;cursor:pointer;font-size:18px;border-radius:8px}
 summary::-webkit-details-marker{display:none}
-summary .ic{font-size:21px;color:#d8c69e}
+summary .ic{font-size:18px;color:#d8c69e}
 summary .caret{margin-left:auto;font-size:13px;transition:transform .2s}
 details[open] .caret{transform:rotate(180deg)}
-details textarea{display:block;width:calc(100% - 20px);margin:0 10px 10px;height:110px;background:#0b0d14aa;border:1px solid #ffffff1c;border-radius:6px;padding:8px;resize:none;scrollbar-width:thin;line-height:1.35;font-size:18px}
-.quick,.revive{display:flex;align-items:center;justify-content:center;gap:14px;width:82%;margin:18px auto 0;height:52px;font-size:24px;background:#0e1322b3}
-.quick .ic{font-size:28px;color:#e8d8b0}
+details textarea{display:block;width:calc(100% - 16px);margin:0 8px 8px;height:100px;background:#0b0d14aa;border:1px solid #ffffff1c;border-radius:6px;padding:8px;resize:none;scrollbar-width:thin;line-height:1.35;font-size:18px}
+.quick,.revive{display:flex;align-items:center;justify-content:center;gap:12px;width:86%;margin:12px auto 0;height:44px;font-size:21px;background:#0e1322b3}
+.quick .ic{font-size:24px;color:#e8d8b0}
 .revive{border-color:#e0566a99;color:#ffd9dd}
 
 /* Mapa */
@@ -153,15 +156,33 @@ h1{margin:0;font-size:41px;font-weight:500;letter-spacing:.3px;text-shadow:0 2px
 #enemy.dead .fill{opacity:.3}
 
 /* Painel de dados */
-#game{position:absolute;left:396px;top:830px;width:1130px;height:194px;display:grid;grid-template-columns:240px 1px 440px 1px 1fr;align-items:center;column-gap:28px;padding:10px 30px 10px 20px}
-.vr{width:1px;height:136px;background:linear-gradient(transparent,#c9a25a66,transparent)}
+#game{position:absolute;left:50%;transform:translateX(-50%);top:904px;width:max-content;height:152px;display:flex;align-items:center;gap:20px;padding:10px 16px 10px 18px;--pc:var(--blue)}
+#game[data-p="1"]{--pc:var(--orange)}
+.rows{flex:none;display:grid;gap:7px}
+.crow{display:flex;align-items:center;gap:8px}
+.clbl{width:92px;flex:none;font-size:16px;color:#e6d7b0}
+.chips{display:flex;gap:5px}
+.chip{min-width:42px;height:35px;padding:0 9px;font-size:17px;border-radius:7px;background:#0b0d1466;border:1px solid #c9a25a44;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+.chip small{font-size:13px;opacity:.75}
+.chip[aria-pressed=true]{border-color:var(--pc);color:#fff;background:color-mix(in srgb,var(--pc) 20%,#0b0d14aa);box-shadow:inset 0 0 0 1px var(--pc),0 0 12px color-mix(in srgb,var(--pc) 35%,transparent)}
+.chip.foe{border-color:#c84a5699}
+.chip.other{min-width:78px}
+#freePop{position:absolute;z-index:9;padding:10px;display:grid;grid-template-columns:repeat(3,auto);gap:6px;background:#141a2bf2}
+#freePop .back{grid-column:1/-1;font-size:15px}
+.corner{position:absolute;bottom:24px;width:280px;height:204px;padding:12px 14px}
+#trayBox{left:28px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#histBox{right:28px}
+#orns{position:absolute;inset:0;pointer-events:none;z-index:6}
+.orn{position:absolute;width:48px;height:48px;background:var(--orn) no-repeat center/contain}
+#app.divider .head{border-bottom:0;padding-bottom:18px;background:var(--div) no-repeat center bottom/auto 14px}
+#app.divider #histBox h3::before{content:'';display:block;height:14px;margin-bottom:6px;background:var(--div) no-repeat center/auto 14px}
 #dicebox{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
 .tray{position:relative;width:236px;height:132px;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#262c42 0,#141826 60%,#0b0d14 100%);border:1px solid #c9a25a55;box-shadow:inset 0 6px 20px #000c,0 0 0 6px #0b0d1466;display:grid;place-items:center}
 .tray::before{content:'';position:absolute;inset:10px;border-radius:50%;border:1px dashed #c9a25a44}
 .tray::after{content:'';position:absolute;inset:22px;border-radius:50%;border:1px solid #c9a25a22}
 #dice{--h:27px;position:relative;z-index:1;display:flex;gap:16px;align-items:center;justify-content:center;perspective:600px;height:80px}
 #dice.many{--h:20px;gap:9px}
-#result{font-size:17px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px;min-height:22px}
+#result{font-size:17px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:252px;min-height:22px}
 #result.fail{color:var(--bad)}
 #result.crit{color:#ffe08a;text-shadow:0 0 8px #e2bd6a88}
 .die{width:calc(var(--h)*2);height:calc(var(--h)*2);position:relative;transform-style:preserve-3d;transform:rotateX(-20deg) rotateY(25deg)}
@@ -174,22 +195,20 @@ h1{margin:0;font-size:41px;font-weight:500;letter-spacing:.3px;text-shadow:0 2px
 .many .poly{width:44px;height:44px;font-size:20px}
 .poly.spin{animation:spin .65s ease-out}
 @keyframes spin{from{transform:rotate(0) scale(.5)}to{transform:rotate(720deg) scale(1)}}
-.controls{display:grid;grid-template-columns:170px 125px 125px;gap:10px 10px;align-items:end}
-.controls label{font-size:18px;color:#e6d7b0;display:flex;flex-direction:column;gap:6px}
-.controls select,#enemy select{appearance:none;-webkit-appearance:none;width:100%;height:42px;padding:0 28px 0 12px;background:#0b0d14b3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M0 0h12L6 8z' fill='%23e6d7b0'/%3E%3C/svg%3E") no-repeat right 11px center/11px 7px;border:1px solid #c9a25a55;border-radius:7px;font-size:17px;text-overflow:ellipsis}
+#enemy select{appearance:none;-webkit-appearance:none;width:100%;height:42px;padding:0 28px 0 12px;background:#0b0d14b3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M0 0h12L6 8z' fill='%23e6d7b0'/%3E%3C/svg%3E") no-repeat right 11px center/11px 7px;border:1px solid #c9a25a55;border-radius:7px;font-size:17px;text-overflow:ellipsis}
 #enemy select{height:32px;font-size:16px;flex:1;min-width:0}
 select option,select optgroup{background:#161b2c;color:var(--cream)}
-#roll{grid-column:1/-1;margin:6px auto 0;width:330px;height:54px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:26px;color:#fff1d0;text-shadow:0 1px 2px #0009;background:linear-gradient(180deg,#b38d4c,#7a5a2a 55%,#5e431d);border:1px solid #e9c77e;border-radius:9px;box-shadow:inset 0 1px 0 #ffe6a855,0 6px 18px #0008,0 0 18px #c9a25a33}
+#roll{flex:none;width:190px;height:122px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:27px;color:#fff1d0;text-shadow:0 1px 2px #0009;background:linear-gradient(180deg,#b38d4c,#7a5a2a 55%,#5e431d);border:1px solid #e9c77e;border-radius:9px;box-shadow:inset 0 1px 0 #ffe6a855,0 6px 18px #0008,0 0 18px #c9a25a33}
 #roll:hover{filter:brightness(1.12);background:linear-gradient(180deg,#b38d4c,#7a5a2a 55%,#5e431d)}
-#roll .ic{font-size:28px}
+#roll .ic{font-size:34px}
 #roll .who{width:10px;height:10px;border-radius:50%;background:var(--blue);box-shadow:0 0 6px var(--blue)}
 #roll[data-p="1"] .who{background:var(--orange);box-shadow:0 0 6px var(--orange)}
 #extraTag{font-size:16px;padding:1px 7px;border-radius:10px;background:#2a1f0c;border:1px solid var(--ember);color:var(--ember)}
 .history{min-width:0}
-.history h3{margin:0 0 6px;font-size:22px;font-weight:500}
-.entry{display:flex;align-items:center;gap:12px;font-size:18px;line-height:1.6;min-width:0}
+.history h3{margin:0 0 4px;font-size:20px;font-weight:500}
+.entry{display:flex;align-items:center;gap:10px;font-size:16px;line-height:1.55;min-width:0}
 .entry span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.entry::before{content:'';flex:none;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#9cc0ff,#3e6fd0);box-shadow:0 0 6px #4f86e866}
+.entry::before{content:'';flex:none;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#9cc0ff,#3e6fd0);box-shadow:0 0 6px #4f86e866}
 .entry.p1::before{background:radial-gradient(circle at 35% 35%,#ffc28a,#d0702a);box-shadow:0 0 6px #e5873a66}
 .entry.fail span{color:#ffc2b8}
 .empty{opacity:.6;font-size:18px}
@@ -208,7 +227,7 @@ select option,select optgroup{background:#161b2c;color:var(--cream)}
 .tip[data-s=bottom-end]::after{left:auto;right:30px}
 
 /* Menu, avisos, diálogos */
-#toast{position:absolute;bottom:22px;left:24px;max-width:340px;background:#0b0d14e0;border:1px solid #c9a25a55;border-radius:8px;padding:7px 14px;font-size:16px;cursor:pointer;z-index:6}
+#toast{position:absolute;top:90px;left:50%;transform:translateX(-50%);max-width:560px;width:max-content;background:#0b0d14e0;border:1px solid #c9a25a55;border-radius:8px;padding:5px 14px;font-size:15px;cursor:pointer;z-index:9}
 #menu{position:absolute;right:44px;top:88px;width:330px;padding:14px;z-index:8;display:grid;gap:8px}
 #menu button{text-align:left}
 dialog:not([open]){display:none}
@@ -219,7 +238,14 @@ dialog label{display:flex;align-items:center;gap:12px;margin:10px 0}
 dialog input[type=range]{width:220px}
 dialog textarea{width:100%;height:250px;background:#0b0d14;border:1px solid #ffffff22;border-radius:6px;padding:8px}
 dialog .btns{display:flex;gap:10px;margin:14px 0}
-#app.cinema .ui,#app.cinema #tips{visibility:hidden}
+#app.cinema .ui,#app.cinema #tips,#app.cinema #orns{visibility:hidden}
+#app.clear .glass{background:#0b0d1429;backdrop-filter:blur(2px);box-shadow:none;border-color:#c9a25a3a}
+#app.clear .glass,#app.clear .glass input,#app.clear .glass button,#app.clear .glass summary{text-shadow:0 1px 2px #000,0 0 5px #000d}
+#app.clear .sheet.active{box-shadow:0 0 24px color-mix(in srgb,var(--accent) 25%,transparent)}
+#app.clear .tray{background:radial-gradient(ellipse at 50% 45%,#262c4270 0,#14182660 60%,#0b0d1440 100%);box-shadow:inset 0 6px 20px #0008}
+#app.clear #menu{background:#0b0d142e;backdrop-filter:blur(3px)}
+#app.clear #fagMenu,#app.clear #freePop{background:#0b0d14e6}
+#app.clear #roll{text-shadow:0 1px 2px #0009}
 #exitCinema{position:absolute;right:24px;top:24px;display:none}
 #app.cinema #exitCinema{display:block}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -338,21 +364,25 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
     </div>
   </section>
 
-  <section id="game" class="glass ui">
+  <section id="trayBox" class="glass ui corner" aria-label="Dados">
     <div id="dicebox">
       <div class="tray"><div id="dice"></div></div>
       <div id="result" aria-live="polite">Escolha os dados e role.</div>
     </div>
-    <div class="vr"></div>
-    <div class="controls">
-      <label title="Atributo somado aos dados">Atributo<select id="attribute"></select></label>
-      <label title="1 dado é grátis. Cada dado extra gasta 1 de Magia (máx 3).">Dados<select id="diceSel"></select></label>
-      <label title="Meta do teste. Igualar ou passar é sucesso; passar por 3 ou mais é brilhante.">Dificuldade<select id="diffSel"></select></label>
-      <button id="roll" title="Rola por quem está destacado (Espaço)"><span class="who"></span><svg class="ic" aria-hidden="true"><use href="#i-dice"/></svg>Rolar<span id="extraTag" hidden title="Dado extra grátis da Fagulha">+1</span></button>
-    </div>
-    <div class="vr"></div>
-    <div class="history"><h3>Últimas Jogadas</h3><div id="history"></div></div>
   </section>
+
+  <section id="game" class="glass ui" aria-label="Rolagem">
+    <div class="rows">
+      <div class="crow" title="Atributo somado aos dados"><span class="clbl">Atributo</span><div id="chipsAttr" class="chips" role="group" aria-label="Atributo"></div></div>
+      <div class="crow" title="1 dado é grátis. Cada dado extra gasta 1 de Magia (máx 3)."><span class="clbl">Dados</span><div id="chipsDice" class="chips" role="group" aria-label="Dados"></div></div>
+      <div class="crow" title="Meta do teste. Igualar ou passar é sucesso; passar por 3 ou mais é brilhante."><span class="clbl">Dificuldade</span><div id="chipsDiff" class="chips" role="group" aria-label="Dificuldade"></div></div>
+    </div>
+    <button id="roll" title="Rola por quem está destacado (Espaço)"><svg class="ic" aria-hidden="true"><use href="#i-dice"/></svg><span>Rolar</span><span style="display:flex;align-items:center;gap:6px"><span class="who"></span><span id="extraTag" hidden title="Dado extra grátis da Fagulha">+1</span></span></button>
+  </section>
+
+  <section id="histBox" class="glass ui corner history" aria-label="Últimas jogadas"><h3>Últimas Jogadas</h3><div id="history"></div></section>
+  <div id="freePop" class="glass ui" hidden role="dialog" aria-label="Dados livres"></div>
+  <div id="orns" aria-hidden="true"></div>
 
   <aside id="menu" class="glass ui" hidden>
     <button id="combat" title="Mostra ou esconde o cartão do inimigo">Combate</button>
@@ -363,6 +393,7 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
     <button id="import" title="Carrega uma campanha salva">Importar JSON</button>
     <button id="sceneImage" title="Troca a imagem da cena atual">Imagem da cena atual</button>
     <button id="characters" title="Imagens e posição dos personagens">Personagens e posição</button>
+    <button id="clearBtn" title="Liga ou desliga o fundo quase transparente dos painéis">Painéis transparentes: ligado</button>
     <button id="cinema" title="Esconde a interface (Esc volta)">Modo cinematográfico</button>
     <button id="full" title="Tela cheia">Tela cheia</button>
   </aside>
@@ -434,7 +465,8 @@ window.SCENE_IMAGES={};
 // 3. Interface, persistência e áudio
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
-let state=fresh(),volume=50,tipsOn=false;
+let state=fresh(),volume=50,tipsOn=false,clearOn=true;
+try{clearOn=localStorage.getItem('rpg3dt.clear')!=='0'}catch(e){}
 try{const saved=localStorage.getItem('rpg3dt.v1');if(saved)state=validate(JSON.parse(saved));volume=clamp(localStorage.getItem('rpg3dt.volume')??50,0,100);tipsOn=localStorage.getItem('rpg3dt.tipsSeen')===null}catch(e){tipsOn=true}
 let toastTimer;
 function notice(t){$('toast').textContent=t+' ×';$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,9000)}
@@ -474,6 +506,22 @@ function probe(urls){return new Promise(res=>{let k=0;const next=()=>{if(k>=urls
 function loadAssets(){
   for(let n=1;n<=10;n++)probe(['webp','jpg','png'].map(e=>`img/cena-${n}.${e}`)).then(u=>{if(!u)return;found.scene[n]=u;if(state.scene===n)renderScene()});
   [0,1].forEach(i=>probe([`img/personagem-${i+1}.png`,`img/personagem-${i+1}.webp`]).then(u=>{if(u){found.actor[i]=u;renderActors()}}));
+  probe(['img/ornamento-canto.png']).then(u=>{if(!u)return;ornOn=true;$('app').classList.add('ornate');$('app').style.setProperty('--orn',`url("${u}")`);renderTips()});
+  probe(['img/ornamento-divisor.png']).then(u=>{if(!u)return;$('app').classList.add('divider');$('app').style.setProperty('--div',`url("${u}")`);renderTips()});
+}
+// Ornamentos: 4 cantos por painel, desenhados numa camada por cima (não são cortados pelo scroll)
+let ornOn=false;
+const ORN_PANELS='#sheets .sheet,#game,#trayBox,#histBox,#enemy';
+function renderOrn(){
+  let box=$('orns');if(!ornOn){box.replaceChildren();return}
+  let a=$('app').getBoundingClientRect(),sc=a.width/1920,out=[];
+  for(const pnl of document.querySelectorAll(ORN_PANELS)){
+    let r=pnl.getBoundingClientRect();if(!r.width)continue;
+    let x=(r.left-a.left)/sc,y=(r.top-a.top)/sc,w=r.width/sc,h=r.height/sc;
+    for(const [dx,dy,fx,fy] of [[-10,-10,1,1],[w-38,-10,-1,1],[-10,h-38,1,-1],[w-38,h-38,-1,-1]]){
+      let o=el('i','orn');o.style.left=x+dx+'px';o.style.top=y+dy+'px';o.style.transform=`scale(${fx},${fy})`;out.push(o)}
+  }
+  box.replaceChildren(...out);
 }
 const pathOK=v=>typeof v==='string'&&(imageURL(v)||/^[\w\-./]+\.(png|jpe?g|webp)$/i.test(v))?v:'';
 
@@ -488,12 +536,16 @@ function buildSheets(){
     R.badge=el('span','badge','Desmaiado');R.badge.title='Vida 0. O parceiro pode reanimar.';
     head.append(name,R.badge,icon('pencil','pen'));card.append(head);
     R.attrBox=el('div','attrs');R.inputs={};R.rows={};
+    R.atl={};R.steps={};
     for(let k in attrs){
-      let row=el('label','attr'),inp=el('input');
+      let row=el('div','attr'),inp=el('input'),lbl=el('span','',attrs[k]);
       inp.type='number';inp.min=k==='R'?1:0;inp.max=5;inp.setAttribute('aria-label',attrs[k]+' de '+(p.name||'Jogador '+(i+1)));
-      row.title=k==='R'?'Resistência: mínimo 1. Vida e Magia máximas = R × 5.':attrs[k]+': de 0 a 5. Soma no teste.';
+      lbl.title=k==='R'?'Resistência: mínimo 1. Vida e Magia máximas = R × 5.':attrs[k]+': de 0 a 5. Soma no teste.';
       inp.oninput=()=>setAttr(i,k,inp);inp.onblur=()=>inp.value=p.attrs[k];
-      row.append(el('b','',k),el('span','',attrs[k]),inp);R.attrBox.append(row);R.inputs[k]=inp;R.rows[k]=row;
+      let atl=button(k,()=>rollWith(i,k),'atl');atl.setAttribute('aria-label','Rolar com '+attrs[k]);
+      let minus=button('−',()=>applyAttr(i,k,p.attrs[k]-1),'astep','Tirar 1 de '+attrs[k]),plus=button('+',()=>applyAttr(i,k,p.attrs[k]+1),'astep','Pôr 1 em '+attrs[k]);
+      minus.setAttribute('aria-label','Menos 1 de '+attrs[k]);plus.setAttribute('aria-label','Mais 1 de '+attrs[k]);
+      row.append(atl,lbl,minus,inp,plus);R.attrBox.append(row);R.inputs[k]=inp;R.rows[k]=row;R.atl[k]=atl;R.steps[k]=[minus,plus];
     }
     card.append(R.attrBox);
     // Linha de ações: criação ou ficha travada
@@ -519,7 +571,7 @@ function buildSheets(){
     for(let [key,label,ic] of [['items','Itens','cube'],['notes','Anotações','notes']]){
       let d=el('details'),s=el('summary');s.title=label+' do personagem';
       s.append(icon(ic),el('span','',label),icon('caret','caret'));
-      d.append(s,field('textarea',p[key],2000,v=>p[key]=v));card.append(d);
+      d.append(s,field('textarea',p[key],2000,v=>p[key]=v));d.addEventListener('toggle',renderTips);card.append(d);
     }
     R.quick=el('button','quick');R.quick.append(icon('dice'),el('span','','Rolar'));R.quick.title='Rola por '+(p.name||'este jogador');
     R.quick.onclick=()=>{setActive(i);doRoll()};
@@ -530,21 +582,28 @@ function buildSheets(){
   });
   renderSheets();
 }
-function setAttr(i,k,inp){
-  let p=state.players[i];if(p.locked){inp.value=p.attrs[k];return}
-  if(inp.value==='')return;
-  let v=clamp(inp.value,k==='R'?1:0,5),cap=BUDGET-(sumAttrs(p.attrs)-p.attrs[k]);
-  if(v>p.attrs[k]&&v>cap){v=Math.max(p.attrs[k],cap);inp.value=v;notice('Sem pontos livres. Tire de outro atributo.')}
+function applyAttr(i,k,val){
+  let p=state.players[i];if(p.locked)return;
+  let v=clamp(val,k==='R'?1:0,5),cap=BUDGET-(sumAttrs(p.attrs)-p.attrs[k]);
+  if(v>p.attrs[k]&&v>cap){v=Math.max(p.attrs[k],cap);notice('Sem pontos livres. Tire de outro atributo.')}
   p.attrs[k]=v;
   if(k==='R'){p.hp=p.mp=v*5}   // na criação, Vida e Magia enchem com R × 5
   p.hp=Math.min(p.hp,maxOf(p));p.mp=Math.min(p.mp,maxOf(p));
   renderSheets();save();
 }
+function setAttr(i,k,inp){
+  let p=state.players[i];if(p.locked){inp.value=p.attrs[k];return}
+  if(inp.value==='')return;
+  applyAttr(i,k,+inp.value);if(+inp.value!==p.attrs[k])inp.value=p.attrs[k];
+}
+// Clicar na letra do atributo: destaca o jogador e rola com os dados e a dificuldade escolhidos
+function rollWith(i,k){if(rolling)return;setActive(i);state.attribute=k;renderChips();doRoll()}
 function renderSheets(){
   sheetRefs.forEach((R,i)=>{
     let p=state.players[i],m=maxOf(p),left=BUDGET-sumAttrs(p.attrs),down=p.hp<=0,other=state.players[1-i];
     R.card.classList.toggle('locked',p.locked);R.card.classList.toggle('down',down);R.card.classList.toggle('active',i===state.active);
-    for(let k in attrs){R.inputs[k].readOnly=p.locked;if(document.activeElement!==R.inputs[k])R.inputs[k].value=p.attrs[k]}
+    for(let k in attrs){R.inputs[k].readOnly=p.locked;if(document.activeElement!==R.inputs[k])R.inputs[k].value=p.attrs[k];
+      let [mi,pl]=R.steps[k];mi.disabled=p.attrs[k]<=(k==='R'?1:0);pl.disabled=p.attrs[k]>=5||left<=0}
     R.ptsWrap.hidden=R.btnDone.hidden=p.locked;R.btnRest.hidden=R.btnEdit.hidden=!p.locked;
     R.pts.textContent=left;R.ptsWrap.classList.toggle('over',left<0);
     R.btnDone.disabled=left!==0;
@@ -562,8 +621,8 @@ function renderActive(){
   sheetRefs.forEach((R,i)=>R.card.classList.toggle('active',i===state.active));
   $('roll').dataset.p=state.active;$('roll').setAttribute('aria-label','Rolar por '+nm(state.active));
   $('roll').title='Rola por '+nm(state.active)+' (Espaço)';
-  $('extraTag').hidden=!state.extraDie;
-  renderDiceOptions();renderTips();
+  $('extraTag').hidden=!state.extraDie;$('game').dataset.p=state.active;
+  renderChips();renderTips();
 }
 function setActive(i){if(state.active===i)return;state.active=i;renderSheets();save()}
 function rest(i){
@@ -632,7 +691,7 @@ function renderEnemy(){
   $('enemyHit').hidden=!pending||e.hp<=0;if(pending)$('enemyHitTxt').textContent=`Dano: ${pending.amount}`;
   $('enemyAtk').disabled=e.hp<=0;
   $('combat').textContent=e.on?'Fechar combate':'Combate';
-  renderDiffOptions();renderTips();
+  renderChips();renderTips();
 }
 function enemyHP(d){let e=state.enemy;e.hp=clamp(e.hp+d,0,e.max);renderEnemy();save()}
 function checkHit(r){
@@ -720,32 +779,40 @@ function revive(i){
   r.note=ok?`reanimou ${nm(i)} ✓`:`não conseguiu reanimar ${nm(i)} ✗`;
   commitRoll(r);
 }
-function diceValue(){return state.free?`f${state.count}d${state.sides}`:`r${state.count}`}
-function renderDiceOptions(){
-  let p=state.players[state.active];
-  for(let o of $('diceSel').options)if(o.dataset.cost)o.disabled=+o.dataset.cost>p.mp;
-  if(!state.free&&state.count-1>p.mp)state.count=Math.min(3,p.mp+1);
-  $('diceSel').value=diceValue();
-}
-function renderDiffOptions(){
-  let s=$('diffSel'),opts=[0,5,8,11,14].map(d=>new Option(DIFF_NAMES[d],d));
-  if(state.enemy.on)opts.push(new Option('Inimigo '+state.enemy.def,-1));
-  else if(state.diff===-1)state.diff=0;
-  s.replaceChildren(...opts);s.value=state.diff;
-}
-for(let k in attrs)$('attribute').append(new Option(attrs[k]+' ('+k+')',k));
-(function buildDiceSel(){
-  let rg=el('optgroup');rg.label='Regras (d6)';
-  [[1,'1d6'],[2,'2d6 (−1)'],[3,'3d6 (−2)']].forEach(([c,t])=>{let o=new Option(t,'r'+c);o.dataset.cost=c-1;o.title=c>1?`Gasta ${c-1} de Magia`:'Grátis';rg.append(o)});
-  let fg=el('optgroup');fg.label='Livre (sem custo)';
-  for(let s of [4,10,12,20])for(let c of [1,2,3])fg.append(new Option(`${c}d${s}`,`f${c}d${s}`));
-  $('diceSel').append(rg,fg);
+// Fichas de 1 toque: Atributo · Dados · Dificuldade
+const chipRefs={attr:[],dice:[],other:null};
+function chip(html,fn,title,cls){let b=el('button','chip'+(cls?' '+cls:''));b.innerHTML=html;b.onclick=fn;if(title)b.title=title;b.setAttribute('aria-pressed','false');return b}
+(function buildChips(){
+  for(let k in attrs){let b=chip(`${k}<small></small>`,()=>{state.attribute=k;renderChips();save()},attrs[k]);chipRefs.attr.push([k,b]);$('chipsAttr').append(b)}
+  [[1,'1d6','Grátis'],[2,'2d6 <small>−1</small>','Gasta 1 de Magia'],[3,'3d6 <small>−2</small>','Gasta 2 de Magia']].forEach(([c,h,t])=>{
+    let b=chip(h,()=>{state.free=false;state.count=c;state.sides=6;freePop(false);renderChips();save()},t);chipRefs.dice.push([c,b]);$('chipsDice').append(b)});
+  chipRefs.other=chip('<span>Outros</span> ▾',()=>freePop($('freePop').hidden),'Dados livres, sem custo: d4, d10, d12, d20','other');
+  chipRefs.other.setAttribute('aria-haspopup','dialog');$('chipsDice').append(chipRefs.other);
+  let pop=$('freePop');
+  for(let sd of [4,10,12,20])for(let c of [1,2,3])pop.append(button(`${c}d${sd}`,()=>{state.free=true;state.count=c;state.sides=sd;freePop(false);renderChips();save()},'chip','Sem custo de Magia'));
+  pop.append(button('Voltar ao d6',()=>{state.free=false;state.sides=6;state.count=1;freePop(false);renderChips();save()},'chip back'));
 })();
+function freePop(open){
+  let pop=$('freePop');pop.hidden=!open;chipRefs.other.setAttribute('aria-expanded',open);
+  if(open){let a=$('app').getBoundingClientRect(),sc=a.width/1920,r=chipRefs.other.getBoundingClientRect();
+    pop.style.left=(r.left-a.left)/sc+'px';pop.style.top=(r.top-a.top)/sc-8+'px';pop.style.transform='translateY(-100%)';
+    pop.querySelectorAll('.chip:not(.back)').forEach(b=>b.setAttribute('aria-pressed',state.free&&b.textContent===`${state.count}d${state.sides}`))}
+}
+function renderChips(){
+  let i=state.active,p=state.players[i];
+  if(!state.free&&state.count-1>p.mp)state.count=Math.min(3,p.mp+1);
+  if(state.diff===-1&&!state.enemy.on)state.diff=0;
+  chipRefs.attr.forEach(([k,b])=>{b.setAttribute('aria-pressed',state.attribute===k);b.querySelector('small').textContent=p.attrs[k];b.title=`${attrs[k]} de ${nm(i)}: ${p.attrs[k]}`});
+  chipRefs.dice.forEach(([c,b])=>{b.setAttribute('aria-pressed',!state.free&&state.count===c);b.disabled=c-1>p.mp;if(b.disabled)b.title=`Magia insuficiente (${p.mp})`;else b.title=c>1?`Gasta ${c-1} de Magia`:'Grátis'});
+  let o=chipRefs.other;o.setAttribute('aria-pressed',state.free);o.firstChild.textContent=state.free?`${state.count}d${state.sides}`:'Outros';
+  let diffs=[0,5,8,11,14].map(d=>{let b=chip(d?String(d):'Livre',()=>{state.diff=d;renderChips();save()},DIFF_NAMES[d]);b.setAttribute('aria-pressed',state.diff===d);return b});
+  if(state.enemy.on){let b=chip(`Inimigo ${state.enemy.def}`,()=>{state.diff=-1;renderChips();save()},'Defesa do inimigo','foe');b.setAttribute('aria-pressed',state.diff===-1);diffs.push(b)}
+  $('chipsDiff').replaceChildren(...diffs);
+  let dice=state.free?`${state.count}d${state.sides}`:`${state.count}d6`;
+  sheetRefs.forEach((R,j)=>{for(let k in attrs)R.atl[k].title=`Rolar ${dice} + ${k} (${attrs[k]})`});
+}
 $('campaign').oninput=()=>{state.campaign=$('campaign').value;save()};
 $('notes').oninput=()=>{state.notes[state.scene]=$('notes').value;save()};
-$('attribute').onchange=()=>{state.attribute=$('attribute').value;save()};
-$('diceSel').onchange=()=>{let v=$('diceSel').value;if(v[0]==='r'){state.free=false;state.count=+v[1];state.sides=6}else{let [c,s]=v.slice(1).split('d');state.free=true;state.count=+c;state.sides=+s}save()};
-$('diffSel').onchange=()=>{state.diff=+$('diffSel').value;save()};
 $('roll').onclick=doRoll;
 
 // Inimigo: controles
@@ -787,20 +854,19 @@ $('fagMenu').querySelectorAll('button').forEach(b=>b.onclick=()=>spendFag(b.data
 // ───────── Dicas ─────────
 const TIPS=[
   {t:()=>sheetRefs[0]?.acts,s:'right',x:()=>state.players[0].locked?'Ficha pronta. Descansar: 1 vez por sessão. Editar ficha destrava.':'Distribua 7 pontos: máx 5 em cada, Resistência no mínimo 1.'},
-  {t:()=>sheetRefs[1]?.rows.F,s:'left',x:'Teste = 1d6 + atributo. Clique no número para mudar.'},
+  {t:()=>sheetRefs[1]?.rows.F,s:'left',x:'Clique na letra para rolar com ela. − + ajustam na criação.'},
   {t:()=>sheetRefs[0]?.res.hp.track,s:'right',x:'Vida e Magia máx = Resistência × 5. Clique na barra ou use − +.'},
   {t:()=>$('fagPill'),s:'bottom',x:'Gestos a dois dão Fagulhas (máx 3). Usar: dado grátis, curar 3 ou refazer.'},
   {t:()=>$('map').querySelector('[data-n="9"]'),s:'top',x:()=>isLocked(9)?'Cenas 6 a 10 abrem depois das Catacumbas (5). Shift+clique força.':'Dourado = já visitado. ◆ = confronto.'},
   {t:()=>state.enemy.on?$('enemy'):$('menuBtn'),s:()=>state.enemy.on?'top':'bottom-end',x:()=>state.enemy.on?'F ou PdF que iguala a Defesa causa dano = atributo + 2.':'Combate, mapa e nova sessão ficam no menu.'},
-  {t:()=>$('diceSel').parentElement,s:'top-end',x:'1 dado é grátis. Cada dado extra gasta 1 de Magia.'},
-  {t:()=>$('diffSel').parentElement,s:'top-start',x:'Meta do teste. Passar por 3 ou mais = brilhante ★.'},
-  {t:()=>$('roll'),s:'bottom',x:'Rola por quem está destacado na ficha.'},
-  {t:()=>$('game'),s:'bottom-end',w:1,x:'Atalhos: Espaço rola · Tab troca jogador · 1–0 cena · M som · ? dicas'},
+  {t:()=>$('game'),s:'top-start',w:1,x:'Um toque escolhe. 1 dado é grátis; cada extra gasta 1 de Magia. Passar a meta por 3+ = ★.'},
+  {t:()=>$('roll'),s:'right',x:'Rola por quem está destacado na ficha (Espaço).'},
+  {t:()=>$('trayBox'),s:'right',x:'Atalhos: Espaço rola · Tab troca jogador · 1–0 cena · M som · ? dicas'},
 ];
 let tipsFrame=0;
 function renderTips(){
   if(tipsFrame)return;
-  tipsFrame=requestAnimationFrame(()=>{tipsFrame=0;
+  tipsFrame=requestAnimationFrame(()=>{tipsFrame=0;renderOrn();
     let box=$('tips');box.hidden=!tipsOn;$('tipsBtn').setAttribute('aria-pressed',tipsOn);if(!tipsOn){box.replaceChildren();return}
     let a=$('app').getBoundingClientRect(),sc=a.width/1920,out=[];
     for(let T of TIPS){
@@ -850,6 +916,7 @@ $('menuBtn').onclick=()=>{$('menu').hidden=!$('menu').hidden;$('menuBtn').setAtt
 document.addEventListener('pointerdown',e=>{
   if(!$('menu').hidden&&!$('menu').contains(e.target)&&!$('menuBtn').contains(e.target))menuClose();
   if(!$('fagMenu').hidden&&!$('fagMenu').contains(e.target)&&!$('fagUse').contains(e.target))fagMenu(false);
+  if(!$('freePop').hidden&&!$('freePop').contains(e.target)&&!chipRefs.other.contains(e.target))freePop(false);
 });
 function modal(content){menuClose();$('modalBody').replaceChildren(content);$('modal').showModal()}
 $('closeModal').onclick=()=>$('modal').close();
@@ -887,6 +954,8 @@ function summary(){
     'Últimas jogadas:',...state.history.slice(-10).map(format)].join('\n\n');
 }
 $('copy').onclick=async()=>{menuClose();let t=summary();try{await navigator.clipboard.writeText(t);notice('Resumo copiado.')}catch(e){let a=el('textarea');a.value=t;modal(a);a.select()}};
+function renderClear(){$('app').classList.toggle('clear',clearOn);$('clearBtn').textContent='Painéis transparentes: '+(clearOn?'ligado':'desligado')}
+$('clearBtn').onclick=()=>{clearOn=!clearOn;try{localStorage.setItem('rpg3dt.clear',clearOn?'1':'0')}catch(e){}renderClear()};
 $('cinema').onclick=()=>{menuClose();$('app').classList.add('cinema')};
 $('exitCinema').onclick=()=>$('app').classList.remove('cinema');
 $('full').onclick=()=>{menuClose();if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>notice('Tela cheia indisponível.'))};
@@ -896,7 +965,7 @@ $('toast').onclick=()=>$('toast').hidden=true;
 document.addEventListener('keydown',e=>{
   let tag=e.target.tagName;if($('modal').open)return;
   if(['INPUT','TEXTAREA','SELECT'].includes(tag)){if(e.key==='Escape'||e.key==='Enter'&&tag!=='SELECT'&&tag!=='TEXTAREA'){e.preventDefault();e.target.blur()}return}
-  if(e.key==='Escape'){$('app').classList.remove('cinema');menuClose();fagMenu(false);return}
+  if(e.key==='Escape'){$('app').classList.remove('cinema');menuClose();fagMenu(false);freePop(false);return}
   if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();setActive(1-state.active)}
   else if(e.code==='Space'){e.preventDefault();doRoll()}
   else if(/^Digit[0-9]$/.test(e.code)&&!e.ctrlKey&&!e.metaKey){let n=+e.code.slice(5)||10;setScene(n,false)}
@@ -905,12 +974,13 @@ document.addEventListener('keydown',e=>{
 });
 
 function renderAll(){
-  $('campaign').value=state.campaign;$('attribute').value=state.attribute;
+  $('campaign').value=state.campaign;
   buildSheets();renderScene();renderActors();renderEnemy();renderFags();history();
   let r=state.history.findLast(r=>r.faces.length);
   if(r){drawDice(r,false);showResult(r)}else{$('dice').replaceChildren();$('result').textContent='Escolha os dados e role.'}
 }
-resize();renderAll();renderSound();renderVolume();loadAssets();
+renderClear();resize();renderAll();renderSound();renderVolume();loadAssets();
+if(window.ResizeObserver){let ro=new ResizeObserver(()=>renderTips());['game','trayBox','histBox','enemy'].forEach(id=>ro.observe($(id)))}
 notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
 </script>
 </body>
