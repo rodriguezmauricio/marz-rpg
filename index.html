@@ -401,6 +401,10 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
 /* Modo cinematográfico: o inimigo faz parte da cena, só a barra e os controles somem */
 #app.cinema #stage{visibility:visible}
 #app.cinema #stage .sg-info{visibility:hidden}
+</style><style>
+/* Inimigo: só nome e barra; status aparecem ao passar o mouse */
+#stage .sg-info .sg-stats{opacity:0;translate:0 -6px;transition:opacity .25s,translate .25s}
+#stage .sg-info:hover .sg-stats,#app.editing #stage .sg-stats{opacity:1;translate:0 0}
 </style></head>
 <body>
 <!-- Ícones -->
@@ -583,7 +587,7 @@ const imageURL=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Z
 const sumAttrs=a=>Object.keys(attrs).reduce((t,k)=>t+(a[k]||0),0);
 const maxOf=p=>p.attrs.R*5;
 const outcome=r=>!r.diff||!r.faces.length?'':r.total>=r.diff+3?'crit':r.total>=r.diff?'ok':r.total<=r.diff-3?'fumble':'fail';
-const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',x:i?25.9:75.3,y:110,size:i?720:760,flip:true,locked:false,rested:false});
+const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',x:i?12.5:87.5,y:356,size:1000,flip:true,locked:false,rested:false});
 const fresh=()=>({campaign:'A Academia da Névoa',scene:1,active:0,attribute:'H',sides:6,count:1,free:false,diff:0,fagulhas:0,extraDie:0,unlocked:false,
   visited:{1:true},enemy:{on:false,preset:'golem',...ENEMIES.golem,hp:ENEMIES.golem.max},notes:{},images:{},players:['Mauricio','Fran'].map(freshPlayer),history:[]});
 function validate(raw){
@@ -609,7 +613,7 @@ function validate(raw){
     let faces=r.faces.slice(0,11).map(v=>clamp(v,1,+r.sides)),bonus=clamp(r.bonus,0,5);
     return {player:clamp(r.player,0,1),name:str(r.name,30),attr:r.attr,sides:+r.sides,faces,bonus,total:faces.length?faces.reduce((a,b)=>a+b,bonus):0,diff:clamp(r.diff,0,30),note:str(r.note,80)}});
   return s}
-const NEWPOS=i=>({x:i?25.9:75.3,y:110,size:i?720:760});
+const NEWPOS=i=>({x:i?12.5:87.5,y:356,size:1000});
 function charPos(p,i){let x=+p.x,y=+p.y,size=+p.size;if(!Number.isFinite(x)||!Number.isFinite(size))return NEWPOS(i);
   x=Math.max(0,Math.min(100,x));y=clamp(Number.isFinite(y)?y:0,0,500);size=clamp(size,100,1000);
   if((x===(i?76:25)&&y===0&&size===(i?760:800))||(x===(i?77:25)&&size===960)||(x===(i?85:15)&&size===930)||(x===(i?75:25)&&size===900)||(x===(i?68:32)&&size===730))return NEWPOS(i);
@@ -1406,11 +1410,11 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   $('menu').prepend(mb);
 
   // Tela em modo resumo: a ficha completa e a rolagem ficam nos celulares
-  let compact=true;try{compact=localStorage.getItem('rpg3dt.layout')!=='full'}catch(e){}
+  let compact=true;try{localStorage.setItem('rpg3dt.layout','compact')}catch(e){}
   const mapBox=el('section','pp ui');mapBox.id='mapBox';mapBox.setAttribute('aria-label','Mapa');mapBox.append(el('div','tab','Mapa da Campanha'));
   $('game').after(mapBox);
   const lb=document.createElement('button');lb.id='layoutBtn';lb.title='Resumo: fichas e dados nos celulares. Completa: tudo nesta tela.';
-  lb.onclick=()=>{compact=!compact;try{localStorage.setItem('rpg3dt.layout',compact?'compact':'full')}catch(e){}applyLayout();menuClose()};
+  lb.hidden=true;lb.onclick=()=>{compact=true;try{localStorage.setItem('rpg3dt.layout',compact?'compact':'full')}catch(e){}applyLayout();menuClose()};
   mb.after(lb);
   function applyLayout(){$('app').classList.toggle('phones',compact);lb.textContent='Tela: '+(compact?'resumo (fichas no celular)':'fichas completas');decorate()}
   const OUTW={ok:'Sucesso',crit:'Sucesso brilhante',fail:'Falha',fumble:'Falha desastrosa'};
@@ -1565,12 +1569,12 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const KEY='rpg3dt.pos';let pos={};try{pos=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
   for(const k in pos)if(Array.isArray(pos[k]))pos[k]={x:pos[k][0]||0,y:pos[k][1]||0,s:pos[k][2]||1};
   // Padrões (layout ajustado pelo Mauricio em 7 dez): inimigo grande de acordo com o tipo, barra do inimigo no alto
-  const DEF={'r:actor0':{x:40,y:-100,s:.95},'r:actor1':{x:-40,y:-100,s:.95},'r:sheet0':{x:-4,y:20,s:1},'r:sheet1':{x:4,y:20,s:1},
-    'r:cactor0':{x:-188,y:-96,s:.94},'r:cactor1':{x:184,y:-108,s:.89},'r:stageInfo':{x:16,y:56,s:1},
-    'r:stagePic-golem':{x:-12,y:180,s:2.27},'r:stagePic-cervo':{x:0,y:200,s:1.55},'r:stagePic-custom':{x:0,y:60,s:1.1}};
+  const DEF={'r:actor0':{x:-64,y:276,s:1.71,z:1},'r:actor1':{x:568,y:288,s:1.71,z:1},'r:sheet0':{x:-24,y:-8,s:1},'r:sheet1':{x:24,y:-8,s:1},'r:fagDock':{x:0,y:44,s:1},
+    'r:cactor0':{x:-104,y:-108,s:.95},'r:cactor1':{x:104,y:-108,s:.95},'r:stageInfo':{x:8,y:104,s:1},
+    'r:stagePic-golem':{x:16,y:108,s:1.8},'r:stagePic-cervo':{x:0,y:200,s:1.55},'r:stagePic-custom':{x:0,y:60,s:1.1}};
   if(pos['r:stagePic']&&!pos['r:stagePic-golem'])pos['r:stagePic-golem']=pos['r:stagePic'];delete pos['r:stagePic'];delete pos['r:stage'];
-  const OLD={'r:stageInfo':[4,-456],'r:stagePic-golem':[-16,292],'r:cactor0':[-240,8],'r:cactor1':[184,-24]};
-  for(const k in OLD){const v=pos[k];if(v&&v.x===OLD[k][0]&&v.y===OLD[k][1])pos[k]={...DEF[k]}}
+  const OLD={'r:stageInfo':[[4,-456],[16,56]],'r:stagePic-golem':[[-16,292],[-12,180]],'r:cactor0':[[-240,8],[-188,-96]],'r:cactor1':[[184,-24],[184,-108]],'r:actor0':[[40,-100]],'r:actor1':[[-40,-100]],'r:sheet0':[[-4,20]],'r:sheet1':[[4,20]]};
+  for(const k in OLD){const v=pos[k];if(v&&OLD[k].some(o=>v.x===o[0]&&v.y===o[1]))pos[k]={...DEF[k]}}
   for(const k in DEF)if(!pos[k])pos[k]={...DEF[k]};
   const mode=()=>$('app').classList.contains('phones')?'r':'c';
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(pos))}catch(e){}};
@@ -2726,5 +2730,20 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #stage .sgp.atk svg:not(.orgsvg){width:18px;height:18px}
   #stage .sgp.end{color:#5a3a14}`;
   document.head.append(css)})();
+</script><script>
+// ── 30 · Rolar pela mesa sem celular: na ficha grande, clicar num atributo rola 1d6 por esse personagem ──
+(()=>{const sc=document.getElementById('showcase');if(!sc)return;const KEYS=['F','H','R','A','PdF'];
+  sc.addEventListener('click',e=>{const row=e.target.closest('.bs-attr');if(!row||document.getElementById('app').classList.contains('editing'))return;
+    const i=+sc.dataset.i,k=KEYS[[...row.parentElement.children].indexOf(row)];if(!k||!Number.isFinite(i))return;
+    state.active=i;state.attribute=k;state.count=1;state.free=false;try{if(state.enemy&&state.enemy.on&&state.enemy.hp>0)state.diff=-1}catch(_){}
+    sc.querySelector('.sc-close').click();setTimeout(()=>{try{doRoll()}catch(_){}},320)});
+  const css=document.createElement('style');css.textContent=`
+  #showcase .bs-attr{cursor:pointer;border-radius:10px;transition:background .15s}
+  #showcase .bs-attr:hover{background:#fff6df99;box-shadow:inset 0 0 0 1px #8a6a3a66}
+  #showcase .bs-attr:hover strong::after{content:' rolar';font:italic 600 13px Grenze,serif;color:#7a1c24;margin-left:6px}
+  #showcase .bs-note{display:none}`;
+  document.head.append(css);
+  const T='Clique num atributo para rolar por aqui, ou role pelo celular.';const note=()=>{const n=sc.querySelector('.bs-note');if(n&&n.textContent!==T){n.style.display='block';n.textContent=T}};
+  new MutationObserver(note).observe(sc,{childList:true,subtree:true})})();
 </script></body>
 </html>
