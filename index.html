@@ -1439,65 +1439,122 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
 })();
 </script>
 <script>
-// 6. Arrastar os grupos da tela: barra de cima (pelo logo), fichas (pela faixa do nome), inimigo/mapa/histórico (pela etiqueta)
-//    e personagens (arrastando o próprio personagem; a roda do mouse muda o tamanho). Duplo clique volta ao lugar.
+// 6. Editor de layout (Menu > Editar layout, ou tecla E): arrastar, esticar, trazer para frente ou mandar para trás.
+//    Fora do modo de edição nada se mexe, para não estragar a tela no meio do jogo.
 (function(){
   const KEY='rpg3dt.pos';let pos={};try{pos=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+  for(const k in pos)if(Array.isArray(pos[k]))pos[k]={x:pos[k][0]||0,y:pos[k][1]||0,s:pos[k][2]||1};
   const mode=()=>$('app').classList.contains('phones')?'r':'c';
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(pos))}catch(e){}};
-  const HANDLE='#logo,.sheet .head,#enemy>.tab,#histBox>.tab,#mapBox>.tab,#actors .actor';
-  function groupOf(h){
-    if(h.id==='logo')return {k:'top',els:()=>[document.querySelector('#app>header'),$('tipsBtn'),$('menuBtn'),$('menu')]};
-    if(h.classList.contains('actor')){const i=[...$('actors').children].indexOf(h);return {k:'actor'+i,els:()=>[$('actors').children[i]]}}
-    const p=h.closest('.sheet,#enemy,#histBox,#mapBox');
-    if(p.classList.contains('sheet')){const i=p.dataset.i;return {k:'sheet'+i,els:()=>[document.querySelector(`#sheets .sheet[data-i="${i}"]`)]}}
-    if(p.id==='mapBox')return {k:'mapBox',els:()=>[p,$('map')]};
-    return {k:p.id,els:()=>[p]};
+  const get=k=>pos[mode()+':'+k]||(pos[mode()+':'+k]={x:0,y:0,s:1});
+  const NAMES={top:'Barra de cima',sheet0:'Ficha 1',sheet1:'Ficha 2',enemy:'Inimigo',mapBox:'Mapa',histBox:'Histórico',actor0:'Personagem 1',actor1:'Personagem 2'};
+  const BASEZ={top:8,sheet0:2,sheet1:2,enemy:5,mapBox:5,histBox:5,actor0:3,actor1:3};
+  function groups(){
+    const g=[{k:'top',main:document.querySelector('#app>header'),extra:[$('tipsBtn'),$('menuBtn'),$('menu')],resize:false}];
+    document.querySelectorAll('#sheets .sheet').forEach(el=>g.push({k:'sheet'+el.dataset.i,main:el,resize:true}));
+    ['enemy','mapBox','histBox'].forEach(id=>$(id)&&g.push({k:id,main:$(id),resize:true}));
+    [...$('actors').children].forEach((el,i)=>g.push({k:'actor'+i,main:el,resize:false,scale:true}));
+    return g;
   }
-  function setT(el,v){if(!el)return;el.style.translate=v&&(v[0]||v[1])?`${v[0]}px ${v[1]}px`:'';el.style.scale=v&&v[2]&&v[2]!==1?String(v[2]):''}
-  function apply(){
-    document.querySelectorAll(HANDLE).forEach(h=>{const g=groupOf(h);g.els().forEach(el=>setT(el,pos[mode()+':'+g.k]))});
-    ['#app .sheet','#enemy','#histBox','#mapBox','#map'].forEach(sel=>document.querySelectorAll(sel).forEach(el=>{
-      const h=el.matches('#map')?$('mapBox')&&$('mapBox').querySelector('.tab'):null;}));
+  const groupByEl=el=>groups().find(g=>g.main===el||(g.extra||[]).includes(el));
+  function applyOne(g){
+    const v=pos[mode()+':'+g.k]||{};
+    [g.main,...(g.extra||[])].forEach(el=>{if(!el)return;
+      el.style.translate=v.x||v.y?`${v.x||0}px ${v.y||0}px`:'';
+      el.style.scale=v.s&&v.s!==1?String(v.s):'';
+      el.style.zIndex=v.z!=null?String(el.id==='menu'?Math.max(v.z,22):v.z):''});
+    if(g.resize){g.main.style.width=v.w?v.w+'px':'';
+      if(g.k.startsWith('sheet'))g.main.style.minHeight=v.h?v.h+'px':'';else g.main.style.height=v.h?v.h+'px':''}
   }
+  function apply(){placeMap();groups().forEach(applyOne);if(sel)showBar()}
   window.mpApplyPos=apply;
-  let drag=null;
+  // No modo resumo o mapa mora dentro do painel do mapa (estica junto)
+  function placeMap(){const m=$('map'),box=$('mapBox');if(!m||!box)return;
+    if(mode()==='r'){if(m.parentElement!==box)box.append(m)}else if(m.parentElement===box)$('scene').before(m)}
+  // ── Modo de edição ──
+  let editing=false,sel=null,drag=null;
+  const bar=document.createElement('div');bar.id='layBar';bar.className='ui';bar.hidden=true;
+  bar.innerHTML=`<b></b><button data-a="front" title="Trazer para frente">Frente</button><button data-a="back" title="Mandar para trás">Trás</button><button data-a="bigger" title="Aumentar">+</button><button data-a="smaller" title="Diminuir">−</button><button data-a="reset" title="Voltar ao lugar original">Original</button>`;
+  $('app').append(bar);
+  const done=document.createElement('button');done.id='layDone';done.className='ui';done.textContent='Concluir edição';done.hidden=true;$('app').append(done);
+  function setEditing(on){editing=on;$('app').classList.toggle('editing',on);done.hidden=!on;if(!on){sel=null;bar.hidden=true}
+    groups().forEach(g=>g.main&&g.main.classList.toggle('lay',on));
+    eb.textContent=on?'Sair do modo de edição':'Editar layout (arrastar, esticar, ordem)'}
+  done.onclick=()=>setEditing(false);
+  function showBar(){if(!sel||!editing){bar.hidden=true;return}
+    const g=groups().find(x=>x.k===sel);if(!g){bar.hidden=true;return}
+    const sc=parseFloat(getComputedStyle($('app')).getPropertyValue('--scale'))||1,r=g.main.getBoundingClientRect(),ar=$('app').getBoundingClientRect();
+    bar.hidden=false;bar.querySelector('b').textContent=NAMES[g.k]||g.k;
+    bar.querySelector('[data-a=bigger]').hidden=bar.querySelector('[data-a=smaller]').hidden=!g.scale;
+    let x=(r.left-ar.left)/sc+(r.width/sc)/2,y=(r.top-ar.top)/sc-58;if(y<8)y=(r.bottom-ar.top)/sc+10;
+    bar.style.left=Math.max(10,Math.min(1910-bar.offsetWidth,x-bar.offsetWidth/2))+'px';bar.style.top=Math.min(1020,y)+'px';
+    document.querySelectorAll('.lay.sel').forEach(e=>e.classList.remove('sel'));g.main.classList.add('sel');
+  }
+  bar.addEventListener('click',e=>{const a=e.target.dataset.a;if(!a||!sel)return;const v=get(sel);
+    const zs=groups().map(g=>{const p=pos[mode()+':'+g.k];return p&&p.z!=null?p.z:BASEZ[g.k]});
+    if(a==='front')v.z=Math.min(19,Math.max(...zs)+1);
+    if(a==='back')v.z=Math.max(1,Math.min(...zs)-1);
+    if(a==='bigger')v.s=Math.min(1.8,Math.round((v.s||1)*1.06*100)/100);
+    if(a==='smaller')v.s=Math.max(.5,Math.round((v.s||1)/1.06*100)/100);
+    if(a==='reset'){delete pos[mode()+':'+sel];document.querySelectorAll('#app [style]').forEach(()=>{});const g=groups().find(x=>x.k===sel);[g.main,...(g.extra||[])].forEach(el=>{if(el){el.style.translate=el.style.scale=el.style.zIndex='';if(g.resize){el.style.width=el.style.height=el.style.minHeight=''}}})}
+    save();apply()});
+  const sc=()=>parseFloat(getComputedStyle($('app')).getPropertyValue('--scale'))||1;
   document.addEventListener('pointerdown',e=>{
-    if(e.button!==0)return;const h=e.target.closest(HANDLE);if(!h||h.closest('dialog'))return;
-    const g=groupOf(h),k=mode()+':'+g.k,v=pos[k]||[0,0,1];
-    drag={g,k,x:e.clientX,y:e.clientY,v0:[v[0]||0,v[1]||0,v[2]||1],on:false,id:e.pointerId,h};
+    if(!editing||e.button!==0||e.target.closest('#layBar,#layDone,#menu,dialog'))return;
+    const grip=e.target.closest('.lgrip');const main=(grip||e.target).closest('.lay');if(!main)return;
+    const g=groupByEl(main);if(!g)return;e.preventDefault();sel=g.k;showBar();
+    const v=get(g.k),r=g.main.getBoundingClientRect();
+    drag={g,v,grip:!!grip,x:e.clientX,y:e.clientY,x0:v.x||0,y0:v.y||0,w0:v.w||Math.round(r.width/sc()/(v.s||1)),h0:v.h||Math.round(r.height/sc()/(v.s||1)),id:e.pointerId};
+    $('app').classList.add('dragging');
   },true);
-  document.addEventListener('pointermove',e=>{
-    if(!drag||e.pointerId!==drag.id)return;
-    const sc=parseFloat(getComputedStyle($('app')).getPropertyValue('--scale'))||1;
-    const dx=(e.clientX-drag.x)/sc,dy=(e.clientY-drag.y)/sc;
-    if(!drag.on){if(Math.hypot(dx,dy)<6)return;drag.on=true;document.activeElement&&document.activeElement.blur();$('app').classList.add('dragging')}
-    e.preventDefault();
-    const v=[Math.round(drag.v0[0]+dx),Math.round(drag.v0[1]+dy),drag.v0[2]];pos[drag.k]=v;drag.g.els().forEach(el=>setT(el,v));
-  });
-  const end=e=>{if(!drag)return;if(drag.on){save();const kill=ev=>{ev.stopPropagation();ev.preventDefault()};addEventListener('click',kill,{capture:true,once:true});setTimeout(()=>removeEventListener('click',kill,{capture:true}),50)}$('app').classList.remove('dragging');drag=null};
+  document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;e.preventDefault();
+    const dx=(e.clientX-drag.x)/sc(),dy=(e.clientY-drag.y)/sc(),v=drag.v;
+    if(drag.grip){v.w=Math.max(160,Math.round(drag.w0+dx));v.h=Math.max(90,Math.round(drag.h0+dy))}
+    else{v.x=Math.round(drag.x0+dx);v.y=Math.round(drag.y0+dy)}
+    applyOne(drag.g);showBar()});
+  const end=()=>{if(!drag)return;save();$('app').classList.remove('dragging');drag=null};
   document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
   document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('#actors'))e.preventDefault()});
-  // Roda do mouse sobre o personagem: tamanho
-  $('app').addEventListener('wheel',e=>{const h=e.target.closest('#actors .actor');if(!h)return;e.preventDefault();
-    const g=groupOf(h),k=mode()+':'+g.k,v=pos[k]||[0,0,1];v[2]=Math.max(.5,Math.min(1.8,Math.round(((v[2]||1)*(e.deltaY<0?1.04:1/1.04))*100)/100));pos[k]=v;g.els().forEach(el=>setT(el,v));save()},{passive:false});
-  document.addEventListener('dblclick',e=>{const h=e.target.closest(HANDLE);if(!h||e.target.closest('input,textarea'))return;
-    const g=groupOf(h);delete pos[mode()+':'+g.k];save();g.els().forEach(el=>setT(el,null))});
-  const rb=document.createElement('button');rb.textContent='Restaurar posições da tela';rb.title='Desfaz tudo o que foi arrastado neste modo de tela';
-  rb.onclick=()=>{for(const k in pos)if(k.startsWith(mode()+':'))delete pos[k];save();document.querySelectorAll('[style*="translate"],[style*="scale"]').forEach(el=>{el.style.translate='';el.style.scale=''});apply();menuClose()};
-  ($('layoutBtn')||$('phones')).after(rb);
-  const lb=$('layoutBtn');if(lb)lb.addEventListener('click',()=>setTimeout(()=>{document.querySelectorAll('#app [style*="translate"],#app [style*="scale"]').forEach(el=>{el.style.translate='';el.style.scale=''});apply()},0));
-  new MutationObserver(apply).observe($('sheets'),{childList:true});
-  new MutationObserver(apply).observe($('actors'),{childList:true});
+  $('app').addEventListener('wheel',e=>{if(!editing)return;const m=e.target.closest('.lay');if(!m)return;const g=groupByEl(m);if(!g||!g.scale)return;e.preventDefault();
+    const v=get(g.k);v.s=Math.max(.5,Math.min(1.8,Math.round((v.s||1)*(e.deltaY<0?1.04:1/1.04)*100)/100));applyOne(g);save()},{passive:false});
+  addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
+    if(e.key==='e'||e.key==='E'){e.preventDefault();setEditing(!editing)}else if(e.key==='Escape'&&editing)setEditing(false)});
+  // Garras de esticar
+  function grips(){groups().forEach(g=>{if(g.resize&&g.main&&!g.main.querySelector(':scope>.lgrip')){const d=document.createElement('i');d.className='lgrip';d.title='Arraste para esticar';g.main.append(d)}})}
+  // Menu
+  const eb=document.createElement('button');eb.id='editLayout';eb.title='Tecla E. Arraste, estique e mude a ordem dos grupos da tela.';eb.onclick=()=>{menuClose();setEditing(!editing)};
+  const rb=document.createElement('button');rb.textContent='Restaurar layout original';rb.title='Desfaz tudo o que foi mexido neste modo de tela';
+  rb.onclick=()=>{for(const k in pos)if(k.startsWith(mode()+':'))delete pos[k];save();
+    groups().forEach(g=>[g.main,...(g.extra||[])].forEach(el=>{if(el){el.style.translate=el.style.scale=el.style.zIndex='';el.style.width=el.style.height=el.style.minHeight=''}}));apply();menuClose()};
+  ($('layoutBtn')||$('phones')).after(eb,rb);
+  const lb=$('layoutBtn');if(lb)lb.addEventListener('click',()=>setTimeout(()=>{groups().forEach(g=>[g.main,...(g.extra||[])].forEach(el=>{if(el){el.style.translate=el.style.scale=el.style.zIndex='';el.style.width=el.style.height=el.style.minHeight=''}}));apply();setEditing(editing)},0));
+  const re=()=>{grips();apply();if(editing)setEditing(true)};
+  new MutationObserver(re).observe($('sheets'),{childList:true});
+  new MutationObserver(re).observe($('actors'),{childList:true});
   const css=document.createElement('style');
-  css.textContent=`#logo,.sheet .head,#enemy>.tab,#histBox>.tab,#mapBox>.tab,#actors .actor{cursor:grab;touch-action:none}
-  #actors .actor{pointer-events:auto;transform-origin:50% 60%;-webkit-user-drag:none;user-select:none}
-  #logo{pointer-events:auto}
+  css.textContent=`#actors{z-index:auto}#actors .actor{z-index:3;-webkit-user-drag:none;user-select:none;transform-origin:50% 60%}
+  #app.editing .lay{cursor:move;pointer-events:auto!important;outline:2px dashed #f1d28a99;outline-offset:6px}
+  #app.editing .lay *{pointer-events:none!important}
+  #app.editing .lay .lgrip{pointer-events:auto!important}
+  #app.editing .lay.sel{outline:3px solid #f1d28a;outline-offset:6px}
+  #app.editing #tips{display:none}
+  .lgrip{display:none}
+  #app.editing .lgrip{display:block;position:absolute;right:-12px;bottom:-12px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff6cf,#c9a25a 60%,#6e4a1a);border:2px solid #2a1a0a;box-shadow:0 3px 8px #000b;cursor:nwse-resize;z-index:30}
   #app.dragging,#app.dragging *{cursor:grabbing!important;user-select:none}
-  #app.dragging .sheet,#app.dragging #enemy,#app.dragging #histBox,#app.dragging #mapBox,#app.dragging #map,#app.dragging .actor{transition:none}
-  #app.phones .sheet{top:540px}`;
+  #app.dragging .lay{transition:none!important}
+  #layBar{position:absolute;z-index:26;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:#0b1128f2;border:1.5px solid #c9a25a;box-shadow:0 8px 20px #000c;color:#f1d28a;font:600 16px Cinzel,serif;white-space:nowrap}
+  #layBar b{padding:0 8px}
+  #layBar button{font:600 15px Cinzel,serif;color:#f4e8cc;background:#1b2548;border:1px solid #c9a25a88;border-radius:999px;padding:4px 12px;cursor:pointer}
+  #layBar button:hover{background:#24305e}
+  #layDone{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:26;font:700 20px Cinzel,serif;color:#0b1128;background:linear-gradient(180deg,#fff0c0,#e0b25a);border:2px solid #6e4a1a;border-radius:999px;padding:10px 26px;box-shadow:0 8px 20px #000c;cursor:pointer}
+  #app #mapBox #map{position:absolute;left:70px;top:30px;width:calc(100% - 140px);height:calc(100% - 40px);translate:none!important}
+  #app.phones .sheet .attrs{display:flex}
+  #app.phones .sheet .astep{display:none}
+  #app.phones .sheet .attr{grid-template-columns:32px 1fr 34px;height:31px}
+  #app.phones .sheet .attr input{pointer-events:none}
+  #app.phones .sheet{top:390px}`;
   document.head.append(css);
-  apply();
+  setEditing(false);grips();apply();
 })();
 </script>
 </body>
