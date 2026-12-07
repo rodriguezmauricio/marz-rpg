@@ -40,7 +40,11 @@ button{cursor:pointer;touch-action:manipulation}
 #result .faces span{min-width:34px;height:34px;display:grid;place-items:center;border-radius:8px;background:#fffaf0;border:1px solid #8a6a3a;font:600 20px 'EB Garamond',serif}
 #result .line{font-size:17px;color:var(--ink2)}
 #result .word{font:700 20px Cinzel,serif;margin-top:4px}
-#result .word.ok{color:#2f7a3b}#result .word.crit{color:#a9761b}#result .word.fail{color:#a3262f}
+#result .word.ok{color:#2f7a3b}#result .word.crit{color:#a9761b}#result .word.fail,#result .word.fumble{color:#a3262f}
+#result .big{position:relative;z-index:1}
+#result .emb{position:absolute;left:50%;top:6px;width:150px;height:150px;margin-left:-75px;background:center/contain no-repeat;opacity:0;transition:opacity .4s;pointer-events:none}
+#result .emb.crit{background-image:url(img/explosao.webp);opacity:.9}
+#result .emb.fumble{background-image:url(img/falha.webp);opacity:.85}
 #result.flash{animation:flash 1.2s ease-out}
 @keyframes flash{0%{transform:scale(.94);filter:brightness(1.4)}40%{transform:scale(1.03)}100%{transform:none;filter:none}}
 #result.wait .big{opacity:.35}
@@ -136,7 +140,7 @@ details textarea{width:100%;height:150px;margin-top:8px;resize:vertical;backgrou
   <main id="sheet">
     <section class="card" id="result" aria-live="polite">
       <div class="h"><span>Última rolagem</span><span id="resWho"></span></div>
-      <div class="big" id="resBig">–</div>
+      <div class="emb" id="resEmb"></div><div class="big" id="resBig">–</div>
       <div class="faces" id="resFaces"></div>
       <div class="line" id="resLine"><span class="muted">Toque num atributo para rolar. O dado rola na tela grande.</span></div>
       <div class="word" id="resWord"></div>
@@ -271,7 +275,7 @@ function roll(k){
   if(!S.free&&count>1){count=1;renderDice()}   // volta para 1 dado depois de gastar Magia
 }
 
-function outWord(o){return o==='crit'?'Sucesso brilhante':o==='ok'?'Sucesso':o==='fail'?'Falha':''}
+function outWord(o){return o==='crit'?'Sucesso brilhante':o==='ok'?'Sucesso':o==='fail'?'Falha':o==='fumble'?'Falha desastrosa':''}
 function renderResult(){
   const mine=S.history.filter(r=>r.player===me);const r=mine[mine.length-1];
   if(waitingRoll&&S.rolling)return;
@@ -282,10 +286,10 @@ function renderResult(){
   $('resFaces').replaceChildren(...r.faces.map(f=>{const s=document.createElement('span');s.textContent=f;return s}));
   $('resWho').textContent=r.faces.length?`${r.faces.length}d${r.sides} + ${r.attr} ${r.bonus}`:'';
   $('resLine').textContent=(r.diff?`contra ${r.diff}`:'teste livre')+(r.note?` · ${r.note}`:'');
-  $('resWord').textContent=outWord(r.out);$('resWord').className='word '+(r.out||'');
+  $('resWord').textContent=outWord(r.out);$('resWord').className='word '+(r.out||'');$('resEmb').className='emb '+(r.out==='crit'||r.out==='fumble'?r.out:'');
   if(key!==lastKey){
     if(lastKey&&(waitingRoll||!first)){$('result').classList.remove('flash');void $('result').offsetWidth;$('result').classList.add('flash');
-      if(navigator.vibrate)navigator.vibrate(r.out==='fail'?[80,60,80]:r.out?[160]:[60])}
+      if(navigator.vibrate)navigator.vibrate(r.out==='fumble'?[200,80,200,80,200]:r.out==='fail'?[80,60,80]:r.out?[160]:[60])}
     lastKey=key;
   }
   waitingRoll=false;

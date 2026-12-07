@@ -221,7 +221,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .entry .tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .entry .tx em{font-style:normal;color:var(--ink2);font-size:16px}
 .entry .wd{font:italic 600 17px 'EB Garamond',serif;color:var(--ink2)}
-.entry .wd.ok{color:#1f3f9a}.entry .wd.crit{color:#a8571a}.entry .wd.fail{color:#8e2230}
+.entry .wd.ok{color:#1f3f9a}.entry .wd.crit{color:#a8571a}.entry .wd.fail{color:#8e2230}.wd.fumble{color:#8e2230}
 .empty{font:italic 18px 'EB Garamond',serif;color:var(--ink2);text-align:center;padding-top:30px}
 
 #rail{position:absolute;left:30px;right:30px;top:1030px;height:16px;border-radius:8px;background:linear-gradient(180deg,#f6dc9a,#b7852f 50%,#6e4a1a);box-shadow:0 0 0 1px #2a1a0a,0 4px 10px #000a}
@@ -296,6 +296,31 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
 #exitCinema{position:absolute;right:24px;top:24px;display:none;z-index:30}
 #app.cinema #exitCinema{display:block}
 #app.clear .pp{background:#f3e6c533;color:#fff;text-shadow:0 1px 3px #000}
+
+/* ── v9: molduras e faixas pintadas (Google Flow) ── */
+.orn{display:none}
+.pp{border:0;border-radius:6px;box-shadow:inset 0 0 36px #7a52205e,0 16px 34px #000d}
+.pp::after{content:'';position:absolute;inset:-14px;border:58px solid transparent;border-image:url(img/moldura-painel.webp) 216 / 58px stretch;pointer-events:none;z-index:4}
+.tab{z-index:6}
+.plate{border-color:transparent}
+.plate::after{content:'';position:absolute;inset:-7px;border:24px solid transparent;border-image:url(img/moldura-painel.webp) 216 / 24px stretch;pointer-events:none}
+.plate:hover{border-color:transparent}
+.ribbon svg{display:none}
+.ribbon{background:center/100% 100% no-repeat}
+.sheet[data-i="0"] .ribbon{background-image:url(img/faixa-azul.webp)}
+.sheet[data-i="1"] .ribbon{background-image:url(img/faixa-laranja.webp)}
+.head{top:-58px;height:96px;left:-22px;right:-22px;z-index:5}
+.head .name{top:40px;height:44px;font-size:40px;line-height:44px}
+.emblem{display:none}
+#ornB img{height:250px;bottom:0;filter:drop-shadow(0 4px 6px #000c)}
+#ornB .l{left:0}#ornB .r{right:0}
+#mapBox{background:#0b1128 url(img/mapa.webp) center/cover no-repeat}
+#mapBox::before{content:'';position:absolute;inset:0;border-radius:6px;box-shadow:inset 0 0 40px #000c}
+#fxBurst{position:absolute;left:50%;top:-150px;width:440px;height:440px;margin-left:-220px;background:center/contain no-repeat;opacity:0;transform:scale(.6) rotate(-20deg);transition:opacity .4s,transform .7s cubic-bezier(.2,1.4,.4,1);z-index:-1;pointer-events:none}
+#fxBurst.crit{background-image:url(img/explosao.webp);opacity:1;transform:none;width:540px;height:540px;margin-left:-270px;top:-200px;filter:brightness(1.25) drop-shadow(0 0 30px #f0c86899)}
+#fxBurst.fumble{background-image:url(img/falha.webp);opacity:1;transform:none;width:380px;height:380px;margin-left:-190px;top:-120px;filter:brightness(1.6) drop-shadow(0 0 22px #e0283a)}
+#rollFx.done #fxBurst.crit{animation:burstSpin 9s linear infinite}
+@keyframes burstSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script src="vendor/supabase.js"></script>
@@ -445,7 +470,7 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
   <div id="rollFx" aria-live="polite" hidden>
     <canvas id="diceCanvas" width="1920" height="1080"></canvas>
     <div id="dice"></div>
-    <div id="fxCard"><div id="fxTotal"></div><div id="result"></div><div id="fxWord"></div></div>
+    <div id="fxCard"><div id="fxBurst"></div><div id="fxTotal"></div><div id="result"></div><div id="fxWord"></div></div>
   </div>
 
   <aside id="menu" class="pp ui" hidden>
@@ -483,7 +508,7 @@ const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
 const imageURL=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
 const sumAttrs=a=>Object.keys(attrs).reduce((t,k)=>t+(a[k]||0),0);
 const maxOf=p=>p.attrs.R*5;
-const outcome=r=>!r.diff||!r.faces.length?'':r.total>=r.diff+3?'crit':r.total>=r.diff?'ok':'fail';
+const outcome=r=>!r.diff||!r.faces.length?'':r.total>=r.diff+3?'crit':r.total>=r.diff?'ok':r.total<=r.diff-3?'fumble':'fail';
 const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',x:i?75.3:25.9,y:110,size:i?720:760,flip:false,locked:false,rested:false});
 const fresh=()=>({campaign:'A Academia da Névoa',scene:1,active:0,attribute:'H',sides:6,count:1,free:false,diff:0,fagulhas:0,extraDie:0,unlocked:false,
   visited:{1:true},enemy:{on:false,preset:'golem',...ENEMIES.golem,hp:ENEMIES.golem.max},notes:{},images:{},players:['Mauricio','Fran'].map(freshPlayer),history:[]});
@@ -578,8 +603,8 @@ function loadAssets(){
   probe(['img/pergaminho.jpg','img/pergaminho.webp','img/pergaminho.png']).then(u=>{if(!u)return;$('app').style.setProperty('--parch',`url("${u}") center/cover`)});
   ICON_KEYS.forEach(k=>probe([`img/icon-${k}.png`]).then(u=>{if(!u)return;ICON_URL[k]=u;document.querySelectorAll(`.iic[data-k="${k}"]`).forEach(fillIcon)}));
   probe(['img/ornamento-canto.png']).then(u=>{if(!u)return;ornOn=true;$('app').classList.add('ornate');$('app').style.setProperty('--orn',`url("${u}")`);renderTips()});
-  probe(['img/ornamento-esquerda.png','img/ornamento-esquerda.webp']).then(u=>{if(!u)return;$('ornL').src=u;$('ornL').hidden=false});
-  probe(['img/ornamento-direita.png','img/ornamento-direita.webp']).then(u=>{if(!u)return;$('ornR').src=u;$('ornR').hidden=false});
+  probe(['img/canto.webp','img/ornamento-esquerda.png']).then(u=>{if(!u)return;$('ornL').src=u;$('ornL').hidden=false});
+  probe(['img/canto-dir.webp','img/ornamento-direita.png']).then(u=>{if(!u)return;$('ornR').src=u;$('ornR').hidden=false});
   ['golem','cervo','custom'].forEach(k=>probe([`img/inimigo-${k}.png`,`img/inimigo-${k}.webp`,`img/inimigo-${k}.jpg`]).then(u=>{if(u){ENEMY_IMG[k]=u;renderEnemy()}}));
   probe(['img/inimigo.png','img/inimigo.webp','img/inimigo.jpg']).then(u=>{if(u){ENEMY_IMG.any=u;renderEnemy()}});
   probe(['img/mandala.png']).then(u=>{if(!u)return;$('app').classList.add('mandalaOn');$('app').style.setProperty('--mandala',`url("${u}")`);
@@ -809,7 +834,7 @@ function enemyAttack(){
 }
 
 // ───────── Dados ─────────
-const OUT={ok:'Sucesso ✓',fail:'Falha ✗',crit:'Brilhante ★'},SYM={ok:'✓',fail:'✗',crit:'★'};
+const OUT={ok:'Sucesso ✓',fail:'Falha ✗',crit:'Brilhante ★',fumble:'Desastre ✗✗'},SYM={ok:'✓',fail:'✗',crit:'★',fumble:'✗✗'};
 const who=r=>r.name||'Jogador '+(r.player+1);
 function format(r){
   if(!r.faces.length)return `${who(r)} — ${r.note}`;
@@ -825,11 +850,11 @@ function resultLine(r){
   return base+(r.note?' · '+r.note:o?' · '+OUT[o]:'');
 }
 function logNote(player,note,attr='H'){state.history.push({player,name:state.players[player].name,attr,sides:6,faces:[],bonus:0,total:0,diff:0,note});state.history=state.history.slice(-50);history()}
-const ABR={F:'For.',H:'Hab.',R:'Res.',A:'Arm.',PdF:'PdF'},WORD={ok:'Sucesso',fail:'Falha',crit:'Sucesso'};
+const ABR={F:'For.',H:'Hab.',R:'Res.',A:'Arm.',PdF:'PdF'},WORD={ok:'Sucesso',fail:'Falha',crit:'Sucesso brilhante',fumble:'Falha desastrosa'};
 function history(){
   let list=state.history.slice(-4).reverse();
   $('history').replaceChildren(...(list.length?list.map(r=>{
-    let o=outcome(r),e=el('div','entry p'+r.player+(o==='fail'?' fail':''));e.title=format(r);
+    let o=outcome(r),e=el('div','entry p'+r.player+(o==='fail'||o==='fumble'?' fail':''));e.title=format(r);
     let tx=el('span','tx'),em=el('em','',who(r)+' · ');tx.append(em);
     if(r.note)tx.append(r.note+(r.faces.length?` (${r.total})`:''));else tx.append(`${r.faces.length}d${r.sides} (${ABR[r.attr]}) = ${r.total}`);
     let wd=el('span','wd'+(o?' '+o:''),o?WORD[o]:'');
@@ -856,7 +881,8 @@ function showResult(r){
   $('fxTotal').textContent=r.faces.length?r.total:'';
   $('result').textContent=r.faces.length?`${r.faces.join(' + ')} + ${r.attr} ${r.bonus} = ${r.total}`:'';
   $('result').title=format(r);
-  let w=$('fxWord');w.className=o==='fail'||(r.note&&/^(levou|não)/.test(r.note))?'fail':'';
+  $('fxBurst').className=o==='crit'||o==='fumble'?o:'';
+  let w=$('fxWord');w.className=o==='fail'||o==='fumble'||(r.note&&/^(levou|não)/.test(r.note))?'fail':'';
   w.textContent=r.note?`${who(r)} ${r.note}`:o?WORD[o]+(r.diff?` · meta ${r.diff}`:''):`${who(r)} · ${attrs[r.attr]}`;
 }
 // ───────── Rolagem 3D no meio da tela (three.js; sem internet usa os dados de CSS) ─────────
@@ -1313,7 +1339,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   lb.onclick=()=>{compact=!compact;try{localStorage.setItem('rpg3dt.layout',compact?'compact':'full')}catch(e){}applyLayout();menuClose()};
   mb.after(lb);
   function applyLayout(){$('app').classList.toggle('phones',compact);lb.textContent='Tela: '+(compact?'resumo (fichas no celular)':'fichas completas');decorate()}
-  const OUTW={ok:'Sucesso',crit:'Sucesso brilhante',fail:'Falha'};
+  const OUTW={ok:'Sucesso',crit:'Sucesso brilhante',fail:'Falha',fumble:'Falha desastrosa'};
   function decorate(){
     sheetRefs.forEach((R,i)=>{
       if(!R.mini){R.mini=el('div','mini-sum');R.mroll=el('div','mroll');R.mphone=el('div','mphone');R.mini.append(R.mroll,R.mphone);R.card.append(R.mini)}
