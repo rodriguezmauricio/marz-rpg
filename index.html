@@ -294,7 +294,8 @@ dialog button{padding:6px 14px;border-radius:8px;border:1px solid #8a6a3a;backgr
 dialog .btns{display:flex;gap:10px;margin:14px 0}
 #app.cinema .ui,#app.cinema #tips,#app.cinema #orns,#app.cinema #ornB{visibility:hidden}
 #exitCinema{position:absolute;right:24px;top:24px;display:none;z-index:30}
-#app.cinema #exitCinema{display:block}
+#app.cinema #exitCinema{display:block;font:600 18px Grenze,serif;color:#2a1a0a;padding:8px 18px;opacity:.55;transition:opacity .2s}
+#app.cinema #exitCinema:hover{opacity:1}
 #app.clear .pp{background:#f3e6c533;color:#fff;text-shadow:0 1px 3px #000}
 
 /* ── v9: molduras e faixas pintadas (Google Flow) ── */
@@ -1265,14 +1266,14 @@ $('newSession').onclick=()=>{
 };
 $('sceneImage').onclick=()=>{menuClose();let n=state.scene;pick('image/png,image/jpeg,image/webp',f=>readImage(f,u=>{state.images[n]=u;renderScene()}))};
 $('characters').onclick=()=>{
-  let box=el('div');
-  state.players.forEach((p,i)=>{
-    box.append(el('h3','',p.name||'Jogador '+(i+1)));
-    box.append(button('Enviar PNG',()=>pick('image/png',f=>readImage(f,u=>{p.png=u;renderActors()}))),button('Remover',()=>{p.png='';renderActors();save()}));
+  let box=el('div','chWin');box.append(el('h2','','Personagens e posição'),el('p','chHint','Dica: no editor de layout (tecla E) você arrasta eles direto na tela.'));
+  [1,0].map(i=>[state.players[i],i]).forEach(([p,i])=>{if(!p)return;
+    box.append(el('h3','',p.name||(i?'Fran':'Mauricio')));
+    {const rw=el('div','chBtns');rw.append(button('Enviar PNG',()=>pick('image/png',f=>readImage(f,u=>{p.png=u;renderActors()}))),button('Remover',()=>{p.png='';renderActors();save()}));box.append(rw)}
     for(let [k,label,min,max] of [['x','Posição horizontal',0,100],['y','Altura a partir da base',0,500],['size','Tamanho',100,1000]]){
       let l=el('label','',label+' '),r=el('input');r.type='range';r.min=min;r.max=max;r.value=p[k];r.style.setProperty('--v',(p[k]-min)/(max-min)*100+'%');
       r.oninput=()=>{p[k]=+r.value;r.style.setProperty('--v',(p[k]-min)/(max-min)*100+'%');renderActors();save()};l.append(r);box.append(l)}
-    let l=el('label','','Espelhar '),c=el('input');c.type='checkbox';c.checked=p.flip;c.onchange=()=>{p.flip=c.checked;renderActors();save()};l.append(c);box.append(l);
+    let l=el('label','chFlip','Espelhar '),c=el('input');c.type='checkbox';c.checked=p.flip;c.onchange=()=>{p.flip=c.checked;renderActors();save()};l.append(c);box.append(l);
   });
   modal(box);
 };
@@ -1595,11 +1596,12 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   for(const k in pos)if(Array.isArray(pos[k]))pos[k]={x:pos[k][0]||0,y:pos[k][1]||0,s:pos[k][2]||1};
   // Padrões (layout ajustado pelo Mauricio em 7 dez): inimigo grande de acordo com o tipo, barra do inimigo no alto
   const DEF={'r:actor0':{x:-64,y:276,s:1.71,z:1},'r:actor1':{x:568,y:288,s:1.71,z:1},'r:sheet0':{x:-24,y:-8,s:1},'r:sheet1':{x:24,y:-8,s:1},'r:fagDock':{x:0,y:44,s:1},
-    'r:cactor0':{x:-104,y:-108,s:.95},'r:cactor1':{x:104,y:-108,s:.95},'r:stageInfo':{x:8,y:104,s:1},
+    'r:cactor0':{x:-104,y:-108,s:.95},'r:cactor1':{x:104,y:-108,s:.95},'r:stageInfo':{x:8,y:104,s:1},'rc:fagDock':{x:0,y:-6,s:1},
     'r:stagePic-golem':{x:16,y:108,s:1.8},'r:stagePic-cervo':{x:0,y:200,s:1.55},'r:stagePic-custom':{x:0,y:60,s:1.1}};
   if(pos['r:stagePic']&&!pos['r:stagePic-golem'])pos['r:stagePic-golem']=pos['r:stagePic'];delete pos['r:stagePic'];delete pos['r:stage'];
   const OLD={'r:stageInfo':[[4,-456],[16,56]],'r:stagePic-golem':[[-16,292],[-12,180]],'r:cactor0':[[-240,8],[-188,-96]],'r:cactor1':[[184,-24],[184,-108]],'r:actor0':[[40,-100]],'r:actor1':[[-40,-100]],'r:sheet0':[[-4,20]],'r:sheet1':[[4,20]]};
   for(const k in OLD){const v=pos[k];if(v&&OLD[k].some(o=>v.x===o[0]&&v.y===o[1]))pos[k]={...DEF[k]}}
+  if(pos['rc:fagDock']&&pos['r:fagDock']&&JSON.stringify(pos['rc:fagDock'])===JSON.stringify(pos['r:fagDock']))delete pos['rc:fagDock'];
   for(const k in DEF)if(!pos[k])pos[k]={...DEF[k]};
   const mode=()=>$('app').classList.contains('phones')?'r':'c';
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(pos))}catch(e){}};
@@ -1611,7 +1613,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const keyOf=k=>(inCb()&&SHARED.has(k)?mode()+'c':mode())+':'+k;
   const defOf=k=>DEF[keyOf(k)]||DEF[mode()+':'+k]||(baseOf(k)&&DEF[mode()+':'+baseOf(k)]);
   function P(k,make){const key=keyOf(k);if(pos[key])return pos[key];
-    let src=key!==mode()+':'+k?pos[mode()+':'+k]:null;const b=baseOf(k);
+    let src=DEF[key]||(key!==mode()+':'+k?pos[mode()+':'+k]:null);const b=baseOf(k);
     if(!src&&b)src=pos[keyOf(b)];if(!src)src=defOf(k);
     if(src)return pos[key]={...src};return make?(pos[key]={x:0,y:0,s:1}):null}
   const get=k=>P(k,true);
@@ -2748,14 +2750,16 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   $('menuBtn').addEventListener('click',()=>setTimeout(()=>{if(!menu.hidden){search.value='';search.dispatchEvent(new Event('input'));search.focus()}},0));
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden&&typeof menuClose==='function')menuClose()});
   const css=document.createElement('style');css.textContent=`
-  #app #menu{right:24px;top:86px;width:900px;padding:22px 26px 24px;gap:14px;display:flex;flex-direction:column;max-height:900px}
+  #app #menu{right:24px;top:86px;width:900px;padding:22px 26px 24px;gap:14px;display:flex;flex-direction:column;max-height:986px}
   #app #menu .mSearch{font:500 20px Grenze,serif;color:#2a1a0a;background:#fff6dfcc;border:1.5px solid #8a6a3a99;border-radius:999px;padding:8px 18px;outline:none}
   #app #menu .mSearch:focus{border-color:#7a1c24}
-  #app #menu .mGrid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px 26px}
+  #app #menu .mGrid{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"jogo jog" "arq tela" ". tela";grid-template-rows:auto auto 1fr;gap:16px 26px;overflow:auto;min-height:0}
+  #app #menu .g-jogo{grid-area:jogo}#app #menu .g-jog{grid-area:jog}#app #menu .g-tela{grid-area:tela}#app #menu .g-arq{grid-area:arq}
+  #app #menu{overflow:hidden}
   #app #menu .mGroup{display:flex;flex-direction:column;gap:6px}
   #app #menu .mGroup h4{margin:0;font:italic 700 26px/1 Grenze,serif;color:#3a2410}
   #app #menu .mGroup small{font:italic 500 14px Grenze,serif;color:#7a5a32;margin:-2px 0 4px}
-  #app #menu .mGroup button{position:relative;font:500 18px Grenze,serif;padding:7px 14px;border-radius:12px 4px 12px 4px}
+  #app #menu .mGroup button{position:relative;font:500 18px Grenze,serif;padding:6px 14px;border-radius:12px 4px 12px 4px}
   #app #menu .mGroup button[data-key]::after{content:attr(data-key);position:absolute;right:10px;top:50%;translate:0 -50%;font:700 13px Grenze,serif;color:#7a5a32;border:1px solid #8a6a3a88;border-radius:6px;padding:0 6px}
   #app #menu .g-jogo #combat{color:#fff4dc;background:linear-gradient(180deg,#a8283a,#6e1220);border-color:#dccaa3aa;font-weight:700}`;
   document.head.append(css)})();
@@ -2883,5 +2887,27 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #app .qadj button{width:30px;height:30px;border-radius:50%;border:1px solid #dccaa3aa;background:#0b1128d9;color:#efe2c4;font:700 18px/1 Grenze,serif;cursor:pointer;box-shadow:0 3px 8px #000a}
   #app .qadj button:hover{background:#1b2548}`;
   document.head.append(css)})();
-</script></body>
+</script><script>
+// ── 32 · Janela "Personagens e posição" no estilo do papiro (Fran primeiro, controles desenhados) ──
+(()=>{const css=document.createElement('style');css.textContent=`
+  #modal .chWin{display:flex;flex-direction:column;gap:8px;min-width:520px;font:500 18px Grenze,serif;color:#2a1a0a}
+  #modal .chWin h2{margin:0;font:italic 700 32px/1 Grenze,serif;color:#3a2410}
+  #modal .chWin .chHint{margin:0 0 6px;font:italic 15px Grenze,serif;color:#7a5a32}
+  #modal .chWin h3{margin:12px 0 2px;padding-top:10px;border-top:1px solid #8a6a3a55;font:italic 700 24px Grenze,serif;color:#3a2410}
+  #modal .chWin h3:first-of-type{border-top:0;padding-top:0}
+  #modal .chWin .chBtns{display:flex;gap:8px}
+  #modal .chWin .chBtns button{font:600 16px Grenze,serif;border-radius:12px 4px 12px 4px;padding:5px 14px;margin-right:6px}
+  #modal .chWin label{display:grid;grid-template-columns:190px 1fr;align-items:center;gap:12px}
+  #modal .chWin input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;margin:0}
+  #modal .chWin input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#7a1c24 var(--v,50%),#8a6a3a44 var(--v,50%));border:1px solid #8a6a3a88}
+  #modal .chWin input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#7a1c24 var(--v,50%),#8a6a3a44 var(--v,50%));border:1px solid #8a6a3a88}
+  #modal .chWin input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff4d6,#e6d3a8 60%,#8a6a3a);border:2px solid #3a2410;box-shadow:0 2px 4px #0006;cursor:grab}
+  #modal .chWin input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff4d6,#e6d3a8 60%,#8a6a3a);border:2px solid #3a2410;cursor:grab}
+  #modal .chWin .chFlip input{-webkit-appearance:none;appearance:none;width:46px;height:26px;border-radius:999px;background:#8a6a3a55;border:1.5px solid #8a6a3a;position:relative;cursor:pointer;transition:background .2s;margin:0}
+  #modal .chWin .chFlip input::after{content:'';position:absolute;left:2px;top:2px;width:19px;height:19px;border-radius:50%;background:#fff6df;box-shadow:0 1px 3px #0006;transition:left .2s}
+  #modal .chWin .chFlip input:checked{background:#7a1c24}
+  #modal .chWin .chFlip input:checked::after{left:22px}`;
+  document.head.append(css)})();
+</script>
+</body>
 </html>
