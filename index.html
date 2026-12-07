@@ -2329,7 +2329,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     p.animate([{scale:'1',translate:'0 0'},{scale:'.96',translate:'0 -6px',offset:.25},{scale:'1.16',translate:'0 26px',offset:.55},{scale:'1',translate:'0 0'}],{duration:620,easing:'cubic-bezier(.3,1.2,.5,1)'});
     setTimeout(()=>app.animate([{translate:'0 0'},{translate:'-8px 4px'},{translate:'7px -3px'},{translate:'-4px 2px'},{translate:'0 0'}],{duration:320}),330)}
   window.mpStrike=strike;window.mpEnemyLunge=enemyLunge;
-  const _cr=commitRoll;commitRoll=function(r,...rest){const out=_cr.call(this,r,...rest);try{if(r&&r.player>=0&&inCombat())setTimeout(()=>strike(r.player),900)}catch(e){}return out};
+  const _cr=commitRoll;commitRoll=function(r,...rest){const out=_cr.call(this,r,...rest);try{if(r&&r.player>=0&&inCombat())setTimeout(()=>(window.mpStrike||strike)(r.player),900)}catch(e){}return out};
   $('enemyAtk').addEventListener('click',()=>enemyLunge());
   const css=document.createElement('style');css.textContent=`
   #app.combate #enemy:not(.expanded){display:flex!important;flex-direction:column;justify-content:center;gap:10px;top:900px!important;height:156px!important;width:390px!important;padding:24px 34px 18px!important}
@@ -2483,6 +2483,50 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   @keyframes mote{0%{opacity:0;translate:0 0}15%{opacity:.9}100%{opacity:0;translate:-40px -160px}}
   #app.showcase #layBar,#app.showcase #layDone,#app.showcase #layAlign{z-index:60}
   #app.showcase.editing #showcase .lay{pointer-events:auto!important}`;
+  document.head.append(css)})();
+</script><script>
+// ── 24 · Combate em foco: some o mapa e o card do inimigo, histórico no centro com os controles do inimigo,
+//        HUDs descem para a base; sons e tremor ao acertar e ao ser acertado ──
+(()=>{const $=id=>document.getElementById(id),app=$('app');
+  const inCombat=()=>!!(state.enemy&&state.enemy.on&&state.enemy.hp>0);
+  // controles do inimigo dentro do histórico (só no combate)
+  const cb=document.createElement('div');cb.id='cbCtl';cb.className='ui';
+  cb.innerHTML='<span class="lbl">Vida do inimigo</span><button data-p="enemyMinus" title="Tirar 1 de Vida">−</button><button data-p="enemyPlus" title="Dar 1 de Vida">+</button><button class="atk" data-p="enemyAtk">Inimigo ataca</button><span class="hitTxt" hidden></span><button class="apply" data-p="enemyApply" hidden>Aplicar</button><button class="x" data-p="enemyClose" title="Encerrar combate">×</button>';
+  $('histBox').append(cb);
+  cb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const o=$(b.dataset.p);if(o)o.click()});
+  const sync=()=>{const h=$('enemyHit'),t=cb.querySelector('.hitTxt'),ap=cb.querySelector('.apply');const on=h&&!h.hidden;t.hidden=!on;t.textContent=on?($('enemyHitTxt')?.textContent||''):'';
+    const oa=$('enemyApply');ap.hidden=!(on&&oa&&!oa.hidden&&oa.offsetParent!==null||on&&oa&&!oa.hidden)};
+  new MutationObserver(sync).observe($('enemy'),{subtree:true,childList:true,attributes:true,characterData:true});sync();
+  // sons sintetizados (respeitam o botão de som e o volume)
+  function tone(f0,f1,dur,type,g0){if(typeof soundOn==='undefined'||!soundOn||!window.ctx&&typeof ctx==='undefined')return;try{const c=ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,c.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),c.currentTime+dur);
+    g.gain.setValueAtTime(g0,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+dur);o.connect(g);g.connect(master);o.start();o.stop(c.currentTime+dur+.05)}catch(e){}}
+  function noise(dur,freq,g0){if(typeof soundOn==='undefined'||!soundOn||typeof ctx==='undefined'||!ctx)return;try{const c=ctx,n=c.sampleRate*dur,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();f.type='lowpass';f.frequency.value=freq;g.gain.value=g0;s.buffer=b;s.connect(f);f.connect(g);g.connect(master);s.start()}catch(e){}}
+  const SFX={hitEnemy(){noise(.35,1800,1.2);tone(140,45,.35,'sine',1.1)},hitUs(){noise(.45,900,1.3);tone(90,30,.5,'sine',1.4)},whoosh(){noise(.3,3200,.5)},crumble(){noise(1.2,700,1.4);tone(70,25,1.1,'sine',1.2)}};
+  window.mpSFX=SFX;
+  function shake(px,ms){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;app.animate([{translate:'0 0'},{translate:`${-px}px ${px/2}px`},{translate:`${px*.8}px ${-px/2}px`},{translate:`${-px/2}px ${px/3}px`},{translate:'0 0'}],{duration:ms})}
+  function flash(col){const d=document.createElement('i');d.className='cbFlash';d.style.setProperty('--c',col);app.append(d);d.animate([{opacity:0},{opacity:1,offset:.15},{opacity:0}],{duration:520}).onfinish=()=>d.remove()}
+  // inimigo levou dano
+  let eLast=null;const _re=renderEnemy;renderEnemy=function(){_re();const e=state.enemy;if(e&&e.on&&eLast!=null&&e.hp<eLast){if(e.hp<=0){SFX.crumble();shake(14,700)}else{SFX.hitEnemy();shake(7,320)}}eLast=e&&e.on?e.hp:null};
+  // nós levamos dano
+  const hpLast={};if(window.hudUpdate){const _hu=hudUpdate;window.hudUpdate=function(){_hu();state.players.forEach((p,i)=>{if(hpLast[i]!=null&&p.hp<hpLast[i]&&inCombat()){SFX.hitUs();shake(12,420);flash('#c0182a')}hpLast[i]=p.hp})}}
+  // golpe: som de vento/fogo junto do avanço
+  if(window.mpStrike){const _st=mpStrike;window.mpStrike=function(i){_st(i);if(inCombat())SFX.whoosh()}}
+  const css=document.createElement('style');css.textContent=`
+  #app.combate #mapBox:not(.expanded){opacity:0!important;pointer-events:none!important;transition:opacity .4s}
+  #app.combate #enemy:not(.expanded){display:none!important}
+  #app.combate #histBox:not(.expanded){left:600px!important;width:720px!important;top:904px!important;height:160px!important;transition:none}
+  #app.combate.phones .sheet{top:826px!important}
+  #app.combate #fagDock{top:800px!important}
+  #cbCtl{display:none}
+  #app.combate #cbCtl{display:flex;align-items:center;gap:8px;position:absolute;left:30px;right:200px;top:16px;z-index:3;font:600 16px Grenze,serif;color:#5a3a14}
+  #app.combate #histBox #history{margin-top:40px}
+  #cbCtl button{font:700 16px Grenze,serif;color:#4a2e12;background:#fff6df99;border:1px solid #8a6a3a99;border-radius:999px;min-width:30px;height:30px;padding:0 10px;cursor:pointer}
+  #cbCtl button.atk{color:#fff4dc;background:linear-gradient(180deg,#a8283a,#6e1220);border-color:#dccaa3aa}
+  #cbCtl button.apply{color:#fff4dc;background:#1b2548;border-color:#dccaa3aa}
+  #cbCtl button.x{margin-left:auto}
+  #cbCtl .hitTxt{font-style:italic;color:#8e2230;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+  #app .cbFlash{position:absolute;inset:0;z-index:45;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#0000 40%,color-mix(in srgb,var(--c) 70%,transparent) 100%)}`;
   document.head.append(css)})();
 </script></body>
 </html>
