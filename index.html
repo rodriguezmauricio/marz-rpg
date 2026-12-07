@@ -189,7 +189,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 #enemy.dead .portrait{filter:grayscale(1)}
 #enemyIdle{grid-column:1/-1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;font:italic 500 22px 'EB Garamond',serif;color:var(--ink2)}
 #enemy.off{grid-template-columns:1fr}
-#enemy.off>*:not(#enemyIdle):not(.tab){display:none!important}
+#enemy.off>*:not(#enemyIdle):not(.tab):not(.orgsvg){display:none!important}
 #enemy.off #enemyIdle{display:flex}
 #enemyStart{font:600 16px Cinzel,serif;padding:6px 16px;border-radius:8px;border:1px solid #7a141d;color:#fff;background:linear-gradient(180deg,#c3313c,#7a141d)}
 
@@ -1377,6 +1377,65 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   document.head.append(css2);
   applyLayout();
   connect();
+})();
+</script>
+<script>
+// 5. Formas orgânicas: nenhum painel com borda reta. SVG desenhado no tamanho de cada elemento.
+(function(){
+  const NSV='http://www.w3.org/2000/svg';
+  function shape(w,h,r,d,bow){
+    const R=r+d,k=Math.sqrt(Math.max(R*R-d*d,0)),f=n=>Math.round(n*10)/10;
+    return `M${f(k)} ${f(d)}Q${f(w/2)} ${f(d+bow)} ${f(w-k)} ${f(d)}A${f(R)} ${f(R)} 0 0 0 ${f(w-d)} ${f(k)}`+
+      `Q${f(w-d-bow)} ${f(h/2)} ${f(w-d)} ${f(h-k)}A${f(R)} ${f(R)} 0 0 0 ${f(w-k)} ${f(h-d)}`+
+      `Q${f(w/2)} ${f(h-d-bow)} ${f(k)} ${f(h-d)}A${f(R)} ${f(R)} 0 0 0 ${f(d)} ${f(h-k)}`+
+      `Q${f(d+bow)} ${f(h/2)} ${f(d)} ${f(k)}A${f(R)} ${f(R)} 0 0 0 ${f(k)} ${f(d)}Z`;
+  }
+  let uid=0;
+  function draw(node){
+    const w=node.offsetWidth,h=node.offsetHeight;if(!w||!h)return;
+    const dark=node.classList.contains('plate'),small=h<90;
+    const r=small?Math.min(14,h/3):Math.min(30,h/5,w/6),bow=small?3:Math.min(9,h/22);
+    let s=node.querySelector(':scope>svg.orgsvg');
+    if(!s){s=document.createElementNS(NSV,'svg');s.dataset.wh='';s.setAttribute('class','orgsvg');s.setAttribute('aria-hidden','true');node.prepend(s);s.dataset.id=++uid}
+    if(s.dataset.wh===w+'x'+h)return;s.dataset.wh=w+'x'+h;
+    const id='og'+s.dataset.id,fl=small?0:Math.min(118,Math.max(70,Math.min(w,h)*.42));
+    s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.setAttribute('width',w);s.setAttribute('height',h);
+    const fill=dark?`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2548" stop-opacity=".96"/><stop offset="1" stop-color="#0b1128" stop-opacity=".96"/></linearGradient>`
+      :`<radialGradient id="${id}" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#f4e9cd"/><stop offset=".55" stop-color="#ead9b2"/><stop offset="1" stop-color="#d6bf8c"/></radialGradient>`;
+    const corners=fl?[[0,0,0],[w,0,90],[w,h,180],[0,h,270]].map(([x,y,a])=>`<image href="img/floreio.webp" width="${fl}" height="${fl}" x="${-fl*.16}" y="${-fl*.16}" transform="translate(${x} ${y}) rotate(${a})" preserveAspectRatio="xMidYMid meet"/>`).join(''):'';
+    const map=node.id==='mapBox';
+    const fill2=map?`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${w}" height="${h}"><image href="img/mapa.webp" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/></pattern><radialGradient id="${id}v" cx=".5" cy=".5" r=".7"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>`:fill;
+    s.innerHTML=`<defs>${fill2}</defs>${map?`<path d="${shape(w,h,r,0,bow)}" fill="url(#${id})"/><path d="${shape(w,h,r,0,bow)}" fill="url(#${id}v)"/>`:''}`+(map?'':`<path class="ofill" d="${shape(w,h,r,0,bow)}" fill="url(#${id})"/>`)+
+      (dark||map?'':`<path d="${shape(w,h,r,0,bow)}" fill="none" stroke="#7a5220" stroke-opacity=".28" stroke-width="22" style="filter:blur(10px)"/>`)+
+      `<path class="o1" d="${shape(w,h,r,1.5,bow)}" fill="none" stroke="${dark?'#c9a25a':'#9c7330'}" stroke-width="2.6"/>`+
+      `<path class="o2" d="${shape(w,h,r,small?5:8,bow)}" fill="none" stroke="${dark?'#e2bd6a':'#b98a3e'}" stroke-opacity=".75" stroke-width="1.1"/>`+corners;
+  }
+  const ro=window.ResizeObserver?new ResizeObserver(es=>es.forEach(e=>draw(e.target))):null;
+  function scan(){document.querySelectorAll('#app .pp,#app .plate').forEach(n=>{if(!n.classList.contains('org')){n.classList.add('org');ro&&ro.observe(n)}if(!n.querySelector(':scope>svg.orgsvg'))draw(n)})}
+  window.mpOrganic=scan;
+  new MutationObserver(scan).observe($('app'),{childList:true,subtree:true});
+  const css=document.createElement('style');
+  css.textContent=`.org{isolation:isolate;background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+  .org::after{display:none!important}
+  .orgsvg{position:absolute;left:0;top:0;z-index:-1;overflow:visible;pointer-events:none;filter:drop-shadow(0 14px 22px #000b)}
+  .plate .orgsvg{filter:drop-shadow(0 6px 12px #000b)}
+  .sheet.org.active .orgsvg .o1{stroke:var(--pc);stroke-width:4;filter:drop-shadow(0 0 7px var(--pc))}
+  .tab{border-radius:22px/50%;padding:4px 28px 5px}
+  #rail{display:none}
+  #mapBox::before{display:none}
+  #app.phones #enemy,#app.phones #histBox,#app.phones #mapBox{top:858px}
+  #app.phones #map{top:888px;z-index:6}
+  #mapBox{z-index:5}
+  #app.phones .sheet{top:372px}`;
+  document.head.append(css);
+  scan();
+  // Personagens maiores, cortados na cintura pela faixa de baixo (modo resumo)
+  const _ra=renderActors;renderActors=function(){_ra();
+    if(!$('app').classList.contains('phones'))return;
+    $('actors').querySelectorAll('.actor').forEach((img,i)=>{const p=state.players[i];if(!p)return;
+      const H=Math.round(p.size*1.15);img.style.height=H+'px';img.style.bottom=Math.round(1080-858-.5*H)+'px'})};
+  renderActors();
+  const lb=$('layoutBtn');if(lb)lb.addEventListener('click',()=>setTimeout(renderActors,0));
 })();
 </script>
 </body>
