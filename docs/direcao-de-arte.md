@@ -12,5 +12,5 @@ Ideia do Mauricio para virar o tema geral no lugar do papiro. Referência em doc
 - Fio dourado por fora e fio azul-celeste por dentro, pontas chanfradas e diferentes em cada lado.
 - Gemas em losango azul presas com ouro, nas pontas ou no topo.
 - Criaturas-espírito translúcidas (cavalo, cervo, carpa) e névoa azul saindo das pontas, ornamento dourado ondulado embaixo.
-- Teste no ar: Menu > Tema: Cristal celeste. Falta gerar no Flow as pontas com criaturas e as gemas para chegar ao nível da referência.
+- Decisão (7/12/2026): cada campanha escolhe o seu tema. A Névoa de Alta fica no Papiro; o Cristal celeste fica para uma próxima campanha. Menu > Tema desta campanha. Falta gerar no Flow as pontas com criaturas e as gemas para chegar ao nível da referência.
 - Atenção: o azul do tema conflita com o azul do Mauricio; no tema cristal a cor dele precisa mudar (prata ou turquesa).
