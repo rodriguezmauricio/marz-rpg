@@ -36,7 +36,7 @@ header,#tipsBtn,#menuBtn,#map,#scene,#trayBox,#game,#histBox{z-index:4}
 #enemy{z-index:5}
 #mist{z-index:-1;background:radial-gradient(ellipse at 30% 92%,#c3c6d81c,transparent 55%),radial-gradient(ellipse at 75% 88%,#c3c6d814,transparent 50%);animation:mist 14s ease-in-out infinite alternate}
 @keyframes mist{to{transform:translateX(70px)}}
-.actor{position:absolute;bottom:0;height:960px;max-width:760px;object-fit:contain;filter:drop-shadow(0 20px 24px #000a);transform:translateX(-50%) scaleX(var(--flip,1));transition:left .4s,bottom .4s,height .4s}
+.actor{position:absolute;bottom:0;height:800px;max-width:760px;object-fit:contain;filter:drop-shadow(0 20px 24px #000a);transform:translateX(-50%) scaleX(var(--flip,1));transition:left .4s,bottom .4s,height .4s}
 .glass{background:linear-gradient(160deg,#161b2cd6,#0b0d14c7);border:1px solid #c9a25a40;border-radius:14px;box-shadow:0 18px 44px #000a,inset 0 1px 0 #ffffff12;backdrop-filter:blur(10px)}
 
 /* Topo */
@@ -264,7 +264,7 @@ header .pill,#tipsBtn,#menuBtn{background:linear-gradient(180deg,#261e19f5,#1510
 #tipsBtn:hover,#menuBtn:hover{background:#2a221c;border-color:var(--gold)}
 .pp{background:var(--parch);color:var(--tx);border:3px solid #3a2a1a;border-radius:6px;box-shadow:inset 0 0 30px #6e4b1e66,0 16px 36px #000b;backdrop-filter:none}
 #freePop.pp{background:var(--parch)}
-#app.framed .pp{border:var(--frame-w) solid transparent;border-image:url(img/moldura.png) var(--frame-slice) / var(--frame-w) / 0 stretch;background:var(--parch) padding-box,linear-gradient(#1c1714,#1c1714) border-box;border-radius:0}
+#app.framed .pp{border:var(--frame-w) solid transparent;border-image:url(img/moldura.png) var(--frame-slice) / var(--frame-w) / 0 stretch;background:var(--parch) border-box;border-radius:0}
 .pp button{background:#f4e9cf;border:1px solid #6b5236;color:var(--tx)}
 .pp button:hover{background:#fff6de;border-color:#2b1e12}
 .pp button:disabled:hover{background:#f4e9cf;border-color:#6b5236}
@@ -547,7 +547,7 @@ const imageURL=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Z
 const sumAttrs=a=>Object.keys(attrs).reduce((t,k)=>t+(a[k]||0),0);
 const maxOf=p=>p.attrs.R*5;
 const outcome=r=>!r.diff||!r.faces.length?'':r.total>=r.diff+3?'crit':r.total>=r.diff?'ok':'fail';
-const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',x:i?77:25,y:0,size:960,flip:false,locked:false,rested:false});
+const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',x:i?76:25,y:0,size:i?760:800,flip:false,locked:false,rested:false});
 const fresh=()=>({campaign:'A Academia da Névoa',scene:1,active:0,attribute:'H',sides:6,count:1,free:false,diff:0,fagulhas:0,extraDie:0,unlocked:false,
   visited:{1:true},enemy:{on:false,preset:'golem',...ENEMIES.golem,hp:ENEMIES.golem.max},notes:{},images:{},players:['Mauricio','Fran'].map(freshPlayer),history:[]});
 function validate(raw){
@@ -574,7 +574,7 @@ function validate(raw){
     return {player:clamp(r.player,0,1),name:str(r.name,30),attr:r.attr,sides:+r.sides,faces,bonus,total:faces.length?faces.reduce((a,b)=>a+b,bonus):0,diff:clamp(r.diff,0,30),note:str(r.note,80)}});
   return s}
 function charPos(p,i){let x=clamp(p.x??(i?77:25),0,100),y=clamp(p.y??0,0,500),size=clamp(p.size??960,100,1000);
-  if((x===(i?85:15)&&size===930)||(x===(i?75:25)&&size===900)||(x===(i?68:32)&&size===730))return {x:i?77:25,y:0,size:960};
+  if((x===(i?77:25)&&size===960)||(x===(i?85:15)&&size===930)||(x===(i?75:25)&&size===900)||(x===(i?68:32)&&size===730))return {x:i?76:25,y:0,size:i?760:800};
   return {x,y,size}}
 function makeRoll(s,player,attr,sides,n,diff,note=''){
   let p=s.players[player],faces=Array.from({length:n},()=>1+Math.floor(Math.random()*sides)),bonus=p.attrs[attr];
