@@ -295,14 +295,17 @@ function renderResult(){
   waitingRoll=false;
 }
 
-function renderDice(){
+function relabelDie(){const d20=S&&S.die===20,M=d20?3:1;
+  document.querySelectorAll('#seg button').forEach(b=>{const n=+b.dataset.n;b.querySelector('b').textContent=d20?(n===1?'1d20':n+'d20'):n+'d6';const sm=b.querySelector('small');if(sm)sm.textContent=n===1?'grátis':(d20?'fica o maior · ':'')+'−'+(n-1)+' Mana'});
+  document.querySelectorAll('#diffSeg button').forEach(b=>{const d=+b.dataset.d;if(d>0)b.querySelector('b').textContent=String(d*M)})}
+function renderDice(){try{relabelDie()}catch(e){}
   const p=P();
   if(diff===null)diff=S.diffMode;
   if(diff===-1&&!S.enemy.on)diff=0;
   document.querySelectorAll('#diffSeg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===diff));
   $('diffEnemy').hidden=!S.enemy.on;$('diffEnemy').querySelector('small').textContent=S.enemy.on?'defesa '+S.enemy.def:'';
   document.querySelectorAll('#seg button').forEach(b=>{const n=+b.dataset.n;b.setAttribute('aria-pressed',n===count);b.disabled=S.free||p.mp<n-1});
-  $('diceNote').textContent=S.free?`A mesa está em dados livres (${S.count}d${S.sides}). Quem escolhe é a mesa.`:'Mais dados custam Mana. Depois de rolar, volta para 1d6.';
+  $('diceNote').textContent=S.free?`A mesa está em dados livres (${S.count}d${S.sides}). Quem escolhe é a mesa.`:(S&&S.die===20?'No d20, mais dados = vantagem: fica o maior. Custa Mana. Depois volta para 1d20.':'Mais dados custam Mana. Depois de rolar, volta para 1d6.');
 }
 
 function render(){

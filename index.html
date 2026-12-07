@@ -585,8 +585,10 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+v)?Math.trunc(+v):a)
 const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
 const imageURL=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
 const sumAttrs=a=>Object.keys(attrs).reduce((t,k)=>t+(a[k]||0),0);
-const maxOf=p=>p.attrs.R*5;
-const outcome=r=>!r.diff||!r.faces.length?'':r.total>=r.diff+3?'crit':r.total>=r.diff?'ok':r.total<=r.diff-3?'fumble':'fail';
+let RULES={die:6};try{if(localStorage.getItem('rpg3dt.dado')==='20')RULES.die=20}catch(e){}
+const RM=()=>RULES.die===20?3:1;
+const maxOf=p=>p.attrs.R*5*RM();
+const outcome=r=>{if(!r.diff||!r.faces.length)return '';const k=r.sides===20?9:3;return r.total>=r.diff+k?'crit':r.total>=r.diff?'ok':r.total<=r.diff-k?'fumble':'fail'};
 const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',x:i?12.5:87.5,y:356,size:1000,flip:true,locked:false,rested:false});
 const fresh=()=>({campaign:'A Academia da Névoa',scene:1,active:0,attribute:'H',sides:6,count:1,free:false,diff:0,fagulhas:0,extraDie:0,unlocked:false,
   visited:{1:true},enemy:{on:false,preset:'golem',...ENEMIES.golem,hp:ENEMIES.golem.max},notes:{},images:{},players:['Mauricio','Fran'].map(freshPlayer),history:[]});
@@ -619,8 +621,11 @@ function charPos(p,i){let x=+p.x,y=+p.y,size=+p.size;if(!Number.isFinite(x)||!Nu
   if((x===(i?76:25)&&y===0&&size===(i?760:800))||(x===(i?77:25)&&size===960)||(x===(i?85:15)&&size===930)||(x===(i?75:25)&&size===900)||(x===(i?68:32)&&size===730))return NEWPOS(i);
   return {x,y,size}}
 function makeRoll(s,player,attr,sides,n,diff,note=''){
-  let p=s.players[player],faces=Array.from({length:n},()=>1+Math.floor(Math.random()*sides)),bonus=p.attrs[attr];
-  return {player,name:p.name,attr,sides,faces,bonus,total:faces.reduce((a,b)=>a+b,bonus),diff,note}}
+  const d20=RULES.die===20&&sides===6;if(d20)sides=20;
+  let p=s.players[player],faces=Array.from({length:n},()=>1+Math.floor(Math.random()*sides)),bonus=p.attrs[attr]*(d20?3:1);
+  // d20: mais dados = vantagem (fica o maior), não soma
+  const base=d20?Math.max(...faces):faces.reduce((a,b)=>a+b,0);
+  return {player,name:p.name,attr,sides,faces,bonus,total:base+bonus,diff,note,...(d20&&n>1?{keep:'max'}:{})}}
 </script>
 
 <script>
@@ -871,7 +876,7 @@ function renderActors(){
 
 // ───────── Inimigo ─────────
 let pending=null;  // dano esperando "Aplicar"
-function setEnemy(preset){let e=state.enemy,b=ENEMIES[preset];Object.assign(e,{on:true,preset,name:b.name,def:b.def,max:b.max,dmg:b.dmg,hp:b.max});pending=null}
+function setEnemy(preset){let e=state.enemy,b=ENEMIES[preset],m=RM();Object.assign(e,{on:true,preset,name:b.name,def:b.def*m,max:b.max*m,dmg:b.dmg*m,hp:b.max*m});pending=null}
 function suggestEnemy(n){
   let target=n===5?'golem':n===9?'cervo':'';if(!target)return;let e=state.enemy;
   if(!e.on||(e.preset!==target&&e.preset!=='custom')){setEnemy(target);renderEnemy();save();notice('Combate sugerido: '+state.enemy.name+'. Feche no × se não for lutar.')}
@@ -892,7 +897,7 @@ function renderEnemy(){
 function enemyHP(d){let e=state.enemy;e.hp=clamp(e.hp+d,0,e.max);renderEnemy();save()}
 function checkHit(r){
   let e=state.enemy;pending=null;
-  if(e.on&&e.hp>0&&!r.note&&(r.attr==='F'||r.attr==='PdF')&&r.total>=e.def)pending={amount:r.bonus+2,player:r.player,attr:r.attr};
+  if(e.on&&e.hp>0&&!r.note&&(r.attr==='F'||r.attr==='PdF')&&r.total>=e.def)pending={amount:r.bonus+2*RM(),player:r.player,attr:r.attr};
   renderEnemy();
 }
 function applyDamage(){
@@ -904,8 +909,8 @@ function enemyAttack(){
   let e=state.enemy;if(!e.on||e.hp<=0||rolling)return;
   let i=state.active,p=state.players[i];
   if(p.hp<=0){notice(nm(i)+' está desmaiado. Destaque o outro jogador.');return}
-  let r=makeRoll(state,i,'H',6,1,8),ok=r.total>=8,dmg=0;
-  if(!ok){dmg=Math.max(1,e.dmg-p.attrs.A);p.hp=Math.max(0,p.hp-dmg)}
+  let r=makeRoll(state,i,'H',6,1,8*RM()),ok=r.total>=r.diff,dmg=0;
+  if(!ok){dmg=Math.max(RM(),e.dmg-p.attrs.A*RM());p.hp=Math.max(0,p.hp-dmg)}
   r.note=ok?`esquivou de ${e.name}`:`levou ${dmg} de dano de ${e.name}`;
   commitRoll(r);
   if(!ok&&p.hp===0)setTimeout(()=>notice(nm(i)+' desmaiou! O parceiro pode reanimar na ficha.'),800);
@@ -1055,7 +1060,7 @@ async function rollFx(r){
 function fxResult(r){const fx=$('rollFx');showResult(r);fx.classList.add('show','done');clearTimeout(fxTimer);
   fxTimer=setTimeout(()=>{fx.classList.remove('show');$('app').classList.remove('fxOn');fxTimer=setTimeout(fxHide,420)},3500)}
 function fxHide(){clearTimeout(fxTimer);$('app').classList.remove('fxOn');const fx=$('rollFx');fx.classList.remove('show','done');fx.hidden=true;$('dice').replaceChildren();clear3D()}
-const effDiff=()=>state.diff===-1?(state.enemy.on?state.enemy.def:0):state.diff;
+const effDiff=()=>state.diff===-1?(state.enemy.on?state.enemy.def:0):state.diff*RM();
 function doRoll(){
   if(rolling)return;
   let i=state.active,p=state.players[i];
@@ -1309,7 +1314,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     let h=state.history.slice(-8);
     if(rolling)h=h.slice(0,-1);    // não estraga a surpresa: o resultado só vai depois da animação na tela
     return {v:1,seq:++seq,code,rolling,campaign:state.campaign,scene:state.scene,sceneName:names[state.scene-1]||'',
-      active:state.active,attribute:state.attribute,count:state.count,free:state.free,sides:state.sides,diff:effDiff(),diffMode:state.diff,
+      active:state.active,attribute:state.attribute,count:state.count,free:state.free,sides:state.sides,die:RULES.die,diff:effDiff(),diffMode:state.diff,
       fagulhas:state.fagulhas,extraDie:state.extraDie,budget:BUDGET,
       enemy:{on:state.enemy.on,name:state.enemy.name,hp:state.enemy.hp,max:state.enemy.max,def:state.enemy.def},
       players:state.players.map(p=>({name:p.name,attrs:{...p.attrs},hp:p.hp,mp:p.mp,max:maxOf(p),items:p.items,notes:p.notes,locked:p.locked,rested:p.rested})),
@@ -2745,5 +2750,34 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   document.head.append(css);
   const T='Clique num atributo para rolar por aqui, ou role pelo celular.';const note=()=>{const n=sc.querySelector('.bs-note');if(n&&n.textContent!==T){n.style.display='block';n.textContent=T}};
   new MutationObserver(note).observe(sc,{childList:true,subtree:true})})();
+</script><script>
+// ── 31 · Regras: d6 ou d20 (×3 para manter a proporção; mais dados no d20 = vantagem). Ajuste rápido de Vida e Mana (− e +, roda do mouse) ──
+(()=>{const $=id=>document.getElementById(id);
+  function setDie(d){if(RULES.die===d)return;const f=d===20?3:1/3,R=v=>Math.max(0,Math.round(v*f));
+    state.players.forEach(p=>{p.hp=R(p.hp);p.mp=R(p.mp)});const e=state.enemy;['hp','max','def','dmg'].forEach(k=>e[k]=Math.max(k==='hp'?0:1,R(e[k])));
+    RULES.die=d;try{localStorage.setItem('rpg3dt.dado',String(d))}catch(_){}
+    try{renderAll()}catch(_){renderSheets&&renderSheets();renderEnemy()}save();lbl();notice(d===20?'Agora é d20: 1d20 + atributo × 3. Tudo multiplicado por 3.':'De volta ao d6.')}
+  const bt=document.createElement('button');bt.id='dieBtn';const lbl=()=>bt.textContent='Dado do jogo: '+(RULES.die===20?'d20 (iniciante)':'d6 (3D&T)');lbl();
+  bt.title='d20: 1d20 + atributo×3 contra dificuldades 15/24/33/42; Vida e Mana = R×15; mais dados = vantagem (fica o maior).';
+  bt.onclick=()=>{setDie(RULES.die===20?6:20)};
+  const jogo=document.querySelector('#menu .g-jogo');(jogo||$('menu')).append(bt);
+  // ajuste rápido de Vida e Mana no HUD
+  function adj(i,k,d){const p=state.players[i];if(!p)return;const m=maxOf(p);p[k]=Math.max(0,Math.min(m,p[k]+d));try{hudUpdate()}catch(_){}try{renderSheets()}catch(_){}save()}
+  function wire(){document.querySelectorAll('#sheets .sheet').forEach(sh=>{const i=+sh.dataset.i,h=sh.querySelector('.hud');if(!h)return;
+    [['.orb','hp'],['.mwrap','mp']].forEach(([sel,k])=>{const el=h.querySelector(sel);if(!el||el.querySelector(':scope>.qadj'))return;
+      const box=document.createElement('div');box.className='qadj q-'+k;
+      const mk=(t,d,tl)=>{const b=document.createElement('button');b.textContent=t;b.title=tl;b.onclick=e=>{e.stopPropagation();adj(i,k,d)};return b};
+      box.append(mk('−',-1,k==='hp'?'Tirar 1 de Vida':'Gastar 1 de Mana'),mk('+',1,k==='hp'?'Dar 1 de Vida':'Recuperar 1 de Mana'));el.append(box);
+      el.addEventListener('wheel',e=>{e.preventDefault();adj(i,k,e.deltaY<0?1:-1)},{passive:false})})})}
+  if(window.hudUpdate){const _hu=hudUpdate;window.hudUpdate=function(){_hu();wire()}}wire();setTimeout(wire,600);
+  const css=document.createElement('style');css.textContent=`
+  #app .hud .orb,#app .hud .mwrap{position:relative}
+  #app .qadj{position:absolute;display:flex;gap:6px;opacity:0;transition:opacity .2s;z-index:6;pointer-events:none}
+  #app .hud .orb:hover .qadj,#app .hud .mwrap:hover .qadj{opacity:1;pointer-events:auto}
+  #app .qadj.q-hp{left:50%;bottom:-6px;translate:-50% 0}
+  #app .qadj.q-mp{left:50%;top:-16px;translate:-50% 0}
+  #app .qadj button{width:30px;height:30px;border-radius:50%;border:1px solid #dccaa3aa;background:#0b1128d9;color:#efe2c4;font:700 18px/1 Grenze,serif;cursor:pointer;box-shadow:0 3px 8px #000a}
+  #app .qadj button:hover{background:#1b2548}`;
+  document.head.append(css)})();
 </script></body>
 </html>
