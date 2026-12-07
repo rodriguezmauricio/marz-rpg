@@ -1235,8 +1235,8 @@ $('characters').onclick=()=>{
   });
   modal(box);
 };
-$('export').onclick=()=>{menuClose();let a=el('a'),url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.href=url;a.download='rpg3dt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-$('import').onclick=()=>{menuClose();pick('application/json,.json',async f=>{try{state=validate(JSON.parse(await f.text()));pending=null;renderAll();save();if(soundOn)ambient(state.scene);notice('Campanha importada.')}catch(e){notice('JSON inválido. Nenhuma alteração aplicada.')}})};
+$('export').onclick=()=>{menuClose();let a=el('a'),url=URL.createObjectURL(new Blob([JSON.stringify(Object.assign({},state,{layout:window.mpLayout?mpLayout.dump():undefined}),null,2)],{type:'application/json'}));a.href=url;a.download='rpg3dt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('import').onclick=()=>{menuClose();pick('application/json,.json',async f=>{try{const raw=JSON.parse(await f.text());state=validate(raw);if(raw.layout&&window.mpLayout)mpLayout.load(raw.layout);pending=null;renderAll();save();if(soundOn)ambient(state.scene);notice('Campanha importada.')}catch(e){notice('JSON inválido. Nenhuma alteração aplicada.')}})};
 function summary(){
   let e=state.enemy,visited=Object.keys(state.visited).filter(n=>state.visited[n]).map(n=>n+' '+names[n-1]);
   return [state.campaign,'Cena atual: '+state.scene+' '+names[state.scene-1],state.notes[state.scene]||'',
@@ -1576,6 +1576,17 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   }
   function apply(){placeMap();groups().forEach(applyOne);if(sel)showBar()}
   window.mpApplyPos=apply;
+  // Alinhar: espelha os pares (fichas, inimigo/histórico, personagens), iguala altura e tamanho, arredonda para a grade de 4px
+  function align(){const m=mode(),r4=n=>Math.round((n||0)/4)*4;
+    [['sheet0','sheet1'],['enemy','histBox'],['actor0','actor1']].forEach(([a,b])=>{const A=pos[m+':'+a],B=pos[m+':'+b];if(!A&&!B)return;
+      const va=get(a),vb=get(b),dx=r4(((va.x||0)-(vb.x||0))/2),y=r4(((va.y||0)+(vb.y||0))/2),sc=Math.round(((va.s||1)+(vb.s||1))/2*100)/100;
+      va.x=dx;vb.x=-dx;va.y=vb.y=y;va.s=vb.s=sc;
+      if(va.w||vb.w)va.w=vb.w=r4(((va.w||vb.w)+(vb.w||va.w))/2);if(va.h||vb.h)va.h=vb.h=r4(((va.h||vb.h)+(vb.h||va.h))/2)});
+    ['top','mapBox'].forEach(k=>{const v=pos[m+':'+k];if(!v)return;v.x=Math.abs(v.x||0)<24?0:r4(v.x);v.y=r4(v.y);if(v.w)v.w=r4(v.w);if(v.h)v.h=r4(v.h)});
+    try{const P=state.players;if(P&&P.length>1){const px=Math.round(((P[0].x)+(100-P[1].x))/2*2)/2;P[0].x=px;P[1].x=100-px;
+      const y=r4((P[0].y+P[1].y)/2),sz=r4((P[0].size+P[1].size)/2);P[0].y=P[1].y=y;P[0].size=P[1].size=sz;window.save&&window.save();window.renderActors&&renderActors()}}catch(e){}
+    save();apply();window.notice&&notice('Layout alinhado: pares espelhados e na mesma altura.')}
+  window.mpLayout={dump:()=>JSON.parse(JSON.stringify(pos)),load:o=>{pos=o&&typeof o==='object'?o:{};save();apply()},align};
   // No modo resumo o mapa mora dentro do painel do mapa (estica junto)
   function placeMap(){const m=$('map'),box=$('mapBox');if(!m||!box)return;
     if(mode()==='r'){if(m.parentElement!==box)box.append(m)}else if(m.parentElement===box)$('scene').before(m)}
@@ -1589,6 +1600,8 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     groups().forEach(g=>g.main&&g.main.classList.toggle('lay',on));
     eb.textContent=on?'Sair do modo de edição':'Editar layout (arrastar, esticar, ordem)'}
   done.onclick=()=>setEditing(false);
+  const ab=document.createElement('button');ab.id='layAlign';ab.className='ui';ab.textContent='Alinhar';ab.title='Espelha os pares, iguala altura e tamanho, encaixa na grade';ab.hidden=true;$('app').append(ab);ab.onclick=()=>align();
+  new MutationObserver(()=>ab.hidden=done.hidden).observe(done,{attributes:true,attributeFilter:['hidden']});
   function showBar(){if(!sel||!editing){bar.hidden=true;return}
     const g=groups().find(x=>x.k===sel);if(!g){bar.hidden=true;return}
     const sc=parseFloat(getComputedStyle($('app')).getPropertyValue('--scale'))||1,r=g.main.getBoundingClientRect(),ar=$('app').getBoundingClientRect();
@@ -1618,7 +1631,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;e.preventDefault();
     const dx=(e.clientX-drag.x)/sc(),dy=(e.clientY-drag.y)/sc(),v=drag.v;
     if(drag.grip){v.w=Math.max(160,Math.round(drag.w0+dx));v.h=Math.max(90,Math.round(drag.h0+dy))}
-    else{v.x=Math.round(drag.x0+dx);v.y=Math.round(drag.y0+dy)}
+    else{v.x=Math.round((drag.x0+dx)/4)*4;v.y=Math.round((drag.y0+dy)/4)*4}
     applyOne(drag.g);showBar()});
   const end=()=>{if(!drag)return;save();$('app').classList.remove('dragging');drag=null};
   document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
@@ -1652,6 +1665,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #app.dragging .lay{transition:none!important}
   #layBar{position:absolute;z-index:26;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:#0b1128f2;border:1.5px solid #c9a25a;box-shadow:0 8px 20px #000c;color:#f1d28a;font:600 16px Grenze,serif;white-space:nowrap}
   #layBar b{padding:0 8px}
+  #layAlign{position:absolute;left:calc(50% - 230px);bottom:22px;z-index:26;font:700 20px Grenze,serif;color:#efe2c4;background:#1b2548;border:2px solid #efe2c4aa;border-radius:999px;padding:10px 22px;box-shadow:0 8px 20px #000c;cursor:pointer}
   #layBar button{font:600 15px Grenze,serif;color:#f4e8cc;background:#1b2548;border:1px solid #c9a25a88;border-radius:999px;padding:4px 12px;cursor:pointer}
   #layBar button:hover{background:#24305e}
   #layDone{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:26;font:700 20px Grenze,serif;color:#0b1128;background:linear-gradient(180deg,#fff0c0,#e0b25a);border:2px solid #6e4a1a;border-radius:999px;padding:10px 26px;box-shadow:0 8px 20px #000c;cursor:pointer}
