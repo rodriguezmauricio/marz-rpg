@@ -389,7 +389,15 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
 #enemy .row:first-of-type{justify-content:space-between}
 #enemyPreset{padding-bottom:2px}
 </style>
-</head>
+<style>
+/* Fagulhas com fundo de papiro (mesmo estilo dos painéis) */
+#app #fagDock{padding:8px 22px 9px!important;min-width:230px!important}
+#app #fagDock .flbl{color:#5a3a14!important;text-shadow:none!important;opacity:1!important}
+#app #fagDock .fag{color:#b9a27c!important;filter:none!important}
+#app #fagDock .fag.on{color:#e0661c!important;filter:drop-shadow(0 0 5px #ff8a1e99)!important}
+#app #fagDock #fagCount{color:#2a1a0a!important;text-shadow:none!important}
+#app #fagDock #fagUse{color:#4a2e12!important;background:#fff6df88!important;border-color:#8a6a3a99!important}
+</style></head>
 <body>
 <!-- Ícones -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1552,18 +1560,24 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
 (function(){
   const KEY='rpg3dt.pos';let pos={};try{pos=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
   for(const k in pos)if(Array.isArray(pos[k]))pos[k]={x:pos[k][0]||0,y:pos[k][1]||0,s:pos[k][2]||1};
+  // Padrões (layout ajustado pelo Mauricio em 7 dez): inimigo grande de acordo com o tipo, barra do inimigo no alto
+  const DEF={'r:actor0':{x:40,y:-100,s:.95},'r:actor1':{x:-40,y:-100,s:.95},'r:sheet0':{x:-4,y:20,s:1},'r:sheet1':{x:4,y:20,s:1},
+    'r:cactor0':{x:-240,y:8,s:.94},'r:cactor1':{x:184,y:-24,s:.89},'r:stageInfo':{x:4,y:-456,s:1},
+    'r:stagePic-golem':{x:-16,y:292,s:1.8},'r:stagePic-cervo':{x:0,y:200,s:1.55},'r:stagePic-custom':{x:0,y:60,s:1.1}};
+  if(pos['r:stagePic']&&!pos['r:stagePic-golem'])pos['r:stagePic-golem']=pos['r:stagePic'];delete pos['r:stagePic'];delete pos['r:stage'];
+  for(const k in DEF)if(!pos[k])pos[k]={...DEF[k]};
   const mode=()=>$('app').classList.contains('phones')?'r':'c';
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(pos))}catch(e){}};
   const get=k=>pos[mode()+':'+k]||(pos[mode()+':'+k]={x:0,y:0,s:1});
-  const NAMES={top:'Barra de cima',sheet0:'Ficha 1',sheet1:'Ficha 2',enemy:'Inimigo',mapBox:'Mapa',histBox:'Histórico',actor0:'Personagem 1',actor1:'Personagem 2',cactor0:'Personagem 1 (combate)',cactor1:'Personagem 2 (combate)',stagePic:'Inimigo (imagem)',stageInfo:'Inimigo (nome e barra)',fagDock:'Fagulhas'};
-  const BASEZ={top:8,sheet0:2,sheet1:2,enemy:5,mapBox:5,histBox:5,actor0:3,actor1:3,cactor0:1,cactor1:1,stagePic:1,stageInfo:2,fagDock:9};
+  const NAMES={top:'Barra de cima',sheet0:'Ficha 1',sheet1:'Ficha 2',enemy:'Inimigo',mapBox:'Mapa',histBox:'Histórico',actor0:'Personagem 1',actor1:'Personagem 2',cactor0:'Personagem 1 (combate)',cactor1:'Personagem 2 (combate)',stagePic:'Inimigo (imagem)','stagePic-golem':'Golem (imagem)','stagePic-cervo':'Rei Cervo (imagem)','stagePic-custom':'Inimigo (imagem)',stageInfo:'Inimigo (nome e barra)',fagDock:'Fagulhas'};
+  const BASEZ={top:8,sheet0:2,sheet1:2,enemy:5,mapBox:5,histBox:5,actor0:3,actor1:3,cactor0:1,cactor1:1,stagePic:1,'stagePic-golem':1,'stagePic-cervo':1,'stagePic-custom':1,stageInfo:2,fagDock:9};
   function groups(){
     const g=[{k:'top',main:document.querySelector('#app>header'),extra:[$('tipsBtn'),$('menuBtn'),$('menu')],resize:false}];
     document.querySelectorAll('#sheets .sheet').forEach(el=>g.push({k:'sheet'+el.dataset.i,main:el,resize:true}));
     ['enemy','mapBox','histBox'].forEach(id=>$(id)&&g.push({k:id,main:$(id),resize:true}));
     const cb=$('app').classList.contains('combate');
     [...$('actors').children].forEach((el,i)=>g.push({k:(cb?'cactor':'actor')+i,main:el,resize:false,scale:true}));
-    if(cb&&$('stage')){g.push({k:'stagePic',main:$('stage').querySelector('.sg-pic'),resize:false,scale:true});g.push({k:'stageInfo',main:$('stage').querySelector('.sg-info'),resize:false,scale:true})}
+    if(cb&&$('stage')){g.push({k:'stagePic-'+((state.enemy&&state.enemy.preset)||'custom'),main:$('stage').querySelector('.sg-pic'),resize:false,scale:true});g.push({k:'stageInfo',main:$('stage').querySelector('.sg-info'),resize:false,scale:true})}
     if($('fagDock'))g.push({k:'fagDock',main:$('fagDock'),resize:false,scale:true});
     return g;
   }
@@ -1618,9 +1632,9 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     const zs=groups().map(g=>{const p=pos[mode()+':'+g.k];return p&&p.z!=null?p.z:BASEZ[g.k]});
     if(a==='front')v.z=Math.min(19,Math.max(...zs)+1);
     if(a==='back')v.z=Math.max(1,Math.min(...zs)-1);
-    if(a==='bigger')v.s=Math.min(1.8,Math.round((v.s||1)*1.06*100)/100);
-    if(a==='smaller')v.s=Math.max(.5,Math.round((v.s||1)/1.06*100)/100);
-    if(a==='reset'){delete pos[mode()+':'+sel];document.querySelectorAll('#app [style]').forEach(()=>{});const g=groups().find(x=>x.k===sel);[g.main,...(g.extra||[])].forEach(el=>{if(el){el.style.translate=el.style.scale=el.style.zIndex='';if(g.resize){el.style.width=el.style.height=el.style.minHeight=''}}})}
+    if(a==='bigger')v.s=Math.min(3.2,Math.round((v.s||1)*1.06*100)/100);
+    if(a==='smaller')v.s=Math.max(.3,Math.round((v.s||1)/1.06*100)/100);
+    if(a==='reset'){delete pos[mode()+':'+sel];if(DEF[mode()+':'+sel])pos[mode()+':'+sel]={...DEF[mode()+':'+sel]};document.querySelectorAll('#app [style]').forEach(()=>{});const g=groups().find(x=>x.k===sel);[g.main,...(g.extra||[])].forEach(el=>{if(el){el.style.translate=el.style.scale=el.style.zIndex='';if(g.resize){el.style.width=el.style.height=el.style.minHeight=''}}})}
     save();apply()});
   const sc=()=>parseFloat(getComputedStyle($('app')).getPropertyValue('--scale'))||1;
   document.addEventListener('pointerdown',e=>{
@@ -1640,7 +1654,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
   document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('#actors'))e.preventDefault()});
   $('app').addEventListener('wheel',e=>{if(!editing)return;const m=e.target.closest('.lay');if(!m)return;const g=groupByEl(m);if(!g||!g.scale)return;e.preventDefault();
-    const v=get(g.k);v.s=Math.max(.5,Math.min(1.8,Math.round((v.s||1)*(e.deltaY<0?1.04:1/1.04)*100)/100));applyOne(g);save()},{passive:false});
+    const v=get(g.k);v.s=Math.max(.3,Math.min(3.2,Math.round((v.s||1)*(e.deltaY<0?1.04:1/1.04)*100)/100));applyOne(g);save()},{passive:false});
   addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
     if(e.key==='e'||e.key==='E'){e.preventDefault();setEditing(!editing)}else if(e.key==='Escape'&&editing)setEditing(false)});
   // Garras de esticar
@@ -1648,7 +1662,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   // Menu
   const eb=document.createElement('button');eb.id='editLayout';eb.title='Tecla E. Arraste, estique e mude a ordem dos grupos da tela.';eb.onclick=()=>{menuClose();setEditing(!editing)};
   const rb=document.createElement('button');rb.textContent='Restaurar layout original';rb.title='Desfaz tudo o que foi mexido neste modo de tela';
-  rb.onclick=()=>{for(const k in pos)if(k.startsWith(mode()+':'))delete pos[k];save();
+  rb.onclick=()=>{for(const k in pos)if(k.startsWith(mode()+':'))delete pos[k];for(const k in DEF)if(k.startsWith(mode()+':'))pos[k]={...DEF[k]};save();
     groups().forEach(g=>[g.main,...(g.extra||[])].forEach(el=>{if(el){el.style.translate=el.style.scale=el.style.zIndex='';el.style.width=el.style.height=el.style.minHeight=''}}));apply();menuClose()};
   ($('layoutBtn')||$('phones')).after(eb,rb);
   const lb=$('layoutBtn');if(lb)lb.addEventListener('click',()=>setTimeout(()=>{groups().forEach(g=>[g.main,...(g.extra||[])].forEach(el=>{if(el){el.style.translate=el.style.scale=el.style.zIndex='';el.style.width=el.style.height=el.style.minHeight=''}}));apply();setEditing(editing)},0));
@@ -2185,7 +2199,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   sb.onclick=e=>{e.stopPropagation();pop.hidden=!pop.hidden;sb.setAttribute('aria-expanded',!pop.hidden)};
   document.addEventListener('click',e=>{if(!pop.hidden&&!pop.contains(e.target)&&e.target!==sb){pop.hidden=true;sb.setAttribute('aria-expanded','false')}});
   // fagulhas no centro
-  const dock=document.createElement('div');dock.id='fagDock';dock.className='ui';const fl=document.createElement('span');fl.className='flbl';fl.textContent='Fagulhas';
+  const dock=document.createElement('div');dock.id='fagDock';dock.className='ui plate';const fl=document.createElement('span');fl.className='flbl';fl.textContent='Fagulhas';
   const row=document.createElement('div');row.className='frow';row.append($('fags'),$('fagCount'),$('fagUse'));dock.append(fl,row);app.append(dock);
   document.querySelector('header .sndfag').style.display='none';
   const _fm=window.fagMenu;window.fagMenu=fagMenu=function(open){_fm(open);if(open){const m=$('fagMenu'),a=app.getBoundingClientRect(),sc=a.width/1920,r=$('fagUse').getBoundingClientRect();
@@ -2228,9 +2242,9 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const st=document.createElement('div');st.id='stage';st.className='ui';st.setAttribute('aria-live','polite');
   st.innerHTML='<div class="sg-pic"><img alt=""><i class="sg-crack"></i></div><div class="sg-info"><div class="sg-name"></div><div class="sg-bar"><i></i><b></b></div><div class="sg-stats"></div></div>';
   ($('actors')&&$('actors').parentElement===app?$('actors').before(st):app.append(st));
-  let lastHp=null,lastOn=false;
+  let lastHp=null,lastOn=false,lastPreset=null;
   function renderStage(){const e=state.enemy;if(!e)return;st.classList.toggle('on',!!e.on);app.classList.toggle('combate',inCombat());
-    if(e.on!==lastOn){lastOn=e.on;renderActors()}
+    if(e.on!==lastOn||e.preset!==lastPreset){lastOn=e.on;lastPreset=e.preset;renderActors();setTimeout(()=>window.mpApplyPos&&mpApplyPos(),0)}
     if(!e.on){lastHp=null;return}
     const full=FULL[e.preset],pic=full||ENEMY_IMG[e.preset]||ENEMY_IMG.any,im=st.querySelector('.sg-pic img');
     if(pic&&im.getAttribute('src')!==pic){im.src=pic;const c=st.querySelector('.sg-crack');c.style.webkitMaskImage=c.style.maskImage=`url("${pic}")`}
