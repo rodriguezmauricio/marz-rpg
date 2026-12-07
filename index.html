@@ -1400,7 +1400,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   let uid=0;
   function draw(node){
     const w=node.offsetWidth,h=node.offsetHeight;if(!w||!h)return;
-    const dark=node.classList.contains('plate'),small=h<90;
+    const dark=node.classList.contains('plate')||node.classList.contains('tab'),small=h<90;
     const r=small?Math.min(14,h/3):Math.min(30,h/5,w/6),bow=small?3:Math.min(9,h/22);
     let s=node.querySelector(':scope>svg.orgsvg');
     if(!s){s=document.createElementNS(NSV,'svg');s.dataset.wh='';s.setAttribute('class','orgsvg');s.setAttribute('aria-hidden','true');node.prepend(s);s.dataset.id=++uid}
@@ -1419,7 +1419,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
       `<path class="o2" d="${shape(w,h,r,small?5:8,bow,V)}" fill="none" stroke="${dark?'#e2bd6a':'#b98a3e'}" stroke-opacity=".75" stroke-width="1.1"/>`+corners;
   }
   const ro=window.ResizeObserver?new ResizeObserver(es=>es.forEach(e=>draw(e.target))):null;
-  function scan(){document.querySelectorAll('#app .pp,#app .plate').forEach(n=>{if(!n.classList.contains('org')){n.classList.add('org');ro&&ro.observe(n)}if(!n.querySelector(':scope>svg.orgsvg'))draw(n)})}
+  function scan(){document.querySelectorAll('#app .pp,#app .plate,#app .tab').forEach(n=>{if(!n.classList.contains('org')){n.classList.add('org');ro&&ro.observe(n)}if(!n.querySelector(':scope>svg.orgsvg'))draw(n)})}
   window.mpOrganic=scan;
   new MutationObserver(scan).observe($('app'),{childList:true,subtree:true});
   const css=document.createElement('style');
@@ -1603,7 +1603,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     <div class="hname"></div><div class="strip"><div class="slots"></div><div class="sub"><span class="roll"></span><span class="ph"></span></div></div>`;
     const slots=h.querySelector('.slots');
     K.forEach(k=>{const b=document.createElement('button');b.className='slot';b.dataset.k=k;b.title=attrs[k]+' · clique para rolar';
-      b.innerHTML=`<img src="img/icon-${k}.png" alt=""><em>${k}</em><b>0</b>`;b.onclick=()=>rollWith(i,k);slots.append(b)});
+      b.innerHTML=`<i class="bg">${k==='PdF'?'P':k}</i><img src="img/icon-${k}.png" alt=""><em>${k}</em><b>0</b>`;b.onclick=()=>rollWith(i,k);slots.append(b)});
     R.card.append(h);R.hud=h;R.hudLast={hp:null};
   }
   window.hudUpdate=function(){
@@ -1715,8 +1715,8 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   @keyframes bub{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(-95px);opacity:0}}
   .vial .mpv{position:absolute;left:50%;bottom:-22px;transform:translateX(-50%);font:700 15px Cinzel,serif;color:#fff;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 8px #3550ff}
   .vial span{position:absolute;left:50%;bottom:-38px;transform:translateX(-50%);font:italic 600 13px 'EB Garamond',serif;color:#c9d4ff;text-shadow:0 1px 3px #000}
-  .hud.p0 .vial{margin:0 30px 0 8px}.hud.p1 .vial{margin:0 8px 0 30px}
-  .hud.p0 .hname{left:244px}.hud.p1 .hname{right:244px}
+  .hud.p0 .vial{margin:0 -24px 0 10px;z-index:3}.hud.p1 .vial{margin:0 10px 0 -24px;z-index:3}
+  .hud.p0 .hname{left:190px}.hud.p1 .hname{right:190px}
   /* Etiquetas dos painéis: ornamento no lugar da caixa */
   .tab{background:none!important;border:0!important;box-shadow:none!important;border-radius:0;padding:0 40px 10px 46px;color:#fff1cf;font:italic 700 27px 'EB Garamond',serif;text-shadow:0 2px 0 #0008,0 0 10px #000,0 0 2px #000}
   .tab::before{content:'';position:absolute;left:-4px;top:-14px;width:54px;height:54px;background:url(img/floreio.webp) center/contain no-repeat;filter:drop-shadow(0 1px 2px #000b);pointer-events:none}
@@ -1725,7 +1725,21 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #histBox .tab{left:auto!important;right:34px;transform:none!important;padding:0 46px 10px 40px}
   #histBox .tab::before{left:auto;right:-4px;scale:-1 1}
   #histBox .tab::after{left:6px;right:30px;background:linear-gradient(270deg,#e2bd6a,#e2bd6a00)}
-  #mapBox .tab{left:46%!important;color:#f1d28a}`;
+  #mapBox .tab{left:46%!important;color:#f1d28a}
+  .sub{position:relative;margin-top:12px;padding:5px 14px 5px 30px;background:linear-gradient(90deg,#0b1128e0 0%,#0b1128c8 70%,#0b112800);border-top:1px solid #c9a25a99;border-bottom:1px solid #c9a25a55;border-radius:0 20px 20px 0/0 50% 50% 0}
+  .hud.p1 .sub{padding:5px 30px 5px 14px;background:linear-gradient(270deg,#0b1128e0 0%,#0b1128c8 70%,#0b112800);border-radius:20px 0 0 20px/50% 0 0 50%}
+  .sub::before{content:'';position:absolute;left:-14px;top:50%;width:44px;height:44px;margin-top:-22px;background:url(img/floreio.webp) center/contain no-repeat;rotate:-45deg;filter:drop-shadow(0 1px 2px #000c)}
+  .hud.p1 .sub::before{left:auto;right:-14px;rotate:45deg;scale:-1 1}
+  .strip::after{display:none}
+  /* 4 etiquetas: moldura discreta (desenhada em SVG como as placas) */
+  .tab::before,.tab::after{display:none!important}
+  .tab{padding:5px 26px 7px!important;font-size:25px!important}
+  .slot{overflow:visible}
+  .slot .bg{position:absolute;inset:0;display:grid;place-items:center;font:900 44px/1 'Cinzel Decorative',Cinzel,serif;font-style:normal;color:#8a6a3a;opacity:.34;pointer-events:none;translate:-9px 4px}
+  .slot img{position:relative;z-index:1}
+  .slot em{display:none}
+  .slot{width:58px;height:58px}
+  .slot img{width:44px;height:44px}`;
   document.head.append(css);
   hudUpdate();
 })();
