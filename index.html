@@ -1569,8 +1569,8 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const mode=()=>$('app').classList.contains('phones')?'r':'c';
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(pos))}catch(e){}};
   const get=k=>pos[mode()+':'+k]||(pos[mode()+':'+k]={x:0,y:0,s:1});
-  const NAMES={top:'Barra de cima',sheet0:'Ficha 1',sheet1:'Ficha 2',enemy:'Inimigo',mapBox:'Mapa',histBox:'Histórico',actor0:'Personagem 1',actor1:'Personagem 2',cactor0:'Personagem 1 (combate)',cactor1:'Personagem 2 (combate)',stagePic:'Inimigo (imagem)','stagePic-golem':'Golem (imagem)','stagePic-cervo':'Rei Cervo (imagem)','stagePic-custom':'Inimigo (imagem)',stageInfo:'Inimigo (nome e barra)',fagDock:'Fagulhas'};
-  const BASEZ={top:8,sheet0:2,sheet1:2,enemy:5,mapBox:5,histBox:5,actor0:3,actor1:3,cactor0:1,cactor1:1,stagePic:1,'stagePic-golem':1,'stagePic-cervo':1,'stagePic-custom':1,stageInfo:2,fagDock:9};
+  const NAMES={top:'Barra de cima',sheet0:'Ficha 1',sheet1:'Ficha 2',enemy:'Inimigo',mapBox:'Mapa',histBox:'Histórico',actor0:'Personagem 1',actor1:'Personagem 2',cactor0:'Personagem 1 (combate)',cactor1:'Personagem 2 (combate)',stagePic:'Inimigo (imagem)','stagePic-golem':'Golem (imagem)','stagePic-cervo':'Rei Cervo (imagem)','stagePic-custom':'Inimigo (imagem)',stageInfo:'Inimigo (nome e barra)',scSheet:'Ficha grande',scCard0:'Carta (Mauricio)',scCard1:'Carta (Fran)',scChar0:'Mauricio (vitrine)',scChar1:'Fran (vitrine)',fagDock:'Fagulhas'};
+  const BASEZ={top:8,sheet0:2,sheet1:2,enemy:5,mapBox:5,histBox:5,actor0:3,actor1:3,cactor0:1,cactor1:1,stagePic:1,'stagePic-golem':1,'stagePic-cervo':1,'stagePic-custom':1,stageInfo:2,fagDock:9,scSheet:3,scCard0:1,scCard1:1,scChar0:2,scChar1:2};
   function groups(){
     const g=[{k:'top',main:document.querySelector('#app>header'),extra:[$('tipsBtn'),$('menuBtn'),$('menu')],resize:false}];
     document.querySelectorAll('#sheets .sheet').forEach(el=>g.push({k:'sheet'+el.dataset.i,main:el,resize:true}));
@@ -1579,6 +1579,8 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     [...$('actors').children].forEach((el,i)=>g.push({k:(cb?'cactor':'actor')+i,main:el,resize:false,scale:true}));
     if(cb&&$('stage')){g.push({k:'stagePic-'+((state.enemy&&state.enemy.preset)||'custom'),main:$('stage').querySelector('.sg-pic'),resize:false,scale:true});g.push({k:'stageInfo',main:$('stage').querySelector('.sg-info'),resize:false,scale:true})}
     if($('fagDock'))g.push({k:'fagDock',main:$('fagDock'),resize:false,scale:true});
+    const so=window.mpShowcaseOpen?mpShowcaseOpen():-1;if(so>=0&&$('showcase')){const S=$('showcase');
+      g.push({k:'scSheet',main:S.querySelector('.sc-sheet'),resize:true});g.push({k:'scCard'+so,main:S.querySelector('.sc-card'),resize:false,scale:true});g.push({k:'scChar'+so,main:S.querySelector('.sc-char'),resize:false,scale:true})}
     return g;
   }
   const groupByEl=el=>groups().find(g=>g.main===el||(g.extra||[]).includes(el));
@@ -2425,5 +2427,62 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const last={};const tick=()=>{state.players.forEach((p,i)=>{const m=(typeof maxOf==='function'?maxOf(p):0)||1,w=document.querySelector(`#sheets .sheet[data-i="${i}"] .mwrap`);
     if(w&&last[i]!=null&&p.mp>=m&&last[i]<m){w.classList.remove('cheia');void w.offsetWidth;w.classList.add('cheia')}last[i]=p.mp})};
   if(window.hudUpdate){const _hu=hudUpdate;window.hudUpdate=function(){_hu();tick()};tick()}})();
+</script><script>
+// ── 23 · Ficha grande como vitrine: ficha à esquerda, carta de tarô à direita e o personagem saindo dela como de uma janela;
+//        o fundo da cena aparece no alto e à esquerda; carta, personagem e ficha entram no editor (E) ──
+(()=>{const $=id=>document.getElementById(id),app=$('app');
+  const WHO=['mauricio','fran'];
+  const sc=document.createElement('div');sc.id='showcase';sc.hidden=true;
+  sc.innerHTML='<div class="sc-bg"></div><div class="sc-glow"></div><div class="sc-card"><img alt=""><i class="sc-arch"></i></div><div class="sc-char"><img alt=""></div><section class="sc-sheet pp"></section><button class="sc-close" title="Fechar (Esc)">Fechar</button><div class="sc-motes"></div>';
+  app.append(sc);
+  let open=-1;
+  const cardImg=sc.querySelector('.sc-card img'),charImg=sc.querySelector('.sc-char img');
+  cardImg.onerror=()=>{sc.classList.add('nocard')};cardImg.onload=()=>{sc.classList.remove('nocard')};
+  function show(i,content){open=i;sc.dataset.i=i;sc.classList.toggle('p0',i===0);sc.classList.toggle('p1',i===1);
+    const sh=sc.querySelector('.sc-sheet');sh.replaceChildren(content);
+    cardImg.src=`img/carta-${WHO[i]}.webp`;
+    const p=state.players[i];charImg.src=(p&&p.png)||(typeof found!=='undefined'&&found.actor&&found.actor[i])||`img/personagem-${i+1}-full.png`;
+    sc.hidden=false;app.classList.add('showcase');requestAnimationFrame(()=>sc.classList.add('in'));
+    let m=sc.querySelector('.sc-motes');m.replaceChildren();for(let k=0;k<26;k++){const d=document.createElement('i');d.style.left=(1180+Math.random()*560)+'px';d.style.top=(120+Math.random()*820)+'px';d.style.animationDelay=(-Math.random()*6)+'s';d.style.animationDuration=(4+Math.random()*5)+'s';m.append(d)}
+    window.mpApplyPos&&mpApplyPos()}
+  function hide(){if(open<0)return;open=-1;sc.classList.remove('in');app.classList.remove('showcase');setTimeout(()=>{if(open<0)sc.hidden=true;window.mpApplyPos&&mpApplyPos()},280)}
+  window.mpShowcaseOpen=()=>open;
+  sc.querySelector('.sc-close').onclick=hide;
+  sc.querySelector('.sc-bg').addEventListener('click',()=>{if(!app.classList.contains('editing'))hide()});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&open>=0&&!app.classList.contains('editing'))hide()});
+  const orig=window.openSheet;
+  window.openSheet=function(i){const saved=modal;let built=null;modal=c=>{built=c};try{orig(i)}finally{modal=saved}if(built)show(i,built)};
+  const css=document.createElement('style');css.textContent=`
+  #showcase{position:absolute;inset:0;z-index:40;opacity:0;transition:opacity .28s}
+  #showcase.in{opacity:1}
+  #showcase .sc-bg{position:absolute;inset:0;cursor:pointer;
+    background:radial-gradient(ellipse 46% 62% at 74% 56%,#04061aee 0,#04061ad9 40%,#04061a88 70%,#04061a00 100%),
+               linear-gradient(90deg,#04061a00 0,#04061a55 30%,#04061acc 60%,#04061af2 100%),
+               linear-gradient(180deg,#04061a00 0,#04061a66 50%,#04061ab0 100%);backdrop-filter:blur(2px) saturate(.9)}
+  #showcase .sc-glow{position:absolute;left:1120px;top:40px;width:700px;height:1040px;pointer-events:none;
+    background:radial-gradient(ellipse 50% 46% at 50% 48%,color-mix(in srgb,var(--gl,#e0782a) 30%,transparent) 0,#0000 70%);filter:blur(10px)}
+  #showcase.p0 .sc-glow{--gl:#4f7dff}
+  #showcase .sc-card{position:absolute;left:1222px;top:70px;width:500px;height:896px;pointer-events:none}
+  #showcase .sc-card img{width:100%;height:100%;object-fit:contain;mix-blend-mode:lighten;filter:drop-shadow(0 0 30px #000)}
+  #showcase .sc-arch{display:none}
+  #showcase.nocard .sc-card img{display:none}
+  #showcase.nocard .sc-arch{display:block;position:absolute;inset:0;border:3px solid #dccaa3;border-radius:250px 250px 18px 18px;
+    background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--gl,#e0782a) 40%,#0b1030),#0b1030 70%);box-shadow:inset 0 0 0 9px #0b1030,inset 0 0 0 10.5px #dccaa399,0 0 40px #000}
+  #showcase.p0 .sc-arch{--gl:#4f7dff}
+  #showcase .sc-char{position:absolute;left:1180px;top:24px;width:600px;height:1056px;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+  #showcase .sc-char img{height:100%;width:auto;object-fit:contain;
+    -webkit-mask-image:linear-gradient(0deg,#0000 0,#000 20%);mask-image:linear-gradient(0deg,#0000 0,#000 20%);
+    filter:drop-shadow(0 0 2px #000a) drop-shadow(0 20px 40px #000c);animation:scIn .7s cubic-bezier(.2,1.2,.4,1) both}
+  @keyframes scIn{from{translate:0 60px;scale:.92;opacity:0}to{translate:0 0;scale:1;opacity:1}}
+  #showcase .sc-sheet{position:absolute;left:120px;top:96px;width:880px;max-height:900px;overflow:auto;padding:34px 44px 30px;color:var(--ink)}
+  #showcase .sc-sheet .bigsheet h3{margin-top:0!important}
+  #showcase .sc-close{position:absolute;left:150px;bottom:40px;z-index:2;font:700 20px Grenze,serif;color:#efe2c4;background:#1b2548;border:2px solid #dccaa3aa;border-radius:999px;padding:8px 26px;cursor:pointer;box-shadow:0 8px 20px #000c}
+  #showcase .sc-motes{position:absolute;inset:0;pointer-events:none}
+  #showcase .sc-motes i{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffcf8a;box-shadow:0 0 8px #ffb347;opacity:0;animation:mote linear infinite}
+  #showcase.p0 .sc-motes i{background:#cfe4ff;box-shadow:0 0 8px #7fb0ff}
+  @keyframes mote{0%{opacity:0;translate:0 0}15%{opacity:.9}100%{opacity:0;translate:-40px -160px}}
+  #app.showcase #layBar,#app.showcase #layDone,#app.showcase #layAlign{z-index:60}
+  #app.showcase.editing #showcase .lay{pointer-events:auto!important}`;
+  document.head.append(css)})();
 </script></body>
 </html>
