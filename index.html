@@ -298,6 +298,10 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
 #app.clear .pp{background:#f3e6c533;color:#fff;text-shadow:0 1px 3px #000}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="net.js"></script>
+<script src="vendor/qrcode.js"></script>
 </head>
 <body>
 <!-- Ícones -->
@@ -1184,6 +1188,123 @@ if(window.ResizeObserver){let ro=new ResizeObserver(()=>renderTips());['game','h
 $('enemyStart').onclick=()=>$('combat').onclick();
 (window.requestIdleCallback||setTimeout)(()=>loadThree());
 notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
+</script>
+<script>
+// 4. Multiplayer: a mesa é a autoridade. Os celulares (ficha.html) pedem ações; a mesa aplica, sorteia e transmite.
+(function(){
+  if(!window.MarzNet)return;
+  const N=window.MarzNet;
+  let code='';try{code=N.cleanCode(new URLSearchParams(location.search).get('sala')||localStorage.getItem('rpg3dt.room'))}catch(e){}
+  if(code.length<4)code=N.newCode();
+  try{localStorage.setItem('rpg3dt.room',code)}catch(e){}
+  let net=null,netStatus='connecting',timer=null,seq=0;
+  const seen={0:0,1:0};            // última vez que cada celular deu sinal
+  const phoneOn=i=>Date.now()-seen[i]<45000;
+
+  function pub(){
+    let h=state.history.slice(-8);
+    if(rolling)h=h.slice(0,-1);    // não estraga a surpresa: o resultado só vai depois da animação na tela
+    return {v:1,seq:++seq,code,rolling,campaign:state.campaign,scene:state.scene,sceneName:names[state.scene-1]||'',
+      active:state.active,attribute:state.attribute,count:state.count,free:state.free,sides:state.sides,diff:effDiff(),diffMode:state.diff,
+      fagulhas:state.fagulhas,extraDie:state.extraDie,budget:BUDGET,
+      enemy:{on:state.enemy.on,name:state.enemy.name,hp:state.enemy.hp,max:state.enemy.max,def:state.enemy.def},
+      players:state.players.map(p=>({name:p.name,attrs:{...p.attrs},hp:p.hp,mp:p.mp,max:maxOf(p),items:p.items,notes:p.notes,locked:p.locked,rested:p.rested})),
+      history:h.map(r=>({player:r.player,name:r.name,attr:r.attr,sides:r.sides,faces:r.faces,bonus:r.bonus,total:r.total,diff:r.diff,note:r.note||'',out:outcome(r)}))}
+  }
+  function push(){clearTimeout(timer);timer=setTimeout(()=>net&&net.send('state',pub()),120)}
+  window.mpPush=push;
+
+  // Toda gravação também avisa os celulares
+  const _save=save;save=function(){_save();push()};
+  const _fxResult=fxResult;fxResult=function(r){_fxResult(r);push()};
+
+  function syncSheetText(i){
+    const R=sheetRefs[i];if(!R)return;const p=state.players[i];
+    const nameIn=R.card.querySelector('.name');if(nameIn&&document.activeElement!==nameIn)nameIn.value=p.name;
+    const ta=R.card.querySelectorAll('textarea');
+    if(ta[0]&&document.activeElement!==ta[0])ta[0].value=p.items;
+    if(ta[1]&&document.activeElement!==ta[1])ta[1].value=p.notes;
+  }
+
+  function act(a){
+    if(!a||typeof a!=='object')return;
+    if(a.t==='hello'&&a.peek){push();return}
+    const i=+a.p;if(i!==0&&i!==1)return;
+    const p=state.players[i],first=!phoneOn(i);seen[i]=Date.now();
+    if(a.t==='hello'){if(first&&a.fresh)notice((p.name||'Jogador '+(i+1))+' entrou pelo celular.');push();return}
+    switch(a.t){
+      case 'attr':if(Object.hasOwn(attrs,a.k))applyAttr(i,a.k,+a.v);break;
+      case 'lock':if(!p.locked&&sumAttrs(p.attrs)===BUDGET){p.locked=true;p.hp=Math.min(p.hp,maxOf(p));p.mp=Math.min(p.mp,maxOf(p));notice('Ficha de '+nm(i)+' pronta.')}break;
+      case 'unlock':p.locked=false;break;
+      case 'res':if(a.k==='hp'||a.k==='mp')p[a.k]=clamp(p[a.k]+clamp(a.d,-99,99),0,maxOf(p));break;
+      case 'text':if(a.f==='name'){p.name=str(a.v,30);renderActive();history()}else if(a.f==='items'||a.f==='notes')p[a.f]=str(a.v,2000);syncSheetText(i);break;
+      case 'rest':rest(i);break;
+      case 'revive':{const t=+a.target;if((t===0||t===1)&&state.players[t].hp<=0)revive(t);break}
+      case 'roll':{
+        if(rolling){push();return}
+        if(!p.locked){notice('Conclua a ficha de '+nm(i)+' antes de rolar.');break}
+        if(Object.hasOwn(attrs,a.k))state.attribute=a.k;
+        if(!state.free)state.count=clamp(a.n,1,3);
+        state.active=i;renderSheets();renderChips();doRoll();break}
+      default:return;
+    }
+    renderSheets();save();
+  }
+
+  function connect(){
+    if(net)net.close();
+    net=N.join(code,['act'],(ev,payload)=>{if(ev==='act')act(payload);else if(ev==='__joined')push()},s=>{netStatus=s;renderPanel()});
+    push();
+  }
+
+  // Painel "Celulares" no menu: código da sala e um QR por jogador
+  let panel=null;
+  function fichaURL(i){const u=new URL('ficha.html',location.href);u.search='?sala='+code+'&j='+i;u.hash='';return u.href}
+  function qr(text){
+    if(!window.qrcode)return el('code','',text);
+    const q=qrcode(0,'M');q.addData(text);q.make();
+    const w=el('div','mpqr');w.innerHTML=q.createSvgTag({cellSize:5,margin:2,scalable:true});return w;
+  }
+  function renderPanel(){
+    if(!panel)return;
+    const label={online:net&&net.mode==='cloud'?'Conectado na nuvem':'Modo local (só abas deste navegador)',connecting:'Conectando…',offline:'Sem conexão. Tentando de novo…'}[netStatus]||netStatus;
+    panel.querySelector('.mpstat').textContent=label;
+    panel.querySelectorAll('.mpp').forEach((b,i)=>{b.querySelector('.mpn').textContent=nm(i);b.querySelector('.mpon').textContent=phoneOn(i)?'celular conectado':'aguardando celular'});
+  }
+  function openPanel(){
+    panel=el('div','mpanel');
+    panel.append(el('h3','','Celulares na mesa'));
+    const c=el('p','mpcode');c.append('Código da sala: ',el('b','',code));panel.append(c);
+    panel.append(el('p','mpstat'));
+    const row=el('div','mprow');
+    [0,1].forEach(i=>{const b=el('div','mpp p'+i);b.append(el('b','mpn'),qr(fichaURL(i)),el('small','mpon'));const a=el('a','mplink','abrir ficha');a.href=fichaURL(i);a.target='_blank';b.append(a);row.append(b)});
+    panel.append(row);
+    panel.append(el('p','mphelp','Cada um aponta a câmera do celular para o seu código. A ficha completa fica no celular; esta tela mostra a cena, os dados e o resumo.'));
+    const btns=el('div','btns');
+    btns.append(button('Nova sala',()=>{if(!confirmNew())return;code=N.newCode();try{localStorage.setItem('rpg3dt.room',code)}catch(e){}connect();openPanel()}));
+    panel.append(btns);
+    if($('modal').open)$('modalBody').replaceChildren(panel);else modal(panel);
+    renderPanel();
+  }
+  let armed=0;function confirmNew(){if(Date.now()-armed<4000)return true;armed=Date.now();notice('Clique de novo em Nova sala para trocar o código. Os celulares terão que entrar de novo.');return false}
+  setInterval(renderPanel,5000);
+  $('modal').addEventListener('close',()=>{if(!$('modal').open)panel=null});
+
+  const css=document.createElement('style');
+  css.textContent=`.mpanel h3{font:700 26px Cinzel,serif;margin:0 0 8px}.mpcode{font:600 20px 'EB Garamond',serif;margin:4px 0}.mpcode b{font:700 30px Cinzel,serif;letter-spacing:6px;margin-left:6px}
+  .mpstat{font:italic 17px 'EB Garamond',serif;color:var(--ink2);margin:0 0 10px}.mprow{display:flex;gap:18px}
+  .mpp{flex:1;display:grid;justify-items:center;gap:6px;padding:12px;border-radius:12px;border:2px solid var(--blue);background:#fffaf0aa}.mpp.p1{border-color:var(--orange)}
+  .mpn{font:700 22px Cinzel,serif}.mpp.p0 .mpn{color:var(--blue)}.mpp.p1 .mpn{color:var(--orange)}
+  .mpqr{width:220px;height:220px;background:#fff;border-radius:8px;padding:4px}.mpqr svg{width:100%;height:100%}
+  .mpon{font:italic 15px 'EB Garamond',serif}.mplink{font:15px 'EB Garamond',serif;color:var(--ink2)}.mphelp{font:16px/1.35 'EB Garamond',serif;margin:12px 0 0}
+  .mpp code{word-break:break-all;font-size:12px}`;
+  document.head.append(css);
+
+  const mb=document.createElement('button');mb.id='phones';mb.textContent='Celulares (multiplayer)';mb.title='Mostra o código da sala e os QR codes das fichas';
+  mb.onclick=()=>{menuClose();openPanel()};
+  $('menu').prepend(mb);
+  connect();
+})();
 </script>
 </body>
 </html>

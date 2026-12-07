@@ -46,6 +46,15 @@ O MarzOS só entra no crédito quando fizer parte de verdade, e o crédito diz e
 3. Campanhas salvas no banco do Supabase, de 3 a 6 jogadores e painel /mestre.
 4. MCP para a IA ler o estado da sala, módulo do MarzOS (só se for usado de verdade), som e vibração no celular, expressões dos personagens.
 
+## Fase 2 em andamento (7 de dezembro de 2026)
+- Feito: /mesa (index.html) e /ficha (ficha.html), sem Next.js por enquanto. São páginas estáticas na Vercel, para sair rápido; o Next.js volta na fase 3, se precisar.
+- A mesa é a autoridade: guarda o estado, sorteia os dados e transmite. O celular só pede ações (rolar, Vida e Magia, pontos, itens, nome, descansar, reanimar). Isso substitui, por ora, o "dado sorteado no servidor": quem sorteia é a tela que todos estão vendo.
+- Transporte: Supabase Realtime (Broadcast), sem tabelas. Sem a chave configurada, funciona entre abas do mesmo navegador (modo local, para testes).
+- Menu da mesa > Celulares (multiplayer): código da sala e um QR code por jogador.
+- O resultado só chega ao celular depois da animação na tela grande, para não estragar a surpresa. O celular vibra no resultado e fica com a tela acesa durante o jogo.
+- Testado: entre abas no navegador, criação da ficha, rolagem, Vida, itens e nome, com 2 celulares. Ainda não testado: a nuvem de verdade e celulares reais.
+- Falta: projeto no Supabase (URL e chave pública em config.js) e ligar a Vercel ao repositório.
+
 ## A decidir
 - Supabase Realtime (banco + tempo real juntos, bom para salvar campanhas) ou PartyKit (salas mais simples, ótimo para tempo real). Recomendação: Supabase, porque as campanhas precisam ficar salvas.
 

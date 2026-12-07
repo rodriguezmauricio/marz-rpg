@@ -1,0 +1,7 @@
+{
+  "cleanUrls": true,
+  "rewrites": [{ "source": "/mesa", "destination": "/index.html" }],
+  "headers": [
+    { "source": "/(config|net)\\.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  ]
+}
