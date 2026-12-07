@@ -2146,5 +2146,59 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #app:not(.tema-cristal) .hname::after{background:linear-gradient(90deg,#dccaa3,transparent)}
   #app:not(.tema-cristal) .hud.p1 .hname::after{background:linear-gradient(270deg,#dccaa3,transparent)}`;
   document.head.append(st)})();
+</script><script>
+// ── 18 · Topo novo: logo à esquerda, nome da campanha no centro, som só com ícone; Fagulhas no centro acima do mapa ──
+(()=>{const $=id=>document.getElementById(id),app=$('app');
+  // logo
+  const lg=$('logo');lg.replaceChildren();const li=document.createElement('img');li.src='img/logo-marz.webp';li.alt='MarzRPG';lg.append(li);
+  // campanha
+  const camp=document.querySelector('header .campaign'),inp=$('campaign');
+  const cv=document.createElement('canvas').getContext('2d');
+  const fit=()=>{cv.font="italic 600 38px Grenze, serif";inp.style.width=Math.max(160,Math.min(900,cv.measureText(inp.value||' ').width+16))+'px'};
+  inp.addEventListener('input',fit);document.fonts&&document.fonts.ready.then(fit);setTimeout(fit,400);
+  const _ri=window.render;
+  new MutationObserver(fit).observe(inp,{attributes:true,attributeFilter:['value']});setInterval(()=>{if(document.activeElement!==inp)fit()},2000);
+  // som: só ícone, slider num popover
+  const sb=document.createElement('button');sb.id='sndBtn';sb.className='plate ui';sb.title='Som';sb.setAttribute('aria-expanded','false');
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('class','ic');const u=document.createElementNS(ns,'use');svg.append(u);sb.append(svg);
+  const mirror=()=>u.setAttribute('href',$('soundIcon').getAttribute('href'));mirror();new MutationObserver(mirror).observe($('soundIcon'),{attributes:true});
+  const pop=document.createElement('div');pop.id='sndPop';pop.className='pp ui';pop.hidden=true;
+  pop.append($('sound'),$('volume'),$('volLabel'));
+  $('menuBtn').before(sb);app.append(pop);
+  sb.onclick=e=>{e.stopPropagation();pop.hidden=!pop.hidden;sb.setAttribute('aria-expanded',!pop.hidden)};
+  document.addEventListener('click',e=>{if(!pop.hidden&&!pop.contains(e.target)&&e.target!==sb){pop.hidden=true;sb.setAttribute('aria-expanded','false')}});
+  // fagulhas no centro
+  const dock=document.createElement('div');dock.id='fagDock';dock.className='ui';const fl=document.createElement('span');fl.className='flbl';fl.textContent='Fagulhas';
+  const row=document.createElement('div');row.className='frow';row.append($('fags'),$('fagCount'),$('fagUse'));dock.append(fl,row);app.append(dock);
+  document.querySelector('header .sndfag').style.display='none';
+  const _fm=window.fagMenu;window.fagMenu=fagMenu=function(open){_fm(open);if(open){const m=$('fagMenu'),a=app.getBoundingClientRect(),sc=a.width/1920,r=$('fagUse').getBoundingClientRect();
+    m.style.left=Math.round((r.left+r.right)/2/sc-a.left/sc-155)+'px';m.style.top=Math.round((r.top-a.top)/sc-m.offsetHeight-14)+'px'}};
+  $('fagUse').onclick=()=>fagMenu($('fagMenu').hidden);
+  const st=document.createElement('style');st.textContent=`
+  #app #logo{left:18px;top:6px;transform:none;pointer-events:none}
+  #app #logo img{height:118px;width:auto;display:block;filter:drop-shadow(0 4px 6px #000c)}
+  #app header .campaign{left:50%;top:16px;transform:translateX(-50%);height:64px;padding:0;gap:0;justify-content:center}
+  #app header .campaign>.orgsvg,#app header .campaign .lbl{display:none!important}
+  #app header .campaign>.ic:not(.pen){position:absolute;left:-22px;top:50%;width:70px;height:70px;font-size:70px;margin-top:-37px;color:#efe2c4;opacity:.2;pointer-events:none}
+  #app #campaign{position:relative;font:italic 600 38px/1.2 Grenze,serif;color:#efe2c4;text-align:center;text-shadow:0 2px 3px #000,0 0 14px #000c,0 0 2px #000;width:auto}
+  #app #campaign:focus{outline:1px dashed #efe2c466;outline-offset:4px}
+  #app header .campaign .pen{position:absolute;right:-26px;top:50%;margin-top:-9px;color:#efe2c4;opacity:0;transition:opacity .2s}
+  #app header .campaign:hover .pen{opacity:.6}
+  #app #sndBtn{position:absolute;top:18px;right:154px;width:58px;height:58px;display:grid;place-items:center;z-index:8;color:#4a2e12;font-size:28px}
+  #app #sndBtn .ic{font-size:28px}
+  #app #sndPop{right:120px;top:88px;width:auto;display:flex;align-items:center;gap:10px;padding:10px 16px;grid-template-columns:none}
+  #app #sndPop #sound{color:#4a2e12}#app #sndPop #volLabel{color:#4a2e12;font-size:18px}
+  #app #sndPop input[type=range]{width:140px;background:linear-gradient(90deg,#8a5a1c var(--v,50%),#3a24102e var(--v,50%))}
+  #app #fagDock{position:absolute;left:50%;top:786px;transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;align-items:center;gap:0;pointer-events:auto}
+  #app #fagDock .flbl{font:600 14px/1 Grenze,serif;letter-spacing:.22em;text-transform:uppercase;color:#efe2c4;opacity:.85;text-shadow:0 1px 3px #000,0 0 8px #000}
+  #app #fagDock .frow{display:flex;align-items:center;gap:8px}
+  #app #fagDock .fag{width:34px;height:40px;font-size:30px;color:#efe2c455;filter:drop-shadow(0 1px 2px #000)}
+  #app #fagDock .fag.on{color:#ff9d2e;filter:drop-shadow(0 0 7px #ff8a1ecc)}
+  #app #fagDock #fagCount{color:#efe2c4;font:700 18px Grenze,serif;text-shadow:0 1px 3px #000;min-width:0}
+  #app #fagDock #fagUse{font:600 13px Grenze,serif;color:#efe2c4;background:#0b112899;border:1px solid #efe2c455;border-radius:999px;padding:2px 9px}
+  #app .vial .mpv{font-size:19px;bottom:-26px}
+  #app .vial span{font-size:16px;bottom:-45px}
+  #app .hud.p0 .strip{margin-left:-10px!important}#app .hud.p1 .strip{margin-right:-2px!important}`;
+  document.head.append(st)})();
 </script></body>
 </html>
