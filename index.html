@@ -2642,5 +2642,38 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #app #menu .mGroup button[data-key]::after{content:attr(data-key);position:absolute;right:10px;top:50%;translate:0 -50%;font:700 13px Grenze,serif;color:#7a5a32;border:1px solid #8a6a3a88;border-radius:6px;padding:0 6px}
   #app #menu .g-jogo #combat{color:#fff4dc;background:linear-gradient(180deg,#a8283a,#6e1220);border-color:#dccaa3aa;font-weight:700}`;
   document.head.append(css)})();
+</script><script>
+// ── 28 · Folhas em camadas: galhos em primeiro plano balançando e folhas caindo em loop; o vento do Mauricio sopra as folhas ──
+(()=>{const $=id=>document.getElementById(id),app=$('app');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let on=true;try{on=localStorage.getItem('rpg3dt.folhas')!=='0'}catch(e){}
+  const fg=document.createElement('div');fg.id='fg';fg.setAttribute('aria-hidden','true');
+  fg.innerHTML='<img class="br a" src="img/folhas/galho-a.webp" alt=""><img class="br b" src="img/folhas/galho-b.webp" alt="">';
+  ($('stage')||$('actors')).after(fg);
+  const live=new Set();const N=7;
+  function spawn(first){if(!on||reduce)return;const d=document.createElement('img');d.className='lf';d.alt='';d.src=`img/folhas/f${1+Math.floor(Math.random()*12)}.webp`;
+    const z=30+Math.random()*44,x0=Math.random()*1920,dur=10000+Math.random()*9000,amp=60+Math.random()*120,drift=(Math.random()-.5)*360,rot=(Math.random()<.5?-1:1)*(360+Math.random()*720);
+    d.style.width=z+'px';d.style.left=x0+'px';d.style.filter=`brightness(${.55+z/150}) blur(${z>60?1.2:0}px) drop-shadow(0 4px 6px #0008)`;fg.append(d);live.add(d);
+    const kf=[];for(let k=0;k<=8;k++){const t=k/8;kf.push({translate:`${drift*t+Math.sin(t*Math.PI*3)*amp}px ${-90+t*1260}px`,rotate:`${rot*t}deg`,scale:`${Math.cos(t*Math.PI*5)*.9} 1`})}
+    const a=d.animate(kf,{duration:dur,easing:'linear'});if(first)a.currentTime=Math.random()*dur;a.onfinish=()=>{d.remove();live.delete(d);spawn()}}
+  function start(){fg.classList.toggle('off',!on);if(!on||reduce){live.forEach(d=>d.remove());live.clear();return}for(let k=live.size;k<N;k++)spawn(true)}
+  start();
+  // vento do Mauricio (golpe) empurra as folhas para o lado do Golem
+  if(window.mpStrike){const _st=mpStrike;window.mpStrike=function(i){_st(i);if(i!==0||!on||reduce)return;
+    setTimeout(()=>live.forEach(d=>d.animate([{translate:'0 0'},{translate:`${-(380+Math.random()*420)}px ${-60-Math.random()*80}px`}],{duration:1400,easing:'cubic-bezier(.2,.8,.3,1)',composite:'add',fill:'forwards'})),220)}}
+  // botão no menu (Tela)
+  const bt=document.createElement('button');const lbl=()=>bt.textContent='Folhas em camadas: '+(on?'ligadas':'desligadas');lbl();
+  bt.onclick=()=>{on=!on;try{localStorage.setItem('rpg3dt.folhas',on?'1':'0')}catch(e){}lbl();start()};
+  const tela=document.querySelector('#menu .g-tela');(tela||$('menu')).append(bt);
+  const css=document.createElement('style');css.textContent=`
+  #fg{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+  #fg.off .br{display:none}
+  #fg .br{position:absolute;filter:brightness(.62) saturate(.9) blur(.6px) drop-shadow(0 10px 18px #000a)}
+  #fg .br.a{left:-250px;top:-330px;height:620px;transform-origin:60% 0;rotate:-14deg;animation:swayA 7.5s ease-in-out infinite alternate}
+  #fg .br.b{right:-300px;top:-360px;height:600px;transform-origin:70% 0;rotate:10deg;animation:swayB 9s ease-in-out infinite alternate}
+  @keyframes swayA{from{rotate:-15.5deg}to{rotate:-12deg}}@keyframes swayB{from{rotate:8.5deg}to{rotate:11.5deg}}
+  #fg .lf{position:absolute;top:0;height:auto}
+  @media (prefers-reduced-motion: reduce){#fg .br{animation:none}}`;
+  document.head.append(css)})();
 </script></body>
 </html>
