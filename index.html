@@ -327,6 +327,13 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
 <script src="net.js"></script>
+<script>
+// Modo miniatura: a mesa carregada pequena dentro da própria mesa para mostrar uma tela ao vivo.
+// Sem rede, sem gravar nada, sem som: só olha o estado e o layout que já estão salvos.
+(function(){const m=/[?&]thumb=([^&]+)/.exec(location.search);if(!m)return;window.__thumb=decodeURIComponent(m[1]);const N0=window.MarzNet;if(N0)window.MarzNet={...N0,join:(c,e,f,st)=>{st&&st('offline');return{mode:'thumb',send(){},close(){},status:()=>'offline'}}};
+  try{Storage.prototype.setItem=function(){};Storage.prototype.removeItem=function(){}}catch(e){}
+  document.documentElement.classList.add('thumb')})();
+</script>
 <script src="vendor/qrcode.js"></script>
 <style>
 /* v22: painéis de baixo — inimigo e histórico mais largos, mapa menor; conteúdo do inimigo mais para dentro */
@@ -1671,16 +1678,23 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const dock=document.createElement('div');dock.id='layScreens';dock.className='ui';dock.hidden=true;$('app').append(dock);
   const scrNow=()=>{const so=window.mpShowcaseOpen?mpShowcaseOpen():-1;if(so>=0)return 'f'+so;return inCb()?((state.enemy&&state.enemy.preset)||'custom'):'normal'};
   const lastScr=()=>{try{return localStorage.getItem('rpg3dt.editScreen')||''}catch(e){return ''}};
-  function markEdited(){try{localStorage.setItem('rpg3dt.editScreen',scrNow())}catch(e){}paint()}
+  function markEdited(){try{localStorage.setItem('rpg3dt.editScreen',scrNow())}catch(e){}paint();refreshThumb()}
   function screens(){const P2=state.players||[],nm=i=>(P2[i]&&P2[i].name)||(i?'Fran':'Mauricio');
     const L=[['normal','Normal'],['golem','Combate · Golem'],['cervo','Combate · Rei Cervo']];
     if(state.enemy&&state.enemy.preset==='custom')L.push(['custom','Combate · '+(state.enemy.name||'Inimigo')]);
     L.push(['f1','Ficha · '+nm(1)],['f0','Ficha · '+nm(0)]);return L}
   const THUMB={normal:'img/telas/normal.webp',golem:'img/telas/golem.webp',cervo:'img/telas/cervo.webp',custom:'img/telas/golem.webp',f0:'img/telas/f0.webp',f1:'img/telas/f1.webp'};
   const SHORT={normal:'Normal',golem:'Golem',cervo:'Rei Cervo',custom:'Inimigo',f0:'Mauricio',f1:'Fran'};
-  function paint(){if(dock.hidden&&!editing)return;const now=scrNow(),last=lastScr();
-    dock.innerHTML='<div class="lsPop" hidden></div><div class="lsRow">'+screens().map(([id])=>`<button data-s="${id}" class="lsCard ${id===now?'on':''}" title="${(screens().find(x=>x[0]===id)||[0,''])[1]}"><img src="${THUMB[id]||THUMB.normal}" alt=""><span>${SHORT[id]||id}</span>${id===last&&id!==now?'<i class="lsDot"></i>':''}</button>`).join('')+'</div>'+
-      `<div class="lsTools"><button data-a="undo" title="Desfazer (Ctrl+Z)">↶</button><button data-a="hist" title="Voltar esta tela para antes">🕘</button><button data-a="copy" title="Copiar esta tela para outra">⧉</button><button data-a="file" title="Trazer esta tela de um arquivo">📂</button></div>`}
+  function paint(){if(dock.hidden&&!editing)return;const now=scrNow(),last=lastScr(),list=screens(),key=list.map(x=>x[0]).join();
+    if(dock.dataset.k!==key){dock.dataset.k=key;
+      dock.innerHTML='<div class="lsPop" hidden></div><div class="lsRow">'+list.map(([id,t])=>`<button data-s="${id}" class="lsCard" title="${t}"><span class="slot"></span><span class="lsN">${SHORT[id]||id}</span><i class="lsDot" hidden></i></button>`).join('')+'</div>'+
+        `<div class="lsTools"><button data-a="undo" title="Desfazer (Ctrl+Z)">↶</button><button data-a="hist" title="Voltar esta tela para antes">🕘</button><button data-a="copy" title="Copiar esta tela para outra">⧉</button><button data-a="file" title="Trazer esta tela de um arquivo">📂</button></div>`;
+      dock.querySelectorAll('.lsCard').forEach(b=>{if(window.mpThumb){const t=mpThumb(b.dataset.s);b.querySelector('.slot').replaceWith(t);t.load()}})}
+    dock.querySelectorAll('.lsCard').forEach(b=>{const id=b.dataset.s;b.classList.toggle('on',id===now);b.querySelector('.lsDot').hidden=!(id===last&&id!==now)})}
+  // Miniatura ao vivo: recarrega a tela que acabou de mudar
+  let thumbT=0;function refreshThumb(){clearTimeout(thumbT);thumbT=setTimeout(()=>{const c=dock.querySelector(`.lsCard[data-s="${scrNow()}"] .tbox`);c&&c.load&&c.load();
+    if(scrNow()!=='normal'){const n=dock.querySelector('.lsCard[data-s="normal"] .tbox');n&&n.load&&n.load()}},900)}
+  function blankThumbs(){window.mpThumbReset&&mpThumbReset();dock.querySelectorAll('iframe').forEach(f=>f.src='about:blank');dock.dataset.k=''}
   // ── Histórico do layout: cada mudança vira um momento salvo (com a tela e a hora) ──
   const HK='rpg3dt.layHist';let hist=[];try{hist=JSON.parse(localStorage.getItem(HK)||'[]')||[]}catch(e){}
   const hsave=()=>{for(let n=hist.length;n>0;n=Math.floor(n*.6)){try{localStorage.setItem(HK,JSON.stringify(hist.slice(-n)));return}catch(e){}}};
@@ -1725,7 +1739,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   dock.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)goScreen(b.dataset.s)});
   // Trocou de tela (entrou ou saiu do combate, abriu a ficha grande): reaplica o layout daquela tela
   let scrKey=scrNow();new MutationObserver(()=>{const k=scrNow();if(k===scrKey)return;scrKey=k;sel=null;bar.hidden=true;document.querySelectorAll('.lay.sel').forEach(e=>e.classList.remove('sel'));apply();if(editing){groups().forEach(g=>g.main&&g.main.classList.add('lay'));grips()}paint()}).observe($('app'),{attributes:true,attributeFilter:['class']});
-  function setEditing(on){if(!on&&editing)endPreview();if(on&&!editing)rec('Antes de editar');editing=on;$('app').classList.toggle('editing',on);done.hidden=!on;dock.hidden=!on;if(!on){sel=null;bar.hidden=true}else paint();
+  function setEditing(on){if(!on&&editing)endPreview();if(on&&!editing)rec('Antes de editar');editing=on;$('app').classList.toggle('editing',on);done.hidden=!on;dock.hidden=!on;if(!on){sel=null;bar.hidden=true;blankThumbs()}else{dock.dataset.k='';paint()}
     groups().forEach(g=>g.main&&g.main.classList.toggle('lay',on));
     eb.textContent=on?'Sair do modo de edição':'Editar layout (arrastar, esticar, ordem)'}
   done.onclick=()=>setEditing(false);
@@ -1807,10 +1821,10 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #layScreens{flex-direction:column;align-items:stretch;max-width:none;width:auto;gap:8px}
   #layScreens .lsRow{display:flex;gap:10px}
   #layScreens .lsCard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 5px 6px;border-radius:12px;width:132px}
-  #layScreens .lsCard img{width:122px;height:69px;object-fit:cover;border-radius:7px;border:1px solid #efe2c444;display:block}
-  #layScreens .lsCard span{font:600 15px Grenze,serif}
+  #layScreens .lsCard .tbox{width:122px;border-color:#efe2c444}
+  #layScreens .lsCard .lsN{font:600 15px Grenze,serif}
   #layScreens .lsCard.on{outline:3px solid #fff4d6;outline-offset:1px}
-  #layScreens .lsCard.on img{border-color:#fff4d6}
+  #layScreens .lsCard.on .tbox{border-color:#fff4d6}
   #layScreens .lsTools{margin:0;border-top:0;padding-top:0;justify-content:center}
   #layScreens .lsTools button{font-size:20px;padding:2px 14px}
   #layScreens .lsT{width:100%;font:600 13px Grenze,serif;letter-spacing:.16em;text-transform:uppercase;color:#efe2c4aa;padding:0 4px 2px}
@@ -2692,7 +2706,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     A(fi,[{opacity:0},{opacity:1}],{duration:500,delay:3200,fill:'both'});
     const out=t.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 -40px'}],{duration:500,delay:3700,fill:'forwards'});out.onfinish=()=>t.remove()}
   window.mpEntrance=()=>{app.classList.add('entering');setTimeout(entrance,350)};
-  const _re=renderEnemy;renderEnemy=function(){_re();const on=!!(state.enemy&&state.enemy.on);if(on&&!prev&&!app.classList.contains('editing'))window.mpEntrance();prev=on};
+  const _re=renderEnemy;renderEnemy=function(){_re();const on=!!(state.enemy&&state.enemy.on);if(on&&!prev&&!app.classList.contains('editing')&&!window.__thumb)window.mpEntrance();prev=on};
   const css=document.createElement('style');css.textContent=`
   #app.combate header .campaign{opacity:0;pointer-events:none;transition:opacity .4s}
   #enTitle{position:absolute;left:0;top:330px;width:1920px;height:300px;z-index:30;pointer-events:none;overflow:visible}
@@ -2759,12 +2773,15 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const ren={export:'Salvar arquivo (.json)',import:'Abrir arquivo salvo',copy:'Copiar resumo da sessão'};for(const id in ren)if($(id))$(id).textContent=ren[id];
   const mS=document.createElement('div');mS.className='mScreens';
   const SH={normal:'Normal',golem:'Golem',cervo:'Rei Cervo',custom:'Inimigo',f0:'Mauricio',f1:'Fran'},TH={normal:'normal',golem:'golem',cervo:'cervo',custom:'golem',f0:'f0',f1:'f1'};
-  function paintScreens(){mS.innerHTML='<h4>Telas</h4><div class="mRow">'+(window.mpScreens?mpScreens():[['normal'],['golem'],['cervo'],['f1'],['f0']]).map(([id])=>`<button data-s="${id}"><img src="img/telas/${TH[id]||'normal'}.webp" alt=""><span>${SH[id]||id}</span></button>`).join('')+'</div>'}
-  paintScreens();mS.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b&&window.mpEditScreen)mpEditScreen(b.dataset.s)});
+  function paintScreens(){window.mpThumbReset&&mpThumbReset();mS.innerHTML='<h4>Telas</h4><div class="mRow">'+(window.mpScreens?mpScreens():[['normal'],['golem'],['cervo'],['f1'],['f0']]).map(([id])=>`<button data-s="${id}"><span class="slot"></span><span>${SH[id]||id}</span></button>`).join('')+'</div>';
+    mS.querySelectorAll('button').forEach(b=>{if(window.mpThumb){const t=mpThumb(b.dataset.s);b.querySelector('.slot').replaceWith(t);t.load()}})}
+  function clearScreens(){window.mpThumbReset&&mpThumbReset();mS.querySelectorAll('iframe').forEach(f=>f.src='about:blank')}
+  const _mc=menuClose;menuClose=function(){_mc();clearScreens()};
+  paintScreens();window.mpThumbReset&&mpThumbReset();mS.querySelectorAll('iframe').forEach(f=>f.removeAttribute('src'));mS.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b&&window.mpEditScreen)mpEditScreen(b.dataset.s)});
   menu.prepend(search,mS,grid);
   const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
   search.addEventListener('input',()=>{const q=norm(search.value.trim());mS.hidden=!!q;grid.querySelectorAll('.mGroup').forEach(g=>{let any=false;g.querySelectorAll('button').forEach(b=>{const ok=!q||norm(b.textContent+' '+(b.dataset.alias||'')+' '+b.id).includes(q);b.hidden=!ok;any=any||ok});g.hidden=!any})});
-  $('menuBtn').addEventListener('click',()=>setTimeout(()=>{if(!menu.hidden){search.value='';search.dispatchEvent(new Event('input'));search.focus()}},0));
+  $('menuBtn').addEventListener('click',()=>setTimeout(()=>{if(!menu.hidden){search.value='';search.dispatchEvent(new Event('input'));search.focus();paintScreens()}else clearScreens()},0));
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden&&typeof menuClose==='function')menuClose()});
   const css=document.createElement('style');css.textContent=`
   #app #menu{right:24px;top:86px;width:900px;padding:22px 26px 24px;gap:14px;display:flex;flex-direction:column;max-height:986px}
@@ -2773,7 +2790,8 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #app #menu .mScreens h4{margin:0 0 6px;font:italic 700 26px/1 Grenze,serif;color:#3a2410}
   #app #menu .mRow{display:flex;gap:10px}
   #app #menu .mRow button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 5px 6px;border-radius:12px 4px 12px 4px;font:600 16px Grenze,serif}
-  #app #menu .mRow img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:7px;border:1px solid #8a6a3a88;display:block}
+  #app #menu .mRow .tbox{width:100%}
+  #app #menu .mRow button>span:not(.tbox){display:block}
   #app #menu .mRow button:hover{outline:2px solid #7a1c24}
   #app #menu .mGrid{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"jogo jog" "arq tela" ". tela";grid-template-rows:auto auto 1fr;gap:16px 26px;overflow:auto;min-height:0}
   #app #menu .g-jogo{grid-area:jogo}#app #menu .g-jog{grid-area:jog}#app #menu .g-tela{grid-area:tela}#app #menu .g-arq{grid-area:arq}
@@ -2930,6 +2948,38 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #modal .chWin .chFlip input:checked{background:#7a1c24}
   #modal .chWin .chFlip input:checked::after{left:22px}`;
   document.head.append(css)})();
+</script>
+<script>
+// ── 33 · Miniaturas ao vivo das telas (menu e editor) ──
+(()=>{const $=id=>document.getElementById(id),app=$('app');
+  if(window.__thumb){const id=window.__thumb;
+    const css=document.createElement('style');css.textContent=`html.thumb *{pointer-events:none!important;caret-color:transparent;animation:none!important;transition:none!important}#fg,.lf,#showcase .sc-motes{display:none!important}#toast,#tips,#tipsBtn,#menuBtn,#sndBtn,#sndPop,#layScreens,#layBar,#layDone,#layAlign{display:none!important}html.thumb,html.thumb body{overflow:hidden;background:#0b1128}`;document.head.append(css);
+    const go=()=>{try{
+      if(id==='normal'){state.enemy.on=false;renderEnemy()}
+      else if(id[0]==='f'){state.enemy.on=false;renderEnemy();openSheet(+id[1])}
+      else{if(id==='custom'){state.enemy.on=true;state.enemy.hp=state.enemy.max}else setEnemy(id);renderEnemy()}
+      window.mpApplyPos&&mpApplyPos();setTimeout(()=>{window.mpApplyPos&&mpApplyPos();parent.postMessage({thumb:id,ok:1},'*')},700)}catch(e){parent.postMessage({thumb:id,ok:0},'*')}};
+    addEventListener('load',()=>setTimeout(go,500));return}
+  // lado da mesa: cria uma miniatura viva
+  // Uma miniatura por vez, para não pesar: a próxima começa quando a anterior avisa que ficou pronta
+  let Q=[],busy=null,busyT=0;
+  function pump(){if(busy||!Q.length)return;busy=Q.shift();if(!busy.isConnected){busy=null;return pump()}busy._go();busyT=setTimeout(done,9000)}
+  function done(){clearTimeout(busyT);busy=null;pump()}
+  window.mpThumbReset=()=>{clearTimeout(busyT);Q=[];busy=null};
+  window.mpThumb=function(id){const w=document.createElement('div');w.className='tbox';const f=document.createElement('iframe');f.setAttribute('tabindex','-1');f.setAttribute('aria-hidden','true');f.loading='eager';
+    const img=document.createElement('img');img.alt='';img.src=`img/telas/${({custom:'golem'}[id])||id}.webp`;w.append(img,f);
+    const fit=()=>{const k=w.clientWidth/1920;if(k>0)w.style.setProperty('--k',k)};new ResizeObserver(fit).observe(w);
+    w.load=()=>{w.classList.remove('ready');Q=Q.filter(x=>x!==w);Q.push(w);pump()};
+    w._go=()=>{f.src=`index.html?thumb=${encodeURIComponent(id)}&t=${Date.now()}`};
+    w.addEventListener('thumbready',()=>{w.classList.add('ready');if(busy===w)done()});w._f=f;return w};
+  addEventListener('message',e=>{if(!e.data||!e.data.thumb)return;document.querySelectorAll('.tbox').forEach(w=>{if(w._f&&w._f.contentWindow===e.source&&e.data.ok)w.dispatchEvent(new Event('thumbready'))})});
+  const css=document.createElement('style');css.textContent=`
+  .tbox{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:7px;background:#0b1128;border:1px solid #8a6a3a88;--k:.08}
+  .tbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:opacity .4s}
+  .tbox iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;transform:scale(var(--k));opacity:0;transition:opacity .4s;pointer-events:none}
+  .tbox.ready iframe{opacity:1}.tbox.ready img{opacity:0}`;
+  document.head.append(css);
+})();
 </script>
 </body>
 </html>
