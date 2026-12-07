@@ -375,7 +375,8 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
 </style>
 <style>
 /* v26: revisão de espaçamento */
-#app.phones .sheet{top:596px!important}
+#app.phones .sheet{top:632px!important}
+.hud .vial{height:108px!important;align-self:flex-start;margin-top:22px}
 #enemy{row-gap:9px!important;align-content:center!important;align-items:center}
 #enemy:not(.off) .portrait{align-self:center}
 #enemy .row{gap:10px;min-height:0}
@@ -2074,5 +2075,30 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   document.head.append(css);
   apply();
 })();
+</script><script>
+// ── 15 · Mapa sem moldura: a ilustração se dissolve no fundo, etiqueta discreta ──
+(()=>{const box=document.getElementById('mapBox');if(!box)return;
+  const f=document.createElement('div');f.className='mapFade';f.setAttribute('aria-hidden','true');box.prepend(f);const dm=document.createElement('div');dm.className='mapDim';dm.setAttribute('aria-hidden','true');box.prepend(dm);
+  const t=box.querySelector('.tab');if(t){t.textContent='mapa';t.classList.add('mapCap')}
+  const st=document.createElement('style');st.textContent=`
+  #app #mapBox>.orgsvg,#app #mapBox .tab>.orgsvg{display:none!important}
+  #app #mapBox{background:transparent!important;overflow:visible}
+  #mapBox .mapFade{position:absolute;inset:-26px -70px -40px -70px;z-index:-1;pointer-events:none;
+    background:url(img/mapa.webp) 50% 46%/cover no-repeat;
+    -webkit-mask-image:radial-gradient(ellipse 50% 50% at 49% 52%,#000 52%,#0009 72%,transparent 100%);
+            mask-image:radial-gradient(ellipse 50% 50% at 49% 52%,#000 52%,#0009 72%,transparent 100%)}
+  #app #mapBox .tab.mapCap{left:auto!important;right:26px;top:auto;bottom:-8px;transform:none!important;
+    padding:0;background:none!important;border:0;box-shadow:none;
+    font:italic 500 15px/1 'EB Garamond',Georgia,serif;letter-spacing:.14em;color:#e9d6a6;opacity:.5;
+    text-shadow:0 1px 4px #000;cursor:pointer;transition:opacity .2s;z-index:10}
+  #app #mapBox .tab.mapCap::before,#app #mapBox .tab.mapCap::after{display:none!important}
+  #app #mapBox .tab.mapCap:hover{opacity:1}
+  #app #mapBox.expanded .mapFade{inset:-40px -90px -60px -90px}
+  #mapBox .mapDim{position:absolute;inset:-300px -400px;z-index:-2;pointer-events:none;opacity:0;transition:opacity .4s;
+    background:radial-gradient(ellipse 50% 50% at 50% 50%,#04071ae6 50%,#04071a00 100%)}
+  #app #mapBox.expanded .mapDim{opacity:1}
+  #app #mapBox.expanded .mapFade{-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 68%,#0008 84%,transparent 100%);
+            mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 68%,#0008 84%,transparent 100%)}`;
+  document.head.append(st)})();
 </script></body>
 </html>
