@@ -2325,46 +2325,74 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     background:radial-gradient(circle,#fff 0 8%,var(--c) 18%,color-mix(in srgb,var(--c) 40%,transparent) 42%,transparent 70%);mix-blend-mode:screen}`;
   document.head.append(css)})();
 </script><script>
-// ── 21 · Barra de vida do inimigo em tubo de vidro com moldura ornamentada (bege, assimétrica) ──
-(()=>{const bar=document.querySelector('#stage .sg-bar');if(!bar)return;
-  const O='M40 17.5 L36 13 L22 15 L6 24 L22 33 L36 35 L40 30.5 L176 30.5 Q186 30.5 194 26 Q186 21 176 17.5 Z';
-  const orn=`
-   <path d="M6 24 L22 13.5 L36 12 L42 17.5 M6 24 L22 34.5 L36 36 L42 30.5" />
-   <path d="M14 24 L22 19.5 L30 24 L22 28.5 Z" class="gem"/>
-   <path d="M62 17.5 L70 10.5 L78 17.5" />
-   <path d="M168 17.5 Q182 17.5 189 11 L198 2.5 L207 11 Q214 17.5 230 17.5" />
-   <path d="M192 11.5 L198 6.5 L204 11.5" class="thin"/>
-   <path d="M312 30.5 Q322 30.5 328 35.5 L335 42 L342 35.5 Q348 30.5 360 30.5" />
-   <path d="M402 17.5 L408 13 L414 17.5" />
-   <path d="M446 17.5 L458 15 L470 24 L458 33 L446 30.5" />
-   <path d="M455 24 L460 21.5 L465 24 L460 26.5 Z" class="gem"/>`;
-  bar.innerHTML=`<svg viewBox="0 0 476 48" aria-hidden="true">
-   <defs><linearGradient id="hpL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".35" stop-color="#e0384a"/><stop offset=".7" stop-color="#a81c2c"/><stop offset="1" stop-color="#5e0c16"/></linearGradient>
-   <linearGradient id="hpG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-   <clipPath id="hpC"><rect x="44" y="19.5" width="400" height="9" rx="4.5"/></clipPath></defs>
-   <rect x="41" y="16.5" width="406" height="15" rx="7.5" fill="#12060a" stroke="#2a1608" stroke-width="3"/>
-   <g clip-path="url(#hpC)"><rect x="44" y="19.5" width="400" height="9" fill="#2a0a10"/>
-     <rect class="liq" x="44" y="19.5" width="400" height="9" fill="url(#hpL)"/>
-     <rect class="edge" x="440" y="19.5" width="3" height="9" fill="#ffd0c0" opacity=".8"/>
-     <rect x="44" y="19.5" width="400" height="9" fill="url(#hpG)"/></g>
-   <rect x="41" y="16.5" width="406" height="15" rx="7.5" fill="none" stroke="#dccaa3" stroke-width="1.3"/>
-   <g class="hpod" fill="none" stroke="#1a0d04" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${orn}</g>
-   <g class="hpo" fill="none" stroke="#dccaa3" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${orn}</g>
-  </svg><i></i><b></b>`;
-  const set=()=>{const e=state.enemy;if(!e)return;const r=Math.max(0,Math.min(1,e.hp/Math.max(1,e.max)));
-    bar.querySelector('.liq').setAttribute('width',(400*r).toFixed(1));bar.querySelector('.edge').setAttribute('x',(44+400*r-3).toFixed(1));bar.querySelector('.edge').style.opacity=r>0&&r<1?.8:0;
-    const stt=document.querySelector('#stage .sg-stats');if(stt&&!stt.querySelector('.hpv')){const sp=document.createElement('span');sp.className='hpv';stt.prepend(sp)}
-    const hv=stt&&stt.querySelector('.hpv');if(hv)hv.innerHTML=`Vida <b>${Math.max(0,e.hp)}/${e.max}</b>`};
-  const _re=renderEnemy;renderEnemy=function(){_re();set()};set();
+// ── 21 · Barras ornamentadas (tubo de vidro, moldura bege assimétrica, ponta temática por inimigo):
+//        vida do inimigo no centro, vida no card do inimigo, Mana dos jogadores ──
+(()=>{let uid=0;
+  const LIQ={hp:['#ff8a7a','#e0384a','#a81c2c','#5e0c16','#2a0a10','#ffd0c0'],mp:['#cfe4ff','#6f9dff','#3552d8','#18206e','#0b1030','#e6f0ff']};
+  const CAP={
+    diamond:`<path d="M6 24 L22 13.5 L36 12 L42 17.5 M6 24 L22 34.5 L36 36 L42 30.5"/><path class="gem" d="M14 24 L22 19.5 L30 24 L22 28.5 Z"/>`,
+    golem:`<path class="rock" d="M3 27 L8 13 L21 7 L35 10 L43 17 L43 31 L35 39 L19 42 L8 37 Z"/><path d="M8 13 L19 18 L21 7 M19 18 L17 30 L8 37 M17 30 L35 31 L43 31 M19 18 L35 22 L43 17"/><path class="rune" d="M24 16 L24 33 M24 18 L31 22 L24 26 L31 33"/>`,
+    cervo:`<path d="M42 21 C30 18 20 10 8 4 M26 14 C22 8 23 3 27 -1 M16 8 C11 6 8 2 8 -3 M42 27 C30 30 20 38 8 44 M26 34 C22 40 23 45 27 49 M16 40 C11 42 8 46 8 51"/><path class="gem" d="M30 24 L36 20.5 L42 24 L36 27.5 Z"/>`};
+  function make(W,kind,cap){const id='ob'+(++uid),c=LIQ[kind],x0=44,x1=W-30,tw=x1-x0,L=k=>(x0+tw*k).toFixed(1);
+    const orn=(CAP[cap]||CAP.diamond)+`
+     <path d="M${L(.05)} 17.5 l8 -7 l8 7"/>
+     <path d="M${L(.31)} 17.5 q14 0 21 -6.5 l9 -8.5 l9 8.5 q7 6.5 23 6.5"/><path class="thin" d="M${+L(.31)+24} 11.5 l6 -5 l6 5"/>
+     <path d="M${L(.66)} 30.5 q10 0 16 5 l7 6.5 l7 -6.5 q6 -5 18 -5"/>
+     <path d="M${L(.9)} 17.5 l6 -4.5 l6 4.5"/>
+     <path d="M${x1-2} 17.5 l12 -2.5 l12 9 l-12 9 l-12 -2.5"/><path class="gem" d="M${x1+7} 24 l5 -2.5 l5 2.5 l-5 2.5 Z"/>`;
+    const d=document.createElement('div');d.className='obar ob-'+kind;
+    d.innerHTML=`<svg viewBox="0 -4 ${W} 56" aria-hidden="true"><defs>
+      <linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".35" stop-color="${c[1]}"/><stop offset=".7" stop-color="${c[2]}"/><stop offset="1" stop-color="${c[3]}"/></linearGradient>
+      <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <clipPath id="${id}c"><rect x="${x0}" y="19.5" width="${tw}" height="9" rx="4.5"/></clipPath></defs>
+      <rect x="${x0-3}" y="16.5" width="${tw+6}" height="15" rx="7.5" fill="#12060a" stroke="#2a1608" stroke-width="3"/>
+      <g clip-path="url(#${id}c)"><rect x="${x0}" y="19.5" width="${tw}" height="9" fill="${c[4]}"/><rect class="bliq" x="${x0}" y="19.5" width="${tw}" height="9" fill="url(#${id}l)"/>
+        <rect class="bedge" x="${x1-3}" y="19.5" width="3" height="9" fill="${c[5]}" opacity=".8"/><rect x="${x0}" y="19.5" width="${tw}" height="9" fill="url(#${id}g)"/></g>
+      <rect x="${x0-3}" y="16.5" width="${tw+6}" height="15" rx="7.5" fill="none" stroke="#dccaa3" stroke-width="1.3"/>
+      <g class="hpod" fill="none" stroke="#1a0d04" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${orn}</g>
+      <g class="hpo" fill="none" stroke="#dccaa3" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${orn}</g></svg>`;
+    d.set=r=>{r=Math.max(0,Math.min(1,r||0));d.querySelector('.bliq').setAttribute('width',(tw*r).toFixed(1));const e=d.querySelector('.bedge');e.setAttribute('x',(x0+tw*r-3).toFixed(1));e.style.opacity=r>0&&r<1?.8:0};
+    d.cap=cap;return d}
+  window.mkOrnBar=make;
+  const capOf=()=>({golem:'golem',cervo:'cervo'})[state.enemy&&state.enemy.preset]||'diamond';
+  // vida do inimigo (centro)
+  let sb=null,cb=null;
+  function enemyBars(){const e=state.enemy;if(!e)return;const r=e.hp/Math.max(1,e.max),cap=capOf();
+    const host=document.querySelector('#stage .sg-bar');
+    if(host){if(!sb||sb.cap!==cap){sb&&sb.remove();sb=make(520,'hp',cap);host.prepend(sb)}sb.set(r)}
+    const tr=document.getElementById('enemyTrack');
+    if(tr){if(!cb||cb.cap!==cap){cb&&cb.remove();cb=make(380,'hp',cap);tr.append(cb)}cb.set(r)}
+    const stt=document.querySelector('#stage .sg-stats');if(stt){let hv=stt.querySelector('.hpv');if(!hv){hv=document.createElement('span');hv.className='hpv';stt.prepend(hv)}hv.innerHTML=`Vida <b>${Math.max(0,e.hp)}/${e.max}</b>`}}
+  const _re=renderEnemy;renderEnemy=function(){_re();enemyBars()};enemyBars();
+  // Mana dos jogadores: tubo deitado sob os atributos, no lugar do frasco
+  function mana(){document.querySelectorAll('#sheets .sheet').forEach(sh=>{const i=+sh.dataset.i,p=state.players[i],h=sh.querySelector('.hud');if(!p||!h)return;
+    const strip=h.querySelector('.strip'),slots=strip&&strip.querySelector('.slots');if(!slots)return;
+    let w=strip.querySelector('.mwrap');if(!w){w=document.createElement('div');w.className='mwrap';const b=make(340,'mp','diamond');w.append(b);const t=document.createElement('span');t.className='mtxt';w.append(t);slots.after(w)}
+    const m=(typeof maxOf==='function'?maxOf(p):0)||1;w.firstChild.set(p.mp/m);w.querySelector('.mtxt').innerHTML=`Mana <b>${p.mp}/${m}</b>`})}
+  if(window.hudUpdate){const _hu=hudUpdate;window.hudUpdate=function(){_hu();mana()};mana()}
+  const _rs=window.renderSheets;if(_rs){renderSheets=function(){_rs.apply(this,arguments);setTimeout(mana,0)}}
   const css=document.createElement('style');css.textContent=`
-  #stage .sg-bar{width:520px;height:52px;margin:0;border:0!important;background:none!important;box-shadow:none!important;overflow:visible!important;border-radius:0!important}
-  #stage .sg-bar svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 4px #000c)}
-  #stage .sg-bar .liq{transition:width .6s cubic-bezier(.3,1.2,.5,1)}
-  #stage .sg-bar .edge{transition:x .6s cubic-bezier(.3,1.2,.5,1)}
-  #stage .sg-bar .hpo .gem{fill:#7a1c24;stroke:#dccaa3}
-  #stage .sg-bar .hpo .thin{stroke-width:1}
+  .obar svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 4px #000c)}
+  .obar .bliq{transition:width .6s cubic-bezier(.3,1.2,.5,1)}.obar .bedge{transition:x .6s cubic-bezier(.3,1.2,.5,1)}
+  .obar .hpo .gem{fill:#7a1c24;stroke:#dccaa3}.obar.ob-mp .hpo .gem{fill:#2a3a9c}
+  .obar .hpo .thin{stroke-width:1}
+  .obar .hpo .rock{fill:#55534b;stroke:#dccaa3}.obar .hpod .rock{fill:#1a0d04}
+  .obar .hpo .rune{stroke:#7ff0ff;stroke-width:1.6;filter:drop-shadow(0 0 3px #3ad8ff)}.obar .hpod .rune{stroke:none}
+  #stage .sg-bar{width:520px;height:56px;margin:0;border:0!important;background:none!important;box-shadow:none!important;overflow:visible!important;border-radius:0!important}
+  #stage .sg-bar .obar{width:100%;height:100%}
   #stage .sg-bar>b,#stage .sg-bar>i{display:none}
-  #stage.quase .sg-bar .liq{animation:hpPulse 1s ease-in-out infinite}@keyframes hpPulse{50%{opacity:.6}}`;
+  #stage.quase .sg-bar .bliq{animation:hpPulse 1s ease-in-out infinite}@keyframes hpPulse{50%{opacity:.6}}
+  #enemyTrack{position:relative;background:none!important;border:0!important;box-shadow:none!important;overflow:visible!important;height:22px!important}
+  #enemyTrack>.fill{display:none!important}
+  #enemyTrack .obar{position:absolute;left:-14px;right:-14px;top:50%;height:42px;transform:translateY(-50%)}
+  #app .hud .vial{display:none!important}
+  #app.phones .sheet{top:590px!important}
+  #app .hud .mwrap{display:flex;align-items:center;gap:6px;margin:2px 0 0 -10px;width:420px}
+  #app .hud.p1 .mwrap{margin:2px -10px 0 0;flex-direction:row-reverse}
+  #app .hud .mwrap .obar{width:330px;height:54px;flex:none;margin:-4px 0 -14px}
+  #app .hud.p1 .mwrap .obar{transform:scaleX(-1)}
+  #app .hud .mwrap .mtxt{font:italic 600 16px/1 Grenze,serif;color:#c9d4ff;text-shadow:0 1px 3px #000,0 0 8px #000;white-space:nowrap}
+  #app .hud .mwrap .mtxt b{font-style:normal;color:#fff;font-size:18px}`;
   document.head.append(css)})();
 </script></body>
 </html>
