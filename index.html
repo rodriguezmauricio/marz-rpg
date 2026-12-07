@@ -2544,16 +2544,29 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     A(pic,[{translate:'0 60px',scale:'1.12'},{translate:'0 30px',scale:'1.06',offset:.45},{translate:'0 -6px',scale:'1.01',offset:.82},{translate:'0 0',scale:'1'}],{duration:1300,delay:950,easing:'cubic-bezier(.3,.7,.3,1)',composite:'add'});
     A(pic,[{opacity:0,filter:'brightness(0) blur(6px)'},{opacity:.7,filter:'brightness(.2) blur(2px)',offset:.45},{opacity:1,filter:'brightness(1.5)',offset:.82},{opacity:1,filter:'brightness(1)'}],{duration:1300,delay:950,fill:'both'});
     setTimeout(()=>{window.mpSFX&&mpSFX.crumble();app.animate([{translate:'0 0'},{translate:'-6px 3px'},{translate:'6px -2px'},{translate:'-4px 2px'},{translate:'3px 0'},{translate:'0 0'}],{duration:700})},1650);
-    A(info,[{translate:'0 30px'},{translate:'0 0'}],{duration:500,delay:2250,easing:'cubic-bezier(.2,1.2,.4,1)',composite:'add'});
-    A(info,[{opacity:0},{opacity:1}],{duration:400,delay:2250,fill:'both'});
-    const liq=info&&info.querySelector('.bliq');if(liq){const w=liq.getAttribute('width');liq.style.transition='none';liq.setAttribute('width','0');setTimeout(()=>{liq.style.transition='';liq.setAttribute('width',w)},2500)}
-    document.querySelectorAll('#app.phones .sheet .hud').forEach((h,i)=>{A(h,[{translate:'0 80px'},{translate:'0 0'}],{duration:600,delay:2600+i*120,easing:'cubic-bezier(.2,1.1,.4,1)',composite:'add'});A(h,[{opacity:0},{opacity:1}],{duration:500,delay:2600+i*120,fill:'both'})});
+    title();A(info,[{translate:'0 30px'},{translate:'0 0'}],{duration:500,delay:4100,easing:'cubic-bezier(.2,1.2,.4,1)',composite:'add'});
+    A(info,[{opacity:0},{opacity:1}],{duration:400,delay:4100,fill:'both'});
+    const liq=info&&info.querySelector('.bliq');if(liq){const w=liq.getAttribute('width');liq.style.transition='none';liq.setAttribute('width','0');setTimeout(()=>{liq.style.transition='';liq.setAttribute('width',w)},4350)}
+    document.querySelectorAll('#app.phones .sheet .hud').forEach((h,i)=>{A(h,[{translate:'0 80px'},{translate:'0 0'}],{duration:600,delay:4400+i*120,easing:'cubic-bezier(.2,1.1,.4,1)',composite:'add'});A(h,[{opacity:0},{opacity:1}],{duration:500,delay:4400+i*120,fill:'both'})});
     app.classList.remove('entering');
-    setTimeout(()=>{anims.forEach(a=>{try{a.cancel()}catch(e){}});anims=[]},3600)}
+    setTimeout(()=>{anims.forEach(a=>{try{a.cancel()}catch(e){}});anims=[]},5600)}
+  const fl=document.createElement('link');fl.rel='stylesheet';fl.href='https://fonts.googleapis.com/css2?family=Ballet:opsz@16..72&display=swap';document.head.append(fl);
+  function title(){const nm=(state.enemy&&state.enemy.name)||'';if(!nm)return;let t=$('enTitle');if(t)t.remove();
+    t=document.createElementNS('http://www.w3.org/2000/svg','svg');t.id='enTitle';t.setAttribute('viewBox','0 0 1920 300');
+    t.innerHTML=`<defs><filter id="enTg"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <text x="960" y="190" text-anchor="middle" class="st">${nm.replace(/[<&>]/g,'')}</text><text x="960" y="190" text-anchor="middle" class="fl">${nm.replace(/[<&>]/g,'')}</text>`;
+    app.append(t);const st=t.querySelector('.st'),fi=t.querySelector('.fl');
+    A(st,[{strokeDashoffset:2400},{strokeDashoffset:0}],{duration:1300,delay:2250,easing:'cubic-bezier(.45,.05,.4,1)',fill:'both'});
+    A(fi,[{opacity:0},{opacity:1}],{duration:500,delay:3200,fill:'both'});
+    const out=t.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 -40px'}],{duration:500,delay:3700,fill:'forwards'});out.onfinish=()=>t.remove()}
   window.mpEntrance=()=>{app.classList.add('entering');setTimeout(entrance,350)};
   const _re=renderEnemy;renderEnemy=function(){_re();const on=!!(state.enemy&&state.enemy.on);if(on&&!prev)window.mpEntrance();prev=on};
   const css=document.createElement('style');css.textContent=`
   #app.combate header .campaign{opacity:0;pointer-events:none;transition:opacity .4s}
+  #enTitle{position:absolute;left:0;top:330px;width:1920px;height:300px;z-index:30;pointer-events:none;overflow:visible}
+  #enTitle text{font:400 150px Ballet,'Grenze',serif}
+  #enTitle .st{fill:none;stroke:#efe2c4;stroke-width:2.2;stroke-dasharray:2400;stroke-dashoffset:2400;filter:url(#enTg)}
+  #enTitle .fl{fill:#efe2c4;opacity:0;filter:drop-shadow(0 4px 10px #000) drop-shadow(0 0 22px #000c)}
   #app.entering #actors .actor,#app.entering #stage .sg-pic,#app.entering #stage .sg-info,#app.entering .sheet .hud{opacity:0}`;
   document.head.append(css)})();
 </script><script>
@@ -2598,6 +2611,36 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #showcase.p0 .sc-bg{background:radial-gradient(ellipse 46% 62% at 26% 56%,#04061aee 0,#04061ad9 40%,#04061a88 70%,#04061a00 100%),
                linear-gradient(270deg,#04061a00 0,#04061a55 30%,#04061acc 60%,#04061af2 100%),
                linear-gradient(180deg,#04061a00 0,#04061a66 50%,#04061ab0 100%)}`;
+  document.head.append(css)})();
+</script><script>
+// ── 27 · Menu organizado: busca + grupos (Jogo, Jogadores, Tela, Arquivo) ──
+(()=>{const $=id=>document.getElementById(id),menu=$('menu');if(!menu)return;
+  const G=[['jogo','Jogo','Combate, cenas e sessão'],['jog','Jogadores','Celulares, personagens e poses'],['tela','Tela','Layout, tema e visual'],['arq','Arquivo','Salvar, abrir e copiar']];
+  const RULE=[[/^combat$|newSession|unlockMap|sceneImage/,'jogo'],[/phones|characters|Pose de combate/,'jog'],[/export|import|copy/,'arq']];
+  const HINT={editLayout:'E',combat:'',full:'',cinema:''};
+  const btns=[...menu.querySelectorAll(':scope > button')];
+  const search=document.createElement('input');search.type='search';search.placeholder='Procurar no menu…';search.className='mSearch';search.setAttribute('aria-label','Procurar no menu');
+  const grid=document.createElement('div');grid.className='mGrid';const box={};
+  G.forEach(([k,t,sub])=>{const g=document.createElement('section');g.className='mGroup g-'+k;g.innerHTML=`<h4>${t}</h4><small>${sub}</small>`;grid.append(g);box[k]=g});
+  btns.forEach(b=>{const key=(b.id||'')+' '+b.textContent;let grp='tela';for(const [re,g] of RULE)if(re.test(b.id)||re.test(key)){grp=g;break}box[grp].append(b);
+    if(b.id==='export')b.dataset.alias='salvar';if(b.id==='import')b.dataset.alias='abrir carregar';if(HINT[b.id])b.dataset.key=HINT[b.id]});
+  const ren={export:'Salvar arquivo (.json)',import:'Abrir arquivo salvo',copy:'Copiar resumo da sessão'};for(const id in ren)if($(id))$(id).textContent=ren[id];
+  menu.prepend(search,grid);
+  const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+  search.addEventListener('input',()=>{const q=norm(search.value.trim());grid.querySelectorAll('.mGroup').forEach(g=>{let any=false;g.querySelectorAll('button').forEach(b=>{const ok=!q||norm(b.textContent+' '+(b.dataset.alias||'')+' '+b.id).includes(q);b.hidden=!ok;any=any||ok});g.hidden=!any})});
+  $('menuBtn').addEventListener('click',()=>setTimeout(()=>{if(!menu.hidden){search.value='';search.dispatchEvent(new Event('input'));search.focus()}},0));
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden&&typeof menuClose==='function')menuClose()});
+  const css=document.createElement('style');css.textContent=`
+  #app #menu{right:24px;top:86px;width:900px;padding:22px 26px 24px;gap:14px;display:flex;flex-direction:column;max-height:900px}
+  #app #menu .mSearch{font:500 20px Grenze,serif;color:#2a1a0a;background:#fff6dfcc;border:1.5px solid #8a6a3a99;border-radius:999px;padding:8px 18px;outline:none}
+  #app #menu .mSearch:focus{border-color:#7a1c24}
+  #app #menu .mGrid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px 26px}
+  #app #menu .mGroup{display:flex;flex-direction:column;gap:6px}
+  #app #menu .mGroup h4{margin:0;font:italic 700 26px/1 Grenze,serif;color:#3a2410}
+  #app #menu .mGroup small{font:italic 500 14px Grenze,serif;color:#7a5a32;margin:-2px 0 4px}
+  #app #menu .mGroup button{position:relative;font:500 18px Grenze,serif;padding:7px 14px;border-radius:12px 4px 12px 4px}
+  #app #menu .mGroup button[data-key]::after{content:attr(data-key);position:absolute;right:10px;top:50%;translate:0 -50%;font:700 13px Grenze,serif;color:#7a5a32;border:1px solid #8a6a3a88;border-radius:6px;padding:0 6px}
+  #app #menu .g-jogo #combat{color:#fff4dc;background:linear-gradient(180deg,#a8283a,#6e1220);border-color:#dccaa3aa;font-weight:700}`;
   document.head.append(css)})();
 </script></body>
 </html>
