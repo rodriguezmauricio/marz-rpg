@@ -397,6 +397,10 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
 #app #fagDock .fag.on{color:#e0661c!important;filter:drop-shadow(0 0 5px #ff8a1e99)!important}
 #app #fagDock #fagCount{color:#2a1a0a!important;text-shadow:none!important}
 #app #fagDock #fagUse{color:#4a2e12!important;background:#fff6df88!important;border-color:#8a6a3a99!important}
+</style><style>
+/* Modo cinematográfico: o inimigo faz parte da cena, só a barra e os controles somem */
+#app.cinema #stage{visibility:visible}
+#app.cinema #stage .sg-info{visibility:hidden}
 </style></head>
 <body>
 <!-- Ícones -->
@@ -2681,13 +2685,20 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
 (()=>{const $=id=>document.getElementById(id),app=$('app');
   const inCombat=()=>!!(state.enemy&&state.enemy.on&&state.enemy.hp>0);
   // aplica o dano sozinho logo depois do golpe
-  const _ch=checkHit;checkHit=function(r){_ch(r);try{if(inCombat()&&pending)setTimeout(()=>{if(pending)applyDamage()},650)}catch(e){}};
-  // controles no status do inimigo
-  const stt=document.querySelector('#stage .sg-stats');
-  function ctl(){if(!stt)return;let hv=stt.querySelector('.hpv');if(!hv)return;
-    if(!stt.querySelector('.hpm')){const mk=(c,t,tl,id)=>{const b=document.createElement('button');b.className='sgb '+c;b.textContent=t;b.title=tl;b.onclick=()=>$(id)&&$(id).click();return b};
-      hv.before(mk('hpm','−','Tirar 1 de Vida do inimigo','enemyMinus'));hv.after(mk('hpp','+','Dar 1 de Vida ao inimigo','enemyPlus'));
-      stt.append(mk('atk','Inimigo ataca','O jogador destacado testa Habilidade contra 8','enemyAtk'),mk('x','×','Encerrar combate','enemyClose'))}}
+  function crit(n){const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;const d=document.createElement('div');d.id='critFx';d.innerHTML=`<small>Crítico!</small><b>−${n}</b>`;app.append(d);
+    window.mpSFX&&mpSFX.hitEnemy();
+    if(!reduce){const anims=document.getAnimations();anims.forEach(a=>{try{a.pause()}catch(e){}});app.classList.add('frozen');
+      setTimeout(()=>{app.classList.remove('frozen');anims.forEach(a=>{try{a.play()}catch(e){}})},520)}
+    d.animate([{opacity:0,scale:'2.4'},{opacity:1,scale:'1',offset:.12},{opacity:1,scale:'1.04',offset:.75},{opacity:0,scale:'.9',translate:'0 -40px'}],{duration:1500,easing:'cubic-bezier(.2,1,.3,1)'}).onfinish=()=>d.remove()}
+  const _ch=checkHit;checkHit=function(r){_ch(r);try{if(inCombat()&&pending){const isCrit=r.faces&&r.faces.includes(r.sides);if(isCrit)crit(pending.amount);setTimeout(()=>{if(pending)applyDamage()},isCrit?900:650)}}catch(e){}};
+  // controles do inimigo: placas de papiro que aparecem ao passar o mouse sobre o nome e a barra
+  const info=document.querySelector('#stage .sg-info');
+  function ctl(){if(!info||info.querySelector('.sgCtl'))return;const row=document.createElement('div');row.className='sgCtl';
+    const mk=(c,html,tl,id)=>{const b=document.createElement('button');b.className='plate sgp '+c;b.innerHTML=html;b.title=tl;b.onclick=()=>$(id)&&$(id).click();return b};
+    const hp=document.createElement('span');hp.className='plate sgp grp';hp.append(mk('m','−','Tirar 1 de Vida do inimigo','enemyMinus'),Object.assign(document.createElement('b'),{textContent:'Vida'}),mk('p','+','Dar 1 de Vida ao inimigo','enemyPlus'));
+    hp.querySelectorAll('button').forEach(b=>b.classList.remove('plate'));
+    row.append(hp,mk('atk','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L14 10 M14 10 L18 4 L20 6 L14 10 M6 14 L10 18 M3 21 L5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Inimigo ataca','O jogador destacado testa Habilidade contra 8','enemyAtk'),mk('end','Encerrar','Encerrar combate','enemyClose'));
+    info.prepend(row);window.mpOrganic&&mpOrganic()}
   const _re=renderEnemy;renderEnemy=function(){_re();ctl()};ctl();
   // lanterna da Fran
   const FR=1;
@@ -2698,12 +2709,22 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
       if(!l.dataset.base)l.dataset.base=l.style.filter;l.style.filter=k>.02?`${l.dataset.base} brightness(${1+k*.9}) sepia(${k*.5}) drop-shadow(0 0 ${Math.round(4+k*16)}px rgba(255,140,40,${(k*.9).toFixed(2)}))`:l.dataset.base})},120);
   const css=document.createElement('style');css.textContent=`
   #app.combate #cbCtl{display:none!important}
+  #critFx{position:absolute;left:0;right:0;top:300px;z-index:50;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+  #critFx small{font:italic 700 46px Grenze,serif;color:#ffd79a;letter-spacing:.06em;text-shadow:0 3px 6px #000,0 0 24px #ff8a1e}
+  #critFx b{font:900 220px/1 Grenze,serif;color:#fff4dc;-webkit-text-stroke:4px #7a1c24;text-shadow:0 8px 0 #3a0a10,0 0 60px #ff5a3a,0 0 18px #000}
+  #app.frozen #background,#app.frozen #actors,#app.frozen #stage .sg-pic{filter:grayscale(.85) contrast(1.25) brightness(1.1)}
   #app.combate #histBox #history{margin-top:0}
-  #stage .sg-stats{align-items:center;pointer-events:auto}
-  #stage .sg-stats .sgb{font:700 15px/1 Grenze,serif;color:#efe2c4;background:#0b1128b3;border:1px solid #dccaa399;border-radius:999px;min-width:26px;height:26px;padding:0 8px;cursor:pointer}
-  #stage .sg-stats .sgb.hpm{margin-right:-18px}#stage .sg-stats .sgb.hpp{margin-left:-18px}
-  #stage .sg-stats .sgb.atk{color:#fff4dc;background:linear-gradient(180deg,#a8283acc,#6e1220cc);padding:0 12px}
-  #stage .sg-stats .sgb:hover{border-color:#efe2c4}`;
+  #stage .sg-info{pointer-events:auto}
+  #stage .sgCtl{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);white-space:nowrap;display:flex;gap:10px;justify-content:center;margin-bottom:8px;opacity:0;translate:0 6px;transition:opacity .25s,translate .25s;pointer-events:none}
+  #stage .sg-info:hover .sgCtl,#stage .sgCtl:focus-within,#app.editing #stage .sgCtl{opacity:1;translate:0 0;pointer-events:auto}
+  #stage .sgp{position:relative;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;font:600 17px Grenze,serif;color:#3a2410;cursor:pointer}
+  #stage .sgp.grp{padding:0 8px;cursor:default}
+  #stage .sgp.grp b{font-weight:600;padding:0 2px}
+  #stage .sgp.grp button{width:30px;height:30px;border-radius:50%;border:1px solid #8a6a3a99;background:#fff6df88;color:#3a2410;font:700 18px/1 Grenze,serif;cursor:pointer}
+  #stage .sgp.grp button:hover{background:#fff6df}
+  #stage .sgp.atk{color:#7a1c24;font-weight:700}
+  #stage .sgp.atk svg:not(.orgsvg){width:18px;height:18px}
+  #stage .sgp.end{color:#5a3a14}`;
   document.head.append(css)})();
 </script></body>
 </html>
