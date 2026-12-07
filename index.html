@@ -1857,5 +1857,51 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   document.head.append(css);
 })();
 </script>
+<script>
+// 9. Apresentação de chefe: o retrato do inimigo entra grande no meio da cena e voa para o cartão
+(function(){
+  const ov=document.createElement('div');ov.id='bossIntro';ov.hidden=true;
+  ov.innerHTML='<div class="bi-shade"></div><div class="bi-card"><div class="bi-pic"><img class="bi-img" alt=""><img class="bi-aro" src="img/aro-orbe.webp" alt=""></div><div class="bi-name"></div><div class="bi-stats"></div></div>';
+  $('app').append(ov);
+  let busy=false,prevOn=state.enemy.on;
+  function boom(){try{if(!soundOn||!ctx)return;const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(32,t+1.2);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+1.4);o.connect(g).connect(master);o.start();o.stop(t+1.5)}catch(e){}}
+  function play(){
+    const e=state.enemy,pic=ENEMY_IMG[e.preset]||ENEMY_IMG.any;if(busy)return;busy=true;
+    ov.querySelector('.bi-img').src=pic||'';ov.querySelector('.bi-pic').classList.toggle('nopic',!pic);
+    ov.querySelector('.bi-name').textContent=e.name;
+    ov.querySelector('.bi-stats').textContent=`Defesa ${e.def} · Vida ${e.max} · Dano ${e.dmg}`;
+    const card=ov.querySelector('.bi-card');card.style.transform='';card.style.opacity='';
+    ov.hidden=false;$('app').classList.add('bossOn');ov.classList.remove('out');void ov.offsetWidth;ov.classList.add('in');boom();
+    setTimeout(()=>{
+      const pt=$('enemyPortrait').getBoundingClientRect(),pc=ov.querySelector('.bi-pic').getBoundingClientRect();
+      const sc=parseFloat(getComputedStyle($('app')).getPropertyValue('--scale'))||1;
+      const dx=((pt.left+pt.width/2)-(pc.left+pc.width/2))/sc,dy=((pt.top+pt.height/2)-(pc.top+pc.height/2))/sc,k=pt.width/pc.width;
+      card.style.transform=`translate(${dx}px,${dy}px) scale(${k})`;card.style.opacity='0';ov.classList.add('out');
+      setTimeout(()=>{ov.hidden=true;ov.classList.remove('in','out');$('app').classList.remove('bossOn');busy=false;$('enemyPortrait').classList.add('landed');setTimeout(()=>$('enemyPortrait').classList.remove('landed'),700)},900);
+    },2300);
+  }
+  window.bossIntro=play;
+  const _re=renderEnemy;renderEnemy=function(){_re();const on=state.enemy.on;if(on&&!prevOn&&!reduceMotion)setTimeout(play,60);prevOn=on};
+  const css=document.createElement('style');
+  css.textContent=`#bossIntro{position:absolute;inset:0;z-index:19;pointer-events:none}
+  #bossIntro .bi-shade{position:absolute;inset:0;background:radial-gradient(ellipse 45% 55% at 50% 48%,#05060c99,#05060ce6 70%);opacity:0;transition:opacity .5s}
+  #bossIntro.in .bi-shade{opacity:1}#bossIntro.out .bi-shade{opacity:0;transition:opacity .7s .1s}
+  #bossIntro .bi-card{position:absolute;left:50%;top:150px;width:560px;margin-left:-280px;display:flex;flex-direction:column;align-items:center;transform:scale(.6);opacity:0;transition:transform .9s cubic-bezier(.2,1.3,.4,1),opacity .5s}
+  #bossIntro.in .bi-card{transform:scale(1);opacity:1}
+  #bossIntro.out .bi-card{transition:transform .85s cubic-bezier(.6,0,.3,1),opacity .85s ease-in}
+  .bi-pic{position:relative;width:420px;height:420px}
+  .bi-img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;box-shadow:0 0 60px #000,0 0 0 4px #2a1a0a}
+  .bi-pic.nopic .bi-img{display:none}
+  .bi-aro{position:absolute;left:-192px;top:-190px;width:806px;height:806px;filter:drop-shadow(0 6px 10px #000c)}
+  #bossIntro.in .bi-img{animation:bossBreath 2.3s ease-in-out}
+  @keyframes bossBreath{0%{filter:brightness(2.2) saturate(.4)}25%{filter:brightness(1)}60%{filter:brightness(1.12)}100%{filter:brightness(1)}}
+  .bi-name{margin-top:26px;font:italic 700 64px/1 'EB Garamond',serif;color:#fff1cf;text-shadow:0 3px 0 #0009,0 0 22px #c62331,0 0 4px #000;letter-spacing:1px}
+  .bi-stats{margin-top:10px;font:600 22px Cinzel,serif;color:#f1d28a;text-shadow:0 2px 6px #000}
+  #app.bossOn #scene{opacity:0}
+  #enemyPortrait.landed{animation:landed .7s ease}
+  @keyframes landed{30%{transform:scale(1.15);box-shadow:0 0 0 3px #f1d28a,0 0 26px #e2bd6a}}`;
+  document.head.append(css);
+})();
+</script>
 </body>
 </html>
