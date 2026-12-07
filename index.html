@@ -6,9 +6,9 @@
 <title>3D&amp;T · A Academia da Névoa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <style>
-:root{--gold:#e2bd6a;--gold2:#c9a25a;--cream:#f1e6c8;--ink:#0b0d14;--blue:#5b8fe8;--orange:#e5873a;--ember:#f6c45a;--bad:#ff8a7a}
+:root{--tx:#2b1e12;--tx2:#5a4630;--plate:#1c1714;--goldtx:#e9c983;--parch:radial-gradient(ellipse 80% 70% at 50% 42%,#f2e7cb 0%,#e7d6b0 52%,#d3bc8b 100%);--gold:#e2bd6a;--gold2:#c9a25a;--cream:#f1e6c8;--ink:#0b0d14;--blue:#5b8fe8;--orange:#e5873a;--ember:#f6c45a;--bad:#ff8a7a}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:#05060a;color:var(--cream);font:20px 'EB Garamond',Georgia,serif;overflow:hidden}
@@ -29,10 +29,14 @@ button:disabled:hover{border-color:#c9a25a55;background:#11162499}
 #art{width:100%;height:100%;z-index:-5;transition:opacity .6s}
 #background{z-index:-4;background-size:cover;background-position:center}
 #shade{z-index:-3;background:radial-gradient(ellipse 58% 62% at 0% 100%,#05060cf0,#05060c99 45%,transparent 75%),radial-gradient(ellipse 58% 62% at 100% 100%,#05060cf0,#05060c99 45%,transparent 75%),linear-gradient(0deg,#05060cdd 0,#05060c88 17%,transparent 40%),linear-gradient(90deg,#05060cc8 0,#05060c55 14%,transparent 28%,transparent 72%,#05060c55 86%,#05060cc8 100%),radial-gradient(ellipse 30% 13% at 50% 70%,#05060c70,transparent 100%)}
-#actors{z-index:-2}
+#actors{z-index:3}
+#sheets{position:absolute;inset:0;z-index:2;pointer-events:none}
+#sheets .sheet{pointer-events:auto}
+header,#tipsBtn,#menuBtn,#map,#scene,#trayBox,#game,#histBox{z-index:4}
+#enemy{z-index:5}
 #mist{z-index:-1;background:radial-gradient(ellipse at 30% 92%,#c3c6d81c,transparent 55%),radial-gradient(ellipse at 75% 88%,#c3c6d814,transparent 50%);animation:mist 14s ease-in-out infinite alternate}
 @keyframes mist{to{transform:translateX(70px)}}
-.actor{position:absolute;bottom:0;height:930px;max-width:760px;object-fit:contain;filter:drop-shadow(0 20px 24px #000a);transform:translateX(-50%) scaleX(var(--flip,1));transition:left .4s,bottom .4s,height .4s}
+.actor{position:absolute;bottom:0;height:960px;max-width:760px;object-fit:contain;filter:drop-shadow(0 20px 24px #000a);transform:translateX(-50%) scaleX(var(--flip,1));transition:left .4s,bottom .4s,height .4s}
 .glass{background:linear-gradient(160deg,#161b2cd6,#0b0d14c7);border:1px solid #c9a25a40;border-radius:14px;box-shadow:0 18px 44px #000a,inset 0 1px 0 #ffffff12;backdrop-filter:blur(10px)}
 
 /* Topo */
@@ -173,17 +177,13 @@ h1{margin:0;font-size:41px;font-weight:500;letter-spacing:.3px;text-shadow:0 2px
 #trayBox{left:28px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #histBox{right:28px}
 #orns{position:absolute;inset:0;pointer-events:none;z-index:6}
-:root{--frame-slice:128;--frame-w:34px;--frame-out:10px;--frame-w-small:18px}
-#app.framed .glass{border:1px solid transparent;border-image:url(img/moldura.png) var(--frame-slice) / var(--frame-w) / var(--frame-out) stretch;border-radius:6px}
-#app.framed .sheet .head{margin-top:8px}
-#app.framed header .glass,#app.framed .pill,#app.framed #menuBtn,#app.framed #tipsBtn,#app.framed #menu{--frame-w:var(--frame-w-small);--frame-out:4px}
-.crestTop{position:absolute;width:150px;height:46px;background:var(--crest) no-repeat center/contain;filter:drop-shadow(0 3px 6px #000c)}
+:root{--frame-slice:128;--frame-w:18px;--frame-out:4px;--frame-w-small:14px}
+#app.framed .glass{border:1px solid transparent;border-image:url(img/moldura.png) var(--frame-slice) / var(--frame-w-small) / var(--frame-out) stretch;border-radius:6px}
 .mandala{position:absolute;left:50%;top:50%;width:216px;height:216px;margin:-108px 0 0 -108px;transform:scaleY(.58);pointer-events:none;z-index:0}
 .mandala i{position:absolute;inset:0;background:var(--mandala) no-repeat center/contain;opacity:.7;animation:mandalaSpin 120s linear infinite}
 @keyframes mandalaSpin{to{transform:rotate(360deg)}}
 #app.mandalaOn .tray::before,#app.mandalaOn .tray::after{display:none}
 .orn{position:absolute;width:48px;height:48px;background:var(--orn) no-repeat center/contain}
-#app.divider .head{border-bottom:0;padding-bottom:18px;background:var(--div) no-repeat center bottom/auto 14px}
 #app.divider #histBox h3::before{content:'';display:block;height:14px;margin-bottom:6px;background:var(--div) no-repeat center/auto 14px}
 #dicebox{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
 .tray{position:relative;width:236px;height:132px;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#262c42 0,#141826 60%,#0b0d14 100%);border:1px solid #c9a25a55;box-shadow:inset 0 6px 20px #000c,0 0 0 6px #0b0d1466;display:grid;place-items:center}
@@ -248,15 +248,124 @@ dialog input[type=range]{width:220px}
 dialog textarea{width:100%;height:250px;background:#0b0d14;border:1px solid #ffffff22;border-radius:6px;padding:8px}
 dialog .btns{display:flex;gap:10px;margin:14px 0}
 #app.cinema .ui,#app.cinema #tips,#app.cinema #orns{visibility:hidden}
-#app.clear .glass{background:#0b0d1429;backdrop-filter:blur(2px);box-shadow:none;border-color:#c9a25a3a}
-#app.clear .glass,#app.clear .glass input,#app.clear .glass button,#app.clear .glass summary{text-shadow:0 1px 2px #000,0 0 5px #000d}
-#app.clear .sheet.active{box-shadow:0 0 24px color-mix(in srgb,var(--accent) 25%,transparent)}
-#app.clear .tray{background:radial-gradient(ellipse at 50% 45%,#262c4270 0,#14182660 60%,#0b0d1440 100%);box-shadow:inset 0 6px 20px #0008}
-#app.clear #menu{background:#0b0d142e;backdrop-filter:blur(3px)}
-#app.clear #fagMenu,#app.clear #freePop{background:#0b0d14e6}
-#app.clear #roll{text-shadow:0 1px 2px #0009}
 #exitCinema{position:absolute;right:24px;top:24px;display:none}
 #app.cinema #exitCinema{display:block}
+/* ───── Tema: pergaminho + molduras douradas ───── */
+.glass{backdrop-filter:none}
+header .pill,#tipsBtn,#menuBtn{background:linear-gradient(180deg,#261e19f5,#15100df5);border:1px solid #b8892f;color:var(--goldtx);box-shadow:0 10px 26px #000a}
+.campaign .lbl,.fagpill .lbl{color:#c9a25a;opacity:1;font-family:Cinzel,serif;font-size:14px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+#campaign{font-family:Cinzel,serif;font-weight:600;font-size:22px;letter-spacing:.6px;color:var(--goldtx);width:300px}
+.campaign>.ic:first-child,.pen{color:#c9a25a}
+#sound{color:var(--goldtx);border-right-color:#c9a25a44;font-family:Cinzel,serif;font-size:14px;font-weight:600;letter-spacing:.6px}
+#volLabel{color:var(--goldtx);font-family:Cinzel,serif;font-size:15px}
+#fagUse{background:#2a221c;border-color:#b8892f;color:var(--goldtx);font-family:Cinzel,serif;font-size:13px}
+#fagUse:hover{background:#3a2f26}
+#tipsBtn{color:var(--goldtx);font-family:Cinzel,serif;font-weight:700}
+#tipsBtn:hover,#menuBtn:hover{background:#2a221c;border-color:var(--gold)}
+.pp{background:var(--parch);color:var(--tx);border:3px solid #3a2a1a;border-radius:6px;box-shadow:inset 0 0 30px #6e4b1e66,0 16px 36px #000b;backdrop-filter:none}
+#freePop.pp{background:var(--parch)}
+#app.framed .pp{border:var(--frame-w) solid transparent;border-image:url(img/moldura.png) var(--frame-slice) / var(--frame-w) / 0 stretch;background:var(--parch) padding-box,linear-gradient(#1c1714,#1c1714) border-box;border-radius:0}
+.pp button{background:#f4e9cf;border:1px solid #6b5236;color:var(--tx)}
+.pp button:hover{background:#fff6de;border-color:#2b1e12}
+.pp button:disabled:hover{background:#f4e9cf;border-color:#6b5236}
+.iic{width:26px;height:26px;flex:none;display:inline-grid;place-items:center;color:#3a2a1a}
+.iic .ic{width:22px;height:22px;color:inherit;stroke-width:1.7}
+.iic img{width:26px;height:26px;object-fit:contain}
+/* fichas */
+.sheet{width:356px;top:188px;max-height:648px;padding:10px 12px 12px}
+.sheet[data-i="0"]{left:20px;padding-right:48px}
+.sheet[data-i="1"]{right:20px;padding-left:48px}
+.sheet::before{display:none}
+.sheet.active{box-shadow:inset 0 0 30px #6e4b1e66,0 0 0 2px var(--accent),0 0 28px color-mix(in srgb,var(--accent) 45%,transparent)}
+.head{background:linear-gradient(180deg,#2a221c,#16110e);border:1px solid #b8892f;padding:5px 8px 5px 4px;margin:0 0 9px;border-radius:2px;box-shadow:inset 0 0 0 2px #16110e,inset 0 0 0 3px #c9a25a40}
+.name{font-family:Cinzel,serif;font-weight:700;font-size:19px;letter-spacing:1.4px;text-transform:uppercase;color:var(--goldtx);padding:0 0 0 6px;text-align:center}
+.attr{grid-template-columns:62px 1fr 20px 26px 20px;gap:0 4px;height:31px;border-bottom:1px solid #5a463022}
+.pp .atl{display:flex;align-items:center;gap:3px;white-space:nowrap;background:transparent;border:0;color:var(--tx);font-family:Cinzel,serif;font-size:14px;font-weight:700;padding:0 3px 0 1px;border-radius:3px;height:28px}
+.pp .atl:hover,.pp .atl:focus-visible{background:#1c1714;color:var(--goldtx);text-shadow:none}
+.pp .atl:hover .iic img{filter:invert(1) sepia(1) saturate(2.5) brightness(.95)}
+.attr .alab{font-family:Cinzel,serif;font-size:12.5px;font-weight:700;letter-spacing:.2px;text-transform:uppercase;color:var(--tx)}
+.pp .astep{width:20px;height:20px;font-size:14px;border-radius:4px}
+.pp .attr input{width:26px;background:transparent;border:1px solid transparent;color:var(--tx);font-size:20px;font-weight:600}
+.pp .attr input:hover,.pp .attr input:focus{border-color:#6b5236;background:#fbf3df}
+.pp .pts{color:var(--tx2);font-size:15px}
+.pp .pts b{color:#8a3b12}
+.pp .pts.over b{color:#a01d2c}
+.pp .acts .mini{font-family:Cinzel,serif;font-size:12px;font-weight:700;letter-spacing:.3px;padding:3px 7px}
+.rtop .iic{width:24px;height:24px}
+.rtop .iic img{width:24px;height:24px}
+.hp .rtop .iic{color:#8e2230}.mp .rtop .iic{color:#4f3a8a}
+.rname{font-family:Cinzel,serif;font-size:14px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+.pp .rtop strong{color:var(--tx);font-weight:600}
+.pp .track{background:#d8c49c;border:1px solid #3a2a1a;height:13px;border-radius:2px}
+.pp .track::after{background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#ead9b3 calc(10% - 2px) 10%)}
+.pp .fill{background:linear-gradient(180deg,#a8323f,#8e2230)}
+.pp .mp .fill{background:linear-gradient(180deg,#664fae,#4f3a8a)}
+.pp details{border:1px solid #6b523688;background:#fbf3df55;border-radius:4px}
+.pp summary{font-family:Cinzel,serif;font-size:14px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--tx);padding:3px 10px 3px 6px}
+.pp summary .iic{width:24px;height:24px}
+.pp summary .caret{color:var(--tx2)}
+.pp details textarea{background:#fbf3df;border:1px solid #6b523666;color:var(--tx)}
+.pp .quick{background:linear-gradient(180deg,#2a221c,#16110e);border:1px solid #b8892f;color:var(--goldtx);font-family:Cinzel,serif;font-size:18px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase}
+.pp .quick:hover{background:#2f261f;border-color:var(--gold)}
+.pp .quick .iic{color:var(--goldtx)}
+.pp .quick .iic img,.pp .chip[aria-pressed=true] .iic img{filter:invert(1) sepia(1) saturate(2.5) brightness(.95)}
+.pp .revive{background:#f4e9cf;border-color:#8e2230;color:#8e2230;font-family:Cinzel,serif;font-weight:700}
+/* mapa */
+#map text{fill:#2b1e12;font-family:Cinzel,serif;font-weight:700;font-size:19px}
+/* cena */
+#scene{top:668px;gap:7px}
+.title{margin-left:-44px;gap:16px}
+.banner{display:flex;flex-direction:column;align-items:center}
+h1{font-family:Cinzel,serif;font-weight:700;font-size:30px;letter-spacing:2.2px;text-transform:uppercase;color:var(--goldtx);text-shadow:none;padding:7px 36px 11px;background:linear-gradient(180deg,#2a221c,#16110e);border:1px solid #b8892f;box-shadow:inset 0 0 0 3px #16110e,inset 0 0 0 4px #c9a25a55,0 10px 26px #000b}
+.ribbon{position:relative;z-index:1;margin-top:-9px;padding:1px;background:#6b5236;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 50%,100% 100%,0 100%,12px 50%)}
+.ribbon span{display:block;padding:1px 30px 2px;background:var(--parch);color:var(--tx);font-style:italic;font-size:18px;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 50%,100% 100%,0 100%,12px 50%)}
+.note{width:820px}
+/* cantos e faixa */
+.corner{width:300px;height:216px;padding:8px 10px;bottom:20px}
+#trayBox{left:20px}
+#histBox{right:20px}
+.pp .tray{background:radial-gradient(ellipse at 50% 42%,#f6ecd2 0,#e3d0a6 62%,#c4a66f 100%);border:1px solid #6b5236;box-shadow:inset 0 4px 14px #6e4b1e66}
+.pp .tray::before{border-color:#6b523666}
+.pp .tray::after{border-color:#6b523633}
+.mandala i{filter:sepia(1) saturate(.7) brightness(.42) contrast(1.35);opacity:.8}
+.pp #result{color:var(--tx);font-weight:600}
+.pp #result.fail{color:#8e2230}
+.pp #result.crit{color:#7a5a10;text-shadow:none}
+.history h3{font-family:Cinzel,serif;font-weight:700;font-size:15px;letter-spacing:1.2px;text-transform:uppercase;color:var(--tx);text-align:center}
+.pp .entry{color:var(--tx);font-size:16px}
+.pp .entry.fail span{color:#8e2230}
+.pp .empty{color:var(--tx2);text-align:center}
+#game{top:878px;height:auto;padding:8px 12px 8px 14px}
+.clbl{font-family:Cinzel,serif;font-size:13px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--tx);width:106px}
+.pp .chip{background:#f4e9cf;border:1px solid #6b5236;color:var(--tx);font-weight:600}
+.pp .chip small{color:var(--tx2);opacity:1}
+.pp .chip[aria-pressed=true]{background:linear-gradient(180deg,#2a221c,#16110e);color:var(--goldtx);border-color:var(--pc);box-shadow:0 0 0 1px var(--pc),0 0 10px color-mix(in srgb,var(--pc) 40%,transparent)}
+.pp .chip[aria-pressed=true] small{color:#c9a25a}
+.pp .chip.foe{border-color:#8e2230;color:#8e2230}
+.pp .chip.foe[aria-pressed=true]{color:var(--goldtx)}
+/* inimigo */
+#enemy{left:50%;transform:translateX(-50%);top:136px;width:272px;padding:10px 12px 12px}
+#enemy select{background:#f4e9cf url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M0 0h12L6 8z' fill='%233a2a1a'/%3E%3C/svg%3E") no-repeat right 11px center/11px 7px;color:var(--tx);border-color:#6b5236;font-family:Cinzel,serif;font-size:13px;font-weight:700}
+#enemyName{color:var(--tx);font-family:Cinzel,serif;font-weight:700;font-size:17px;letter-spacing:.8px;text-transform:uppercase;text-align:center}
+#enemy .stats{color:var(--tx2);font-family:Cinzel,serif;font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+#enemy .stats input{color:var(--tx);font-family:'EB Garamond',Georgia,serif;font-weight:600}
+#enemy.custom #enemyName,#enemy.custom .stats input{border-color:#6b5236;background:#fbf3df}
+#enemyHit{color:#8e2230;font-weight:600}
+#enemyAtk{border-color:#8e2230;color:#8e2230;font-family:Cinzel,serif;font-weight:700;font-size:15px}
+#enemy .rtop .ic{color:#8e2230}
+/* menus e diálogos */
+#menu{width:320px}
+#fagMenu small{opacity:.8}
+#fagMenu button,#menu button{font-size:18px}
+dialog{background:var(--parch);color:var(--tx);border:3px solid #3a2a1a;box-shadow:inset 0 0 30px #6e4b1e66}
+dialog h3{font-family:Cinzel,serif;font-weight:700}
+dialog button{background:#f4e9cf;border:1px solid #6b5236;color:var(--tx)}
+dialog button:hover{background:#fff6de;border-color:#2b1e12}
+dialog textarea{background:#fbf3df;color:var(--tx);border-color:#6b5236}
+/* painéis transparentes (opcional, menu) */
+#app.clear .pp{background:rgba(238,226,198,.64) padding-box,linear-gradient(#1c1714c0,#1c1714c0) border-box;backdrop-filter:blur(3px)}
+#app.clear:not(.framed) .pp{background:rgba(238,226,198,.64)}
+#app.clear header .pill,#app.clear #tipsBtn,#app.clear #menuBtn{background:#1c1714b8}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -275,6 +384,16 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
   <symbol id="i-notes" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></symbol>
   <symbol id="i-caret" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 8h14l-7 9z"/></symbol>
   <symbol id="i-dice" viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/><g fill="currentColor" stroke="none"><circle cx="12" cy="7.2" r="1.15"/><circle cx="6.6" cy="11.6" r="1"/><circle cx="9.3" cy="16.4" r="1"/><circle cx="15" cy="13.3" r="1"/><circle cx="17.6" cy="16.3" r="1"/></g></symbol>
+  <symbol id="i-k-F" viewBox="0 0 24 24"><path d="M4.5 19.5L16 8"/><path d="M13.6 3.8c3.6-.4 6.9 2.9 6.6 6.6-1.9-1.3-4-1.4-5.6-.2L11.7 7.3c1.2-1.6 1.1-2.4 1.9-3.5z"/><path d="M3.2 20.8l2.2-2.2"/></symbol>
+  <symbol id="i-k-H" viewBox="0 0 24 24"><path d="M12 2.2l2.1 7.7 7.7 2.1-7.7 2.1-2.1 7.7-2.1-7.7L2.2 12l7.7-2.1z"/><circle cx="12" cy="12" r="1.6"/><path d="M5.6 5.6l2.6 2.6M18.4 5.6l-2.6 2.6M5.6 18.4l2.6-2.6M18.4 18.4l-2.6-2.6"/></symbol>
+  <symbol id="i-k-R" viewBox="0 0 24 24"><path d="M1.8 20L9 7.5l3.6 6 2.6-3.7L22.2 20z"/><path d="M7.2 10.6L9 12l1.6-1.4"/><path d="M5.5 20l3-5"/></symbol>
+  <symbol id="i-k-A" viewBox="0 0 24 24"><path d="M12 2.5l7.5 3v6.2c0 4.6-3.2 8.2-7.5 9.8-4.3-1.6-7.5-5.2-7.5-9.8V5.5z"/><path d="M12 6v12M7.5 10.5h9"/></symbol>
+  <symbol id="i-k-PdF" viewBox="0 0 24 24"><path d="M12 2.5c1 3.2 5.6 5.4 5.6 10.7a5.6 5.6 0 01-11.2 0c0-2.7 1.3-4.3 2.6-5.4.2 1.9 1 3 2.1 3.4-.4-2.9.3-5.9.9-8.7z"/><path d="M12 20a2.4 2.4 0 01-2.4-2.4c0-1.6 1.4-2.5 2.4-3.8 1 1.3 2.4 2.2 2.4 3.8A2.4 2.4 0 0112 20z"/></symbol>
+  <symbol id="i-k-vida" viewBox="0 0 24 24"><path d="M12 20.2s-7.4-4.5-9-9.2C1.9 7.6 4.1 4.6 7.3 4.6c2 0 3.5 1.1 4.7 2.7 1.2-1.6 2.7-2.7 4.7-2.7 3.2 0 5.4 3 4.3 6.4-1.6 4.7-9 9.2-9 9.2z"/><path d="M8 9.5c.4-1 1.2-1.6 2.2-1.8"/></symbol>
+  <symbol id="i-k-magia" viewBox="0 0 24 24"><path d="M14.5 3.5a8.5 8.5 0 100 17 7 7 0 010-17z"/><path d="M18.5 7.2l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
+  <symbol id="i-k-dado" viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/><g fill="currentColor" stroke="none"><circle cx="12" cy="7.2" r="1.15"/><circle cx="6.6" cy="11.6" r="1"/><circle cx="9.3" cy="16.4" r="1"/><circle cx="15" cy="13.3" r="1"/><circle cx="17.6" cy="16.3" r="1"/></g></symbol>
+  <symbol id="i-k-itens" viewBox="0 0 24 24"><path d="M7.5 8h9l3 4.2V18a3 3 0 01-3 3h-9a3 3 0 01-3-3v-5.8z"/><path d="M9 8c0-2.2 1.3-3.4 3-3.4S15 5.8 15 8"/><path d="M4.5 12.2h15M12 12.2v3"/></symbol>
+  <symbol id="i-k-notas" viewBox="0 0 24 24"><path d="M7 4h11a2 2 0 012 2v1.5H9"/><path d="M7 4a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7.5"/><path d="M9 11h7M9 14.5h7M9 18h4"/></symbol>
 </svg>
 
 <div id="app">
@@ -328,7 +447,7 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
   </header>
   <button id="tipsBtn" class="glass ui" aria-pressed="false" title="Mostrar ou esconder as dicas (tecla ?)">?</button>
   <button id="menuBtn" class="glass ui" aria-label="Menu" aria-expanded="false" title="Menu: combate, mapa, sessão, imagens e arquivos"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
-  <div id="fagMenu" class="glass ui" hidden>
+  <div id="fagMenu" class="glass pp ui" hidden>
     <button data-f="die">Dado extra grátis<small>A próxima rolagem ganha +1 dado, sem gastar Magia.</small></button>
     <button data-f="heal">Curar 3 do parceiro<small>Cura quem não está destacado agora.</small></button>
     <button data-f="reroll">Refazer última rolagem<small>Rola de novo os mesmos dados.</small></button>
@@ -338,7 +457,7 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
 
   <svg id="map" class="ui" viewBox="600 490 730 140" aria-label="Mapa da campanha"></svg>
 
-  <section id="enemy" class="glass ui" hidden aria-label="Inimigo">
+  <section id="enemy" class="glass pp ui" hidden aria-label="Inimigo">
     <div class="row">
       <select id="enemyPreset" title="Escolha o inimigo" aria-label="Inimigo"><option value="golem">Golem de pedra</option><option value="cervo">Rei Cervo de Névoa</option><option value="custom">Personalizado</option></select>
       <button id="enemyClose" class="x" title="Fechar combate" aria-label="Fechar combate">×</button>
@@ -359,13 +478,12 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
     <div class="title">
       <svg class="crest" viewBox="0 0 58 68" aria-hidden="true">
         <defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9c983"/><stop offset="1" stop-color="#8d6a32"/></linearGradient></defs>
-        <path d="M29 2 L55 11 V33 C55 50 43 61 29 66 C15 61 3 50 3 33 V11Z" fill="#141a2b" stroke="url(#cg)" stroke-width="2.5"/>
+        <path d="M29 2 L55 11 V33 C55 50 43 61 29 66 C15 61 3 50 3 33 V11Z" fill="#1c1714" stroke="url(#cg)" stroke-width="2.5"/>
         <path d="M29 8 L49 15 V33 C49 46 40 55 29 59 C18 55 9 46 9 33 V15Z" fill="none" stroke="#c9a25a66" stroke-width="1"/>
         <g stroke="url(#cg)" stroke-width="2.6" stroke-linecap="round"><path d="M29 18 V50M17 26 L41 42M41 26 L17 42"/></g>
-        <circle cx="29" cy="34" r="5" fill="#141a2b" stroke="url(#cg)" stroke-width="2"/>
+        <circle cx="29" cy="34" r="5" fill="#1c1714" stroke="url(#cg)" stroke-width="2"/>
       </svg>
-      <div class="tag"><span id="sceneNum"></span></div>
-      <h1 id="sceneName"></h1>
+      <div class="banner"><h1 id="sceneName"></h1><div class="ribbon"><span id="sceneNum"></span></div></div>
     </div>
     <div class="note">
       <textarea id="notes" maxlength="300" aria-label="Cena atual" placeholder="O que está acontecendo?" title="Anotações desta cena. Cada cena guarda as suas."></textarea>
@@ -373,14 +491,14 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
     </div>
   </section>
 
-  <section id="trayBox" class="glass ui corner" aria-label="Dados">
+  <section id="trayBox" class="glass pp ui corner" aria-label="Dados">
     <div id="dicebox">
       <div class="tray"><div id="dice"></div></div>
       <div id="result" aria-live="polite">Escolha os dados e role.</div>
     </div>
   </section>
 
-  <section id="game" class="glass ui" aria-label="Rolagem">
+  <section id="game" class="glass pp ui" aria-label="Rolagem">
     <div class="rows">
       <div class="crow" title="Atributo somado aos dados"><span class="clbl">Atributo</span><div id="chipsAttr" class="chips" role="group" aria-label="Atributo"></div></div>
       <div class="crow" title="1 dado é grátis. Cada dado extra gasta 1 de Magia (máx 3)."><span class="clbl">Dados</span><div id="chipsDice" class="chips" role="group" aria-label="Dados"></div></div>
@@ -389,11 +507,11 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
     <button id="roll" title="Rola por quem está destacado (Espaço)"><svg class="ic" aria-hidden="true"><use href="#i-dice"/></svg><span>Rolar</span><span style="display:flex;align-items:center;gap:6px"><span class="who"></span><span id="extraTag" hidden title="Dado extra grátis da Fagulha">+1</span></span></button>
   </section>
 
-  <section id="histBox" class="glass ui corner history" aria-label="Últimas jogadas"><h3>Últimas Jogadas</h3><div id="history"></div></section>
-  <div id="freePop" class="glass ui" hidden role="dialog" aria-label="Dados livres"></div>
+  <section id="histBox" class="glass pp ui corner history" aria-label="Últimas jogadas"><h3>Últimas Jogadas</h3><div id="history"></div></section>
+  <div id="freePop" class="glass pp ui" hidden role="dialog" aria-label="Dados livres"></div>
   <div id="orns" aria-hidden="true"></div>
 
-  <aside id="menu" class="glass ui" hidden>
+  <aside id="menu" class="glass pp ui" hidden>
     <button id="combat" title="Mostra ou esconde o cartão do inimigo">Combate</button>
     <button id="unlockMap" title="Libera ou trava as cenas 6 a 10">Destravar mapa</button>
     <button id="newSession" title="Libera o descanso de novo para os dois">Nova sessão</button>
@@ -429,7 +547,7 @@ const imageURL=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Z
 const sumAttrs=a=>Object.keys(attrs).reduce((t,k)=>t+(a[k]||0),0);
 const maxOf=p=>p.attrs.R*5;
 const outcome=r=>!r.diff||!r.faces.length?'':r.total>=r.diff+3?'crit':r.total>=r.diff?'ok':'fail';
-const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',x:i?85:15,y:0,size:930,flip:false,locked:false,rested:false});
+const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',x:i?77:25,y:0,size:960,flip:false,locked:false,rested:false});
 const fresh=()=>({campaign:'A Academia da Névoa',scene:1,active:0,attribute:'H',sides:6,count:1,free:false,diff:0,fagulhas:0,extraDie:0,unlocked:false,
   visited:{1:true},enemy:{on:false,preset:'golem',...ENEMIES.golem,hp:ENEMIES.golem.max},notes:{},images:{},players:['Mauricio','Fran'].map(freshPlayer),history:[]});
 function validate(raw){
@@ -455,8 +573,8 @@ function validate(raw){
     let faces=r.faces.slice(0,4).map(v=>clamp(v,1,+r.sides)),bonus=clamp(r.bonus,0,5);
     return {player:clamp(r.player,0,1),name:str(r.name,30),attr:r.attr,sides:+r.sides,faces,bonus,total:faces.length?faces.reduce((a,b)=>a+b,bonus):0,diff:clamp(r.diff,0,30),note:str(r.note,80)}});
   return s}
-function charPos(p,i){let x=clamp(p.x??(i?85:15),0,100),y=clamp(p.y??0,0,500),size=clamp(p.size??930,100,1000);
-  if((x===(i?75:25)&&size===900)||(x===(i?68:32)&&size===730))return {x:i?85:15,y:0,size:930};
+function charPos(p,i){let x=clamp(p.x??(i?77:25),0,100),y=clamp(p.y??0,0,500),size=clamp(p.size??960,100,1000);
+  if((x===(i?85:15)&&size===930)||(x===(i?75:25)&&size===900)||(x===(i?68:32)&&size===730))return {x:i?77:25,y:0,size:960};
   return {x,y,size}}
 function makeRoll(s,player,attr,sides,n,diff,note=''){
   let p=s.players[player],faces=Array.from({length:n},()=>1+Math.floor(Math.random()*sides)),bonus=p.attrs[attr];
@@ -477,8 +595,8 @@ window.SCENE_IMAGES={};
 // 3. Interface, persistência e áudio
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
-let state=fresh(),volume=50,tipsOn=false,clearOn=true;
-try{clearOn=localStorage.getItem('rpg3dt.clear')!=='0'}catch(e){}
+let state=fresh(),volume=50,tipsOn=false,clearOn=false;
+try{clearOn=localStorage.getItem('rpg3dt.clear')==='1'}catch(e){}
 try{const saved=localStorage.getItem('rpg3dt.v1');if(saved)state=validate(JSON.parse(saved));volume=clamp(localStorage.getItem('rpg3dt.volume')??50,0,100);tipsOn=localStorage.getItem('rpg3dt.tipsSeen')===null}catch(e){tipsOn=true}
 let toastTimer;
 function notice(t){$('toast').textContent=t+' ×';$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,9000)}
@@ -517,25 +635,29 @@ const found={scene:{},actor:{}};
 function probe(urls){return new Promise(res=>{let k=0;const next=()=>{if(k>=urls.length)return res('');const u=urls[k++],img=new Image();img.onload=()=>res(u);img.onerror=next;img.src=u};next()})}
 function loadAssets(){
   for(let n=1;n<=10;n++)probe(['webp','jpg','png'].map(e=>`img/cena-${n}.${e}`)).then(u=>{if(!u)return;found.scene[n]=u;if(state.scene===n)renderScene()});
-  [0,1].forEach(i=>probe([`img/personagem-${i+1}.png`,`img/personagem-${i+1}.webp`]).then(u=>{if(u){found.actor[i]=u;renderActors()}}));
+  [0,1].forEach(i=>probe([`img/personagem-${i+1}-full.png`,`img/personagem-${i+1}-full.webp`,`img/personagem-${i+1}.png`,`img/personagem-${i+1}.webp`]).then(u=>{if(u){found.actor[i]=u;renderActors()}}));
+  probe(['img/pergaminho.jpg','img/pergaminho.webp','img/pergaminho.png']).then(u=>{if(!u)return;$('app').style.setProperty('--parch',`url("${u}") center/cover`)});
+  ICON_KEYS.forEach(k=>probe([`img/icon-${k}.png`]).then(u=>{if(!u)return;ICON_URL[k]=u;document.querySelectorAll(`.iic[data-k="${k}"]`).forEach(fillIcon)}));
   probe(['img/ornamento-canto.png']).then(u=>{if(!u)return;ornOn=true;$('app').classList.add('ornate');$('app').style.setProperty('--orn',`url("${u}")`);renderTips()});
   probe(['img/moldura.png']).then(u=>{if(!u)return;$('app').classList.add('framed');renderOrn();renderTips()});
-  probe(['img/crest.png']).then(u=>{if(!u)return;crestOn=true;$('app').style.setProperty('--crest',`url("${u}")`);renderOrn()});
   probe(['img/mandala.png']).then(u=>{if(!u)return;$('app').classList.add('mandalaOn');$('app').style.setProperty('--mandala',`url("${u}")`);
     for(const t of document.querySelectorAll('.tray')){if(t.querySelector('.mandala'))continue;let m=el('div','mandala');m.append(el('i'));t.prepend(m)}});
   probe(['img/ornamento-divisor.png']).then(u=>{if(!u)return;$('app').classList.add('divider');$('app').style.setProperty('--div',`url("${u}")`);renderTips()});
 }
 // Ornamentos: 4 cantos por painel, desenhados numa camada por cima (não são cortados pelo scroll)
-let ornOn=false,crestOn=false;
+let ornOn=false;
+// Ícones de tinta: PNG da pasta img/ quando existe, senão SVG de traço
+const ICON_KEYS=['F','H','R','A','PdF','vida','magia','dado','itens','notas'],ICON_URL={};
+function fillIcon(s){let k=s.dataset.k;if(ICON_URL[k]){let im=el('img');im.src=ICON_URL[k];im.alt='';s.replaceChildren(im)}else s.replaceChildren(icon('k-'+k))}
+function inkIcon(k){let s=el('span','iic');s.dataset.k=k;s.setAttribute('aria-hidden','true');fillIcon(s);return s}
 const ORN_PANELS='#sheets .sheet,#game,#trayBox,#histBox,#enemy';
 function renderOrn(){
-  let box=$('orns');if(!ornOn&&!crestOn){box.replaceChildren();return}
+  let box=$('orns');if(!ornOn){box.replaceChildren();return}
   let corners=ornOn&&!$('app').classList.contains('framed');
   let a=$('app').getBoundingClientRect(),sc=a.width/1920,out=[];
   for(const pnl of document.querySelectorAll(ORN_PANELS)){
     let r=pnl.getBoundingClientRect();if(!r.width)continue;
     let x=(r.left-a.left)/sc,y=(r.top-a.top)/sc,w=r.width/sc,h=r.height/sc;
-    if(crestOn&&pnl.matches('#sheets .sheet,#game')){let c=el('i','crestTop');c.style.left=x+w/2-75+'px';c.style.top=y-40+'px';out.push(c)}
     if(corners)for(const [dx,dy,fx,fy] of [[-10,-10,1,1],[w-38,-10,-1,1],[-10,h-38,1,-1],[w-38,h-38,-1,-1]]){
       let o=el('i','orn');o.style.left=x+dx+'px';o.style.top=y+dy+'px';o.style.transform=`scale(${fx},${fy})`;out.push(o)}
   }
@@ -548,7 +670,7 @@ let sheetRefs=[];
 function buildSheets(){
   $('sheets').replaceChildren();sheetRefs=[];
   state.players.forEach((p,i)=>{
-    let R={},card=el('section','sheet glass');card.dataset.i=i;R.card=card;
+    let R={},card=el('section','sheet glass pp');card.dataset.i=i;R.card=card;
     let head=el('div','head'),name=field('input',p.name,30,v=>{p.name=v;renderActive();history()});
     name.className='name';name.setAttribute('aria-label','Nome do jogador '+(i+1));name.title='Nome do personagem';
     R.badge=el('span','badge','Desmaiado');R.badge.title='Vida 0. O parceiro pode reanimar.';
@@ -556,11 +678,11 @@ function buildSheets(){
     R.attrBox=el('div','attrs');R.inputs={};R.rows={};
     R.atl={};R.steps={};
     for(let k in attrs){
-      let row=el('div','attr'),inp=el('input'),lbl=el('span','',attrs[k]);
+      let row=el('div','attr'),inp=el('input'),lbl=el('span','alab',attrs[k]);
       inp.type='number';inp.min=k==='R'?1:0;inp.max=5;inp.setAttribute('aria-label',attrs[k]+' de '+(p.name||'Jogador '+(i+1)));
       lbl.title=k==='R'?'Resistência: mínimo 1. Vida e Magia máximas = R × 5.':attrs[k]+': de 0 a 5. Soma no teste.';
       inp.oninput=()=>setAttr(i,k,inp);inp.onblur=()=>inp.value=p.attrs[k];
-      let atl=button(k,()=>rollWith(i,k),'atl');atl.setAttribute('aria-label','Rolar com '+attrs[k]);
+      let atl=button('',()=>rollWith(i,k),'atl');atl.append(inkIcon(k),el('b','',k));atl.setAttribute('aria-label','Rolar com '+attrs[k]);
       let minus=button('−',()=>applyAttr(i,k,p.attrs[k]-1),'astep','Tirar 1 de '+attrs[k]),plus=button('+',()=>applyAttr(i,k,p.attrs[k]+1),'astep','Pôr 1 em '+attrs[k]);
       minus.setAttribute('aria-label','Menos 1 de '+attrs[k]);plus.setAttribute('aria-label','Mais 1 de '+attrs[k]);
       row.append(atl,lbl,minus,inp,plus);R.attrBox.append(row);R.inputs[k]=inp;R.rows[k]=row;R.atl[k]=atl;R.steps[k]=[minus,plus];
@@ -580,7 +702,7 @@ function buildSheets(){
       let change=d=>{p[key]=clamp(p[key]+d,0,maxOf(p));renderSheets();save()};
       let minus=button('−',()=>change(-1),'step','Menos 1 de '+label),plus=button('+',()=>change(1),'step','Mais 1 de '+label);
       minus.setAttribute('aria-label','Menos '+label);plus.setAttribute('aria-label','Mais '+label);
-      top.append(icon(ic),el('span','rname',label),minus,val,plus);
+      top.append(inkIcon(key==='hp'?'vida':'magia'),el('span','rname',label),minus,val,plus);
       track.append(fill);track.tabIndex=0;track.setAttribute('role','slider');track.setAttribute('aria-label',label);track.title=label+': clique na barra ou use as setas';
       track.onclick=e=>{let r=track.getBoundingClientRect(),m=maxOf(p),f=Math.ceil((e.clientX-r.left)/r.width*10)/10;p[key]=clamp(Math.round(f*m),0,m);renderSheets();save()};
       track.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();change(1)}else if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();change(-1)}};
@@ -588,10 +710,10 @@ function buildSheets(){
     }
     for(let [key,label,ic] of [['items','Itens','cube'],['notes','Anotações','notes']]){
       let d=el('details'),s=el('summary');s.title=label+' do personagem';
-      s.append(icon(ic),el('span','',label),icon('caret','caret'));
+      s.append(inkIcon(key==='items'?'itens':'notas'),el('span','',label),icon('caret','caret'));
       d.append(s,field('textarea',p[key],2000,v=>p[key]=v));d.addEventListener('toggle',renderTips);card.append(d);
     }
-    R.quick=el('button','quick');R.quick.append(icon('dice'),el('span','','Rolar'));R.quick.title='Rola por '+(p.name||'este jogador');
+    R.quick=el('button','quick');R.quick.append(inkIcon('dado'),el('span','','Rolar'));R.quick.title='Rola por '+(p.name||'este jogador');
     R.quick.onclick=()=>{setActive(i);doRoll()};
     R.revive=button('Reanimar',()=>revive(i),'revive');
     card.append(R.quick,R.revive);
@@ -661,8 +783,8 @@ function renderMap(){
   positions.forEach(([x,y],i)=>{
     let n=i+1,cur=n===state.scene,lock=isLocked(n),seen=!!state.visited[n];
     let g=svg('g',{class:'node'+(lock?' lock':''),'data-n':n,tabindex:0,role:'button','aria-label':'Cena '+n+': '+names[i]+(lock?' (travada)':''),transform:`translate(${x} ${y})`});
-    let fill=n===9?'#3b1219e6':n===10?'#291a45e6':seen?'#3a3020ee':'#121726e6';
-    let at={class:'shape',fill,stroke:cur?'#f0cf7d':n===9?'#c84a56':n===10?'#a77be0':seen?'#e2bd6a':'#c9a25a','stroke-width':cur?3:1.6};
+    let fill=n===9?'#ecd2cc':n===10?'#ddd3ee':seen?'#e8cf92':'#f1e5c6';
+    let at={class:'shape',fill,stroke:cur?'#f0cf7d':n===9?'#8e2230':n===10?'#4f3a8a':'#b8892f','stroke-width':cur?3.4:2.2};
     if(cur)g.append(svg('circle',{r:30,fill:'#e2bd6a',opacity:.35,filter:'url(#nodeGlow)'}),svg('circle',{r:30,fill:'none',stroke:'#e2bd6a','stroke-width':1.2,opacity:.55}));
     g.append(n>=9?svg('rect',{...at,x:-17,y:-17,width:34,height:34,transform:'rotate(45)'}):svg('circle',{...at,r:22}));
     let t=svg('text',{'text-anchor':'middle',y:7.5});t.textContent=n;g.append(t);
@@ -876,7 +998,7 @@ const TIPS=[
   {t:()=>sheetRefs[0]?.res.hp.track,s:'right',x:'Vida e Magia máx = Resistência × 5. Clique na barra ou use − +.'},
   {t:()=>$('fagPill'),s:'bottom',x:'Gestos a dois dão Fagulhas (máx 3). Usar: dado grátis, curar 3 ou refazer.'},
   {t:()=>$('map').querySelector('[data-n="9"]'),s:'top',x:()=>isLocked(9)?'Cenas 6 a 10 abrem depois das Catacumbas (5). Shift+clique força.':'Dourado = já visitado. ◆ = confronto.'},
-  {t:()=>state.enemy.on?$('enemy'):$('menuBtn'),s:()=>state.enemy.on?'top':'bottom-end',x:()=>state.enemy.on?'F ou PdF que iguala a Defesa causa dano = atributo + 2.':'Combate, mapa e nova sessão ficam no menu.'},
+  {t:()=>state.enemy.on?$('enemy'):$('menuBtn'),s:()=>state.enemy.on?'right':'bottom-end',x:()=>state.enemy.on?'F ou PdF que iguala a Defesa causa dano = atributo + 2.':'Combate, mapa e nova sessão ficam no menu.'},
   {t:()=>$('game'),s:'top-start',w:1,x:'Um toque escolhe. 1 dado é grátis; cada extra gasta 1 de Magia. Passar a meta por 3+ = ★.'},
   {t:()=>$('roll'),s:'right',x:'Rola por quem está destacado na ficha (Espaço).'},
   {t:()=>$('trayBox'),s:'right',x:'Atalhos: Espaço rola · Tab troca jogador · 1–0 cena · M som · ? dicas'},
