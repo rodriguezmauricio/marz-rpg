@@ -3084,5 +3084,42 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #enemyTrack:hover .t3 span,#stage .sg-bar:hover .t3 span{opacity:.75}.t3:hover span{opacity:1!important}.t3:active span{transform:scale(.88)}`;
   document.head.append(css)})();
 </script>
+<script>
+// ── 35 · Nível: o dos jogadores aparece ao lado do nome (clique sobe, botão direito desce).
+//        O do inimigo fica escondido; só a cor do nome diz a dificuldade: branco, laranja ou vermelho ──
+(()=>{
+  // nível base de cada inimigo; inimigos sem nível usam uma estimativa pela Vida base
+  const ELV={golem:2,cervo:4};
+  const lvOf=p=>Math.max(1,Math.min(99,+(p&&p.lv)||1));
+  const partyLv=()=>{const P=state.players||[];return P.length?P.reduce((a,p)=>a+lvOf(p),0)/P.length:1};
+  function enemyLv(e){if(!e)return 1;if(e.preset==='custom')return Number.isFinite(+e.lv)?+e.lv:Math.round(partyLv());
+    if(ELV[e.preset])return ELV[e.preset];const b=(typeof ENEMIES!=='undefined'&&ENEMIES[e.preset])||null;
+    if(b&&Number.isFinite(+b.lv))return +b.lv;return Math.max(1,Math.round(((b?b.max:e.max/RM())||6)/6))}
+  // tier: 0 igual ou abaixo (branco), 1 um pouco acima (laranja), 2 muito acima (vermelho)
+  const TIER=[['','Equilibrado ou mais fraco que vocês'],['dif-mid','Um pouco mais forte que vocês'],['dif-hi','Muito mais forte que vocês']];
+  function tier(){const d=enemyLv(state.enemy)-partyLv();return d>=3?2:d>=1?1:0}
+  function paintEnemy(){const t=tier(),[cls,tl]=TIER[t];
+    [document.querySelector('#stage .sg-name'),document.getElementById('enemyPreset'),document.getElementById('enemyName')].forEach(n=>{if(!n)return;
+      n.classList.remove('dif-mid','dif-hi');if(cls)n.classList.add(cls);n.title=tl})}
+  window.enemyTier=tier;
+  const _re=renderEnemy;renderEnemy=function(){_re();paintEnemy()};
+  function setLv(i,d){const p=state.players[i];if(!p)return;p.lv=Math.max(1,Math.min(99,lvOf(p)+d));try{hudUpdate()}catch(_){}try{renderEnemy()}catch(_){}save();try{notice(`${p.name||'Jogador'} agora é nível ${p.lv}.`)}catch(_){}}
+  function badges(){document.querySelectorAll('#sheets .sheet').forEach(sh=>{const i=+sh.dataset.i,p=state.players[i],n=sh.querySelector('.hud .hname');if(!p||!n)return;
+    let b=n.querySelector('.lvb');if(!b){b=document.createElement('button');b.type='button';b.className='lvb';b.title='Nível. Clique sobe 1, botão direito desce 1.';
+      b.onclick=e=>{e.preventDefault();e.stopPropagation();setLv(+sh.dataset.i,1)};
+      b.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();setLv(+sh.dataset.i,-1)};n.append(b)}
+    b.textContent='Nv '+lvOf(p)})}
+  if(window.hudUpdate){const _hu=hudUpdate;window.hudUpdate=function(){_hu();badges()}}
+  badges();paintEnemy();setTimeout(()=>{badges();paintEnemy()},600);
+  const css=document.createElement('style');css.textContent=`
+  .hud .hname .lvb{pointer-events:auto;cursor:pointer;margin:0 0 0 10px;padding:2px 8px 3px;vertical-align:middle;border-radius:10px;border:1px solid #dccaa3aa;background:#0b1128d9;color:#f3d98b;font:700 16px/1 Grenze,serif;font-style:normal;text-shadow:none;box-shadow:0 2px 6px #000a}
+  .hud.p1 .hname .lvb{margin:0 10px 0 0;float:none}
+  .hud .hname .lvb:hover{background:#1b2548}
+  .hud.p1 .hname{display:flex;flex-direction:row-reverse;justify-content:flex-start;align-items:center}
+  .hud.p0 .hname{display:flex;align-items:center}
+  #stage .sg-name.dif-mid,#enemyPreset.dif-mid,#enemyName.dif-mid{color:#ffab4a!important;text-shadow:0 2px 3px #000,0 0 14px #ff7a1a88}
+  #stage .sg-name.dif-hi,#enemyPreset.dif-hi,#enemyName.dif-hi{color:#ff4a4a!important;text-shadow:0 2px 3px #000,0 0 16px #ff1a1aaa}`;
+  document.head.append(css)})();
+</script>
 </body>
 </html>
