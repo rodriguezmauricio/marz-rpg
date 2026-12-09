@@ -1379,6 +1379,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
       case 'res':if(a.k==='hp'||a.k==='mp')p[a.k]=clamp(p[a.k]+clamp(a.d,-99,99),0,maxOf(p));break;
       case 'text':if(a.f==='name'){p.name=str(a.v,30);renderActive();history()}else if(a.f==='items'||a.f==='notes')p[a.f]=str(a.v,2000);syncSheetText(i);break;
       case 'rest':rest(i);break;
+      case 'fag':if(['die','heal','reroll'].includes(a.f)){state.active=i;renderSheets();spendFag(a.f)}break;   // Fagulha usada pelo celular: vale para os dois
       case 'revive':{const t=+a.target;if((t===0||t===1)&&state.players[t].hp<=0)revive(t);break}
       case 'roll':{
         if(rolling){push();return}
