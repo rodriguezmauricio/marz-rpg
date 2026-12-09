@@ -246,7 +246,7 @@ function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className
 
 // Botões "O que você faz?" (verbo + atributo) e a caixa da Fagulha
 const tiles={};
-ATTRS.forEach(([k,n,verb])=>{const b=el('button','paper',`<img src="img/icon-${k}.png" alt="" onerror="this.style.visibility='hidden'"><b>${verb}</b><small>${n} <em></em></small>`);
+ATTRS.forEach(([k,n,verb])=>{const b=el('button','paper',`<img src="img/icon-${k}.png" alt="" onerror="this.style.visibility='hidden'"><b>${n}</b><small>${verb} <em></em></small>`);
   b.dataset.k=k;b.onclick=()=>{attr=k;try{localStorage.setItem('marz.ficha.attr.'+me,k)}catch(e){}renderPlay()};$('acts').append(b);tiles[k]=b});
 const fagBtn=el('button','paper fag','<span class="fl"></span><b>Fagulha</b>');fagBtn.onclick=()=>openDrawer('fag');$('acts').append(fagBtn);
 
