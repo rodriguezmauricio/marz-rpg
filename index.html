@@ -3196,5 +3196,85 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #stage .sg-mana:hover .t3 span{opacity:.75}`;
   document.head.append(css)})();
 </script>
+<script>
+// ── 31 · Ficha rápida: clicar no nome do personagem no HUD abre a ficha dele no alto, do lado onde ele está;
+//        os personagens deslizam para o meio da cena. Itens e anotações dá para escrever direto aqui. ──
+(()=>{const $=id=>document.getElementById(id),app=$('app');
+  const DESC={F:'corpo a corpo · dano F+2',H:'esquiva, precisão',R:'Vida e Mana = R×5',A:'reduz dano recebido',PdF:'magia e distância · dano PdF+2'};
+  const qs=document.createElement('section');qs.id='quickSheet';qs.className='pp';qs.hidden=true;app.append(qs);
+  let open=-1,sig='',timer=null;
+  const actorsEl=()=>[...$('actors').children].filter(a=>a.offsetParent!==null||a.getClientRects().length);
+  const scaleOf=()=>app.getBoundingClientRect().width/1920||1;
+  function sideOf(i){const a=$('actors').children[i];if(!a)return i?'right':'left';const r=a.getBoundingClientRect(),A=app.getBoundingClientRect();
+    if(!r.width)return i?'right':'left';return (r.left+r.width/2-A.left)<A.width/2?'left':'right'}
+  function slide(on){const list=[...$('actors').children];list.forEach(a=>a.style.marginLeft='');
+    if(!on)return;
+    const A=app.getBoundingClientRect(),k=scaleOf(),cs=getComputedStyle($('actors')),m=new DOMMatrix(cs.transform),sx=parseFloat(cs.scale)||1,dir=(m.a<0)!==(sx<0)?-1:1;
+    const vis=list.filter(a=>a.getBoundingClientRect().width>0);
+    const c=vis.map(a=>{const r=a.getBoundingClientRect();return (r.left+r.width/2-A.left)/k});
+    const order=vis.map((a,j)=>j).sort((x,y)=>c[x]-c[y]);
+    const gap=vis.length>1?150:0;
+    order.forEach((j,n)=>{const target=960+(n-(order.length-1)/2)*2*gap,dx=(target-c[j])*dir;vis[j].style.marginLeft=Math.round(dx)+'px'})}
+  const lvOf=p=>Math.max(1,Math.min(99,+(p&&p.lv)||1));
+  function render(i){const p=state.players[i],m=maxOf(p)||0;
+    const box=document.createElement('div');box.className='qs-in';
+    const hd=el('div','qs-head');hd.append(el('h3','',p.name||'Jogador '+(i+1)),el('span','qs-lv','Nv '+lvOf(p)));
+    const x=el('button','qs-x','×');x.title='Fechar (Esc)';x.onclick=close;hd.append(x);box.append(hd);
+    const bars=el('div','qs-bars');
+    [['Vida',p.hp,'hp'],['Mana',p.mp,'mp']].forEach(([l,v,k])=>{const b=el('div','qs-bar '+k);const t=el('i');t.style.width=(m?Math.max(0,Math.min(1,v/m))*100:0)+'%';b.append(t,el('span','',l),el('b','',`${v}/${m}`));bars.append(b)});
+    box.append(bars);
+    const at=el('div','qs-attrs');
+    Object.keys(attrs).forEach(k=>{const r=el('div','qs-attr');r.title=attrs[k]+' · '+DESC[k]+' · clique para rolar';const im=document.createElement('img');im.src=`img/icon-${k}.png`;im.alt='';
+      const tx=el('div','');tx.append(el('b','',attrs[k]),el('small','',DESC[k]));r.append(im,tx,el('strong','',String(p.attrs[k])));
+      r.onclick=()=>{try{rollWith(i,k)}catch(e){}};at.append(r)});
+    box.append(at);
+    [['items','Itens','Itens que o mestre deu…'],['notes','Anotações','Pistas, nomes, lembretes…']].forEach(([f,l,ph])=>{const w=el('label','qs-txt');w.append(el('span','',l));
+      const ta=document.createElement('textarea');ta.value=p[f]||'';ta.placeholder=ph;ta.maxLength=2000;ta.dataset.f=f;
+      ta.oninput=()=>{p[f]=ta.value.slice(0,2000);const d=document.querySelector(`#sheets .sheet[data-i="${i}"]`);if(d){const t=d.querySelectorAll('textarea')[f==='items'?0:1];if(t)t.value=p[f]}clearTimeout(timer);timer=setTimeout(save,300)};
+      w.append(ta);box.append(w)});
+    const full=el('button','qs-full','Ficha completa');full.onclick=()=>{const j=i;close();window.openSheet&&openSheet(j)};box.append(full);
+    return box}
+  const sigOf=i=>{const p=state.players[i];return JSON.stringify([p.name,p.hp,p.mp,maxOf(p),p.attrs,lvOf(p)])};
+  function refresh(){if(open<0)return;const s=sigOf(open);if(s===sig)return;sig=s;
+    const f=document.activeElement,keep=f&&qs.contains(f)&&f.tagName==='TEXTAREA'?f.dataset.f:null,pos=keep?[f.selectionStart,f.selectionEnd]:null;
+    qs.replaceChildren(render(open));
+    if(keep){const t=qs.querySelector(`textarea[data-f="${keep}"]`);if(t){t.focus();try{t.setSelectionRange(...pos)}catch(e){}}}}
+  function show(i){if(open===i){close();return}
+    open=i;sig='';const side=sideOf(i);qs.className='pp '+side+' p'+i;qs.hidden=false;refresh();
+    app.classList.add('qs-open');slide(true);requestAnimationFrame(()=>qs.classList.add('in'))}
+  function close(){if(open<0)return;open=-1;qs.classList.remove('in');app.classList.remove('qs-open');slide(false);setTimeout(()=>{if(open<0)qs.hidden=true},260)}
+  window.mpQuickSheet=show;window.mpQuickClose=close;
+  setInterval(refresh,500);
+  document.addEventListener('click',e=>{const n=e.target.closest('.hud .hname');if(!n||e.target.closest('.lvb')||app.classList.contains('editing'))return;
+    const card=n.closest('.sheet');if(!card)return;e.stopPropagation();e.preventDefault();show(+card.dataset.i)},true);
+  document.addEventListener('pointerdown',e=>{if(open<0||qs.contains(e.target)||e.target.closest('.hud .hname')||e.target.closest('dialog')||e.target.closest('#menu'))return;close()},true);
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&open>=0)close()});
+  const css=document.createElement('style');css.textContent=`
+  #app .hud .hname{pointer-events:auto;cursor:pointer}
+  #app .hud .hname:hover{color:#ffe7a8}
+  #actors .actor{transition:left .4s,bottom .4s,height .4s,margin-left .5s cubic-bezier(.3,1.1,.4,1)}
+  #quickSheet{position:absolute;top:92px;width:640px;max-height:560px;overflow:auto;z-index:30;padding:22px 26px 20px;color:var(--ink);
+    opacity:0;transition:opacity .25s,translate .3s cubic-bezier(.3,1.1,.4,1);scrollbar-width:thin;scrollbar-color:#a8782f transparent}
+  #quickSheet.left{left:36px;translate:-30px 0}#quickSheet.right{right:36px;translate:30px 0}
+  #quickSheet.in{opacity:1;translate:0 0}
+  #quickSheet .qs-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  #quickSheet h3{font:italic 700 38px/1 Grenze,serif;margin:0}
+  #quickSheet .qs-lv{font:700 16px/1 Grenze,serif;color:#f3d98b;background:#0b1128d9;border:1px solid #dccaa3aa;border-radius:10px;padding:3px 9px}
+  #quickSheet .qs-x{margin-left:auto;width:38px;height:38px;border-radius:50%;border:1.5px solid #8a6a3a;background:#fff6df99;color:#4a2e12;font:700 26px/1 Grenze,serif;cursor:pointer}
+  #quickSheet .qs-bars{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  #quickSheet .qs-bar{position:relative;isolation:isolate;overflow:hidden;display:flex;justify-content:space-between;padding:5px 12px;border-radius:999px;border:1.5px solid #8a6a3a;background:#2b1e1218;font:600 19px Grenze,serif}
+  #quickSheet .qs-bar i{position:absolute;left:0;top:0;bottom:0;z-index:-1;transition:width .4s}
+  #quickSheet .qs-bar.hp i{background:linear-gradient(90deg,#c3121f88,#ff5a5288)}#quickSheet .qs-bar.mp i{background:linear-gradient(90deg,#2440b888,#6f8cff88)}
+  #quickSheet .qs-attrs{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px}
+  #quickSheet .qs-attr{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:8px;padding:3px 6px;border-bottom:1px solid #8a6a3a44;cursor:pointer;border-radius:6px}
+  #quickSheet .qs-attr:hover{background:#fff6df80}
+  #quickSheet .qs-attr img{width:40px;height:40px}#quickSheet .qs-attr b{display:block;font:700 17px/1.1 Grenze,serif}
+  #quickSheet .qs-attr small{font:italic 13px/1.1 Grenze,serif;color:var(--ink2)}#quickSheet .qs-attr strong{font:700 28px Grenze,serif}
+  #quickSheet .qs-txt{display:block;margin-top:10px}
+  #quickSheet .qs-txt span{display:block;font:700 18px Grenze,serif;margin-bottom:3px}
+  #quickSheet textarea{width:100%;box-sizing:border-box;min-height:64px;resize:vertical;padding:8px 10px;border:1px solid #8a6a3a99;border-radius:8px;background:#fffaf0cc;color:var(--ink);font:500 18px/1.3 Grenze,serif}
+  #quickSheet .qs-full{margin-top:12px;font:700 17px Grenze,serif;color:#efe2c4;background:#1b2548;border:2px solid #dccaa3aa;border-radius:999px;padding:6px 20px;cursor:pointer}`;
+  document.head.append(css)})();
+</script>
 </body>
 </html>
