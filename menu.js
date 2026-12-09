@@ -13,12 +13,12 @@
   const TOGGLE = /:\s*(ligad[oa]s?|desligad[oa]s?)\s*$/i;
   const NAMES = { combat: 'Combate', phones: 'Celulares', sceneImage: 'Imagem da cena', newSession: 'Nova sessão', copy: 'Copiar resumo',
     full: 'Tela cheia', cinema: 'Modo cinema', export: 'Salvar campanha', import: 'Abrir campanha salva', characters: 'Trocar imagens e posição',
-    editLayout: 'Arrastar e esticar', unlockMap: 'Cenas 6 a 10 liberadas', dieBtn: 'Dado do jogo' };
+    editLayout: 'Editar layout', unlockMap: 'Cenas 6 a 10 liberadas', dieBtn: 'Dado do jogo' };
   const DESC = { combat: 'mostra ou esconde o inimigo', phones: 'QR e código da sala', sceneImage: 'troca o fundo desta cena',
     newSession: 'libera o descanso', copy: 'para colar no mestre', full: 'projetor sem bordas', cinema: 'some a interface · Esc volta',
     export: 'baixa o arquivo .json', import: 'carrega um .json' };
   const DEFAULT_TOP = ['combat', 'phones', 'sceneImage', 'newSession', 'copy', 'full'];
-  const PLAY = ['unlockMap', 'dieBtn', 'cinema'], FILE = ['export', 'import'];
+  const PLAY = ['editLayout', 'unlockMap', 'dieBtn', 'cinema'], FILE = ['export', 'import'];
 
   // Regiões do mapa da tela (B). Testa id e texto do botão.
   const REGIONS = [
