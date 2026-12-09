@@ -2981,5 +2981,57 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   document.head.append(css);
 })();
 </script>
+<script>
+// ── 33 · Vida e Mana em barra (sem orbe). Clique no terço esquerdo tira 1, no terço direito dá 1 (jogadores e inimigo) ──
+(()=>{
+  // dois alvos invisíveis sobre a barra: terço esquerdo (−) e terço direito (+); o meio não faz nada
+  function thirds(host,fn,names){if(!host||host.querySelector(':scope>.t3'))return;
+    [['l',-1,names[0]],['r',1,names[1]]].forEach(([side,d,tl])=>{const b=document.createElement('button');b.type='button';b.className='t3 t3'+side;b.title=tl;b.setAttribute('aria-label',tl);
+      b.innerHTML=`<span>${d<0?'−':'+'}</span>`;b.onclick=e=>{e.preventDefault();e.stopPropagation();fn(d)};host.append(b)})}
+  function adjP(i,k,d){const p=state.players[i];if(!p)return;const m=maxOf(p);p[k]=Math.max(0,Math.min(m,p[k]+d));try{hudUpdate()}catch(_){}try{renderSheets()}catch(_){}save()}
+  function adjE(d){const e=state.enemy;if(!e)return;e.hp=Math.max(0,Math.min(e.max,e.hp+d));try{renderEnemy()}catch(_){}save()}
+  // inimigo: barra do cartão e barra do centro da cena
+  const et=document.getElementById('enemyTrack');if(et){et.onclick=null;et.title='Terço esquerdo tira 1 de Vida, terço direito dá 1';}
+  const EN=['Tirar 1 de Vida do inimigo','Dar 1 de Vida ao inimigo'];
+  function enemyWire(){thirds(document.getElementById('enemyTrack'),adjE,EN);thirds(document.querySelector('#stage .sg-bar'),adjE,EN)}
+  const _re=renderEnemy;renderEnemy=function(){_re();enemyWire()};enemyWire();
+  // jogadores: barra de Vida no lugar do orbe, logo acima da Mana
+  function players(){document.querySelectorAll('#sheets .sheet').forEach(sh=>{const i=+sh.dataset.i,p=state.players[i],h=sh.querySelector('.hud');if(!p||!h)return;
+    const strip=h.querySelector('.strip'),mw=strip&&strip.querySelector('.mwrap');if(!mw)return;
+    let hw=strip.querySelector('.hwrap');
+    if(!hw){hw=document.createElement('div');hw.className='hwrap';const b=mkOrnBar(340,'hp','diamond');hw.append(b);const t=document.createElement('span');t.className='htxt';hw.append(t);strip.insertBefore(hw,mw)}
+    const m=(typeof maxOf==='function'?maxOf(p):0)||1;hw.firstChild.set(p.hp/m);
+    hw.querySelector('.htxt').innerHTML=p.hp<=0?'<b class="dn">Desmaiado</b>':`Vida <b>${p.hp}/${m}</b>`;
+    thirds(hw.firstChild,d=>adjP(i,'hp',d),['Tirar 1 de Vida','Dar 1 de Vida']);
+    thirds(mw.firstChild,d=>adjP(i,'mp',d),['Gastar 1 de Mana','Recuperar 1 de Mana'])})}
+  if(window.hudUpdate){const _hu=hudUpdate;window.hudUpdate=function(){_hu();players()}}
+  const _rs=window.renderSheets;if(_rs){renderSheets=function(){_rs.apply(this,arguments);setTimeout(players,0)}}
+  players();setTimeout(players,600);
+  const css=document.createElement('style');css.textContent=`
+  #app .hud .orb{display:none!important}
+  #app .hud .hwrap{display:flex;align-items:center;gap:6px;margin:6px 0 0 -10px;width:420px;position:relative}
+  #app .hud.p1 .hwrap{margin:6px -10px 0 0;flex-direction:row-reverse}
+  #app .hud .hwrap .obar{width:330px;height:54px;flex:none;margin:-4px 0 -14px;position:relative}
+  #app .hud.p1 .hwrap .obar{transform:scaleX(-1)}
+  #app .hud .hwrap .htxt{font:italic 600 16px/1 Grenze,serif;color:#ffc9c0;text-shadow:0 1px 3px #000,0 0 8px #000;white-space:nowrap}
+  #app .hud .hwrap .htxt b{font-style:normal;color:#fff;font-size:18px}
+  #app .hud .hwrap .htxt b.dn{color:#ff8a7a;font-style:italic}
+  #app .hud .mwrap .obar{position:relative}
+  #app .hud.isdown .hwrap .obar svg{filter:grayscale(1) brightness(.6)}
+  #app .hud.low:not(.isdown) .hwrap .bliq{animation:hpPulse 1s ease-in-out infinite}
+  #app .hud.hit .hwrap .obar{animation:hit .5s ease}
+  #app .hud.heal .hwrap .obar{animation:heal .7s ease}
+  #app .hud .mwrap>.qadj{display:none!important}
+  #enemyTrack,#stage .sg-bar{position:relative}
+  .t3{position:absolute;top:-10px;bottom:-10px;width:33.34%;z-index:4;padding:0;margin:0;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;-webkit-tap-highlight-color:transparent}
+  .t3l{left:0;justify-content:flex-start}.t3r{right:0;justify-content:flex-end}
+  .t3 span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 18px/1 Grenze,serif;color:#efe2c4;background:#0b1128d9;border:1px solid #dccaa3aa;box-shadow:0 3px 8px #000a;opacity:0;transition:opacity .15s,transform .1s}
+  .t3l span{margin-left:-6px}.t3r span{margin-right:-6px}
+  .obar:hover .t3 span,#enemyTrack:hover .t3 span,#stage .sg-bar:hover .t3 span{opacity:.45}
+  .t3:hover span{opacity:1!important}.t3:active span{transform:scale(.88)}
+  .hud.p1 .t3l{left:auto;right:0;justify-content:flex-end}.hud.p1 .t3r{right:auto;left:0;justify-content:flex-start}
+  .hud.p1 .t3 span{transform:scaleX(-1)}`;
+  document.head.append(css)})();
+</script>
 </body>
 </html>
