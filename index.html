@@ -3019,8 +3019,9 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #app .hud .mwrap .obar{position:relative}
   #app .hud.isdown .hwrap .obar svg{filter:grayscale(1) brightness(.6)}
   #app .hud.low:not(.isdown) .hwrap .bliq{animation:hpPulse 1s ease-in-out infinite}
-  #app .hud.hit .hwrap .obar{animation:hit .5s ease}
-  #app .hud.heal .hwrap .obar{animation:heal .7s ease}
+  #app .hud.hit .hwrap{animation:hit .5s ease}
+  #app .hud.heal .hwrap{animation:heal .7s ease}
+  .obar>.t3{top:24%;bottom:24%}
   #app .hud .mwrap>.qadj{display:none!important}
   #enemyTrack,#stage .sg-bar{position:relative}
   .t3{position:absolute;top:-10px;bottom:-10px;width:33.34%;z-index:4;padding:0;margin:0;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;-webkit-tap-highlight-color:transparent}
