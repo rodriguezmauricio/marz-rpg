@@ -567,6 +567,7 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
     <button id="combat" title="Mostra ou esconde o cartão do inimigo">Combate</button>
     <button id="unlockMap" title="Libera ou trava as cenas 6 a 10">Destravar mapa</button>
     <button id="newSession" title="Libera o descanso de novo para os dois">Nova sessão</button>
+    <button id="newCampaign" title="Começa a campanha do zero. O layout e as imagens ficam.">Nova campanha</button>
     <button id="copy" title="Copia um resumo para colar no chat do mestre">Copiar resumo</button>
     <button id="export" title="Baixa a campanha inteira em JSON">Exportar JSON</button>
     <button id="import" title="Carrega uma campanha salva">Importar JSON</button>
@@ -1273,6 +1274,18 @@ $('unlockMap').onclick=()=>{menuClose();state.unlocked=!state.unlocked;renderMap
 $('newSession').onclick=()=>{
   let box=el('div');box.append(el('h3','','Começar nova sessão?'),el('p','','Libera o descanso de novo para os dois e apaga o dado extra guardado. Fichas, Fagulhas e mapa continuam.'));
   let btns=el('div','btns');btns.append(button('Confirmar',()=>{state.players.forEach(p=>p.rested=false);state.extraDie=0;renderSheets();save();$('modal').close();notice('Nova sessão: descanso liberado.')}),button('Cancelar',()=>$('modal').close()));
+  box.append(btns);modal(box);
+};
+// Nova campanha: tudo do zero (fichas, Vida/Mana, níveis, Fagulhas, cena 1, mapa, histórico, inimigo).
+// Ficam: nomes, imagens e posição dos personagens, imagens das cenas e todo o layout editado.
+$('newCampaign').onclick=()=>{
+  let box=el('div');box.append(el('h3','','Começar a campanha do zero?'),el('p','','Zera fichas, Vida e Mana, níveis, Fagulhas, mapa, histórico e inimigo, e volta para a cena 1. Os celulares refazem a ficha. Layout, nomes e imagens continuam. Dica: Salvar campanha antes guarda a atual.'));
+  let btns=el('div','btns');btns.append(button('Começar do zero',()=>{
+    const keep=state.players.map(p=>({name:p.name,png:p.png,x:p.x,y:p.y,size:p.size,flip:p.flip})),imgs=state.images,camp=state.campaign;
+    const s=fresh();s.campaign=camp;s.images=imgs||{};s.players.forEach((p,i)=>Object.assign(p,keep[i]||{}));
+    state=s;pending=null;save();$('modal').close();
+    try{localStorage.removeItem('rpg3dt.editScreen')}catch(e){}
+    setTimeout(()=>location.reload(),700)}),button('Cancelar',()=>$('modal').close()));
   box.append(btns);modal(box);
 };
 $('sceneImage').onclick=()=>{menuClose();let n=state.scene;pick('image/png,image/jpeg,image/webp',f=>readImage(f,u=>{state.images[n]=u;renderScene()}))};
