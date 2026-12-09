@@ -2498,22 +2498,22 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     diamond:`<path d="M6 24 L22 13.5 L36 12 L42 17.5 M6 24 L22 34.5 L36 36 L42 30.5"/><path class="gem" d="M14 24 L22 19.5 L30 24 L22 28.5 Z"/>`,
     golem:`<path class="rock" d="M3 27 L8 13 L21 7 L35 10 L43 17 L43 31 L35 39 L19 42 L8 37 Z"/><path d="M8 13 L19 18 L21 7 M19 18 L17 30 L8 37 M17 30 L35 31 L43 31 M19 18 L35 22 L43 17"/><path class="rune" d="M24 16 L24 33 M24 18 L31 22 L24 26 L31 33"/>`,
     cervo:`<path d="M42 21 C30 18 20 10 8 4 M26 14 C22 8 23 3 27 -1 M16 8 C11 6 8 2 8 -3 M42 27 C30 30 20 38 8 44 M26 34 C22 40 23 45 27 49 M16 40 C11 42 8 46 8 51"/><path class="gem" d="M30 24 L36 20.5 L42 24 L36 27.5 Z"/>`};
-  function make(W,kind,cap){const id='ob'+(++uid),c=LIQ[kind],x0=44,x1=W-30,tw=x1-x0,L=k=>(x0+tw*k).toFixed(1);
+  function make(W,kind,cap,t=1){const id='ob'+(++uid),c=LIQ[kind],x0=44,x1=W-30,tw=x1-x0,L=k=>(x0+tw*k).toFixed(1),dy=7.5*(t-1),T=`translate(0 24) scale(1 ${t}) translate(0 -24)`;
     const orn=(CAP[cap]||CAP.diamond)+`
-     <path d="M${L(.05)} 17.5 l8 -7 l8 7"/>
+     <g transform="translate(0 ${-dy})"><path d="M${L(.05)} 17.5 l8 -7 l8 7"/>
      <path d="M${L(.31)} 17.5 q14 0 21 -6.5 l9 -8.5 l9 8.5 q7 6.5 23 6.5"/><path class="thin" d="M${+L(.31)+24} 11.5 l6 -5 l6 5"/>
-     <path d="M${L(.66)} 30.5 q10 0 16 5 l7 6.5 l7 -6.5 q6 -5 18 -5"/>
-     <path d="M${L(.9)} 17.5 l6 -4.5 l6 4.5"/>
-     <path d="M${x1-2} 17.5 l12 -2.5 l12 9 l-12 9 l-12 -2.5"/><path class="gem" d="M${x1+7} 24 l5 -2.5 l5 2.5 l-5 2.5 Z"/>`;
+     <path d="M${L(.9)} 17.5 l6 -4.5 l6 4.5"/></g>
+     <path transform="translate(0 ${dy})" d="M${L(.66)} 30.5 q10 0 16 5 l7 6.5 l7 -6.5 q6 -5 18 -5"/>
+     <g transform="${T}"><path d="M${x1-2} 17.5 l12 -2.5 l12 9 l-12 9 l-12 -2.5"/><path class="gem" d="M${x1+7} 24 l5 -2.5 l5 2.5 l-5 2.5 Z"/></g>`;
     const d=document.createElement('div');d.className='obar ob-'+kind;
-    d.innerHTML=`<svg viewBox="0 -4 ${W} 56" aria-hidden="true"><defs>
+    d.innerHTML=`<svg viewBox="0 ${-4-dy} ${W} ${56+2*dy}" aria-hidden="true"><defs>
       <linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".35" stop-color="${c[1]}"/><stop offset=".7" stop-color="${c[2]}"/><stop offset="1" stop-color="${c[3]}"/></linearGradient>
       <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <clipPath id="${id}c"><rect x="${x0}" y="19.5" width="${tw}" height="9" rx="4.5"/></clipPath></defs>
-      <rect x="${x0-3}" y="16.5" width="${tw+6}" height="15" rx="7.5" fill="#12060a" stroke="#2a1608" stroke-width="3"/>
+      <g transform="${T}"><rect x="${x0-3}" y="16.5" width="${tw+6}" height="15" rx="7.5" fill="#12060a" stroke="#2a1608" stroke-width="3" vector-effect="non-scaling-stroke"/>
       <g clip-path="url(#${id}c)"><rect x="${x0}" y="19.5" width="${tw}" height="9" fill="${c[4]}"/><rect class="bliq" x="${x0}" y="19.5" width="${tw}" height="9" fill="url(#${id}l)"/>
         <rect class="bedge" x="${x1-3}" y="19.5" width="3" height="9" fill="${c[5]}" opacity=".8"/><rect x="${x0}" y="19.5" width="${tw}" height="9" fill="url(#${id}g)"/></g>
-      <rect x="${x0-3}" y="16.5" width="${tw+6}" height="15" rx="7.5" fill="none" stroke="#dccaa3" stroke-width="1.3"/>
+      <rect x="${x0-3}" y="16.5" width="${tw+6}" height="15" rx="7.5" fill="none" stroke="#dccaa3" stroke-width="1.3" vector-effect="non-scaling-stroke"/></g>
       <g class="hpod" fill="none" stroke="#1a0d04" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${orn}</g>
       <g class="hpo" fill="none" stroke="#dccaa3" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${orn}</g></svg>`;
     d.set=r=>{r=Math.max(0,Math.min(1,r||0));d.querySelector('.bliq').setAttribute('width',(tw*r).toFixed(1));const e=d.querySelector('.bedge');e.setAttribute('x',(x0+tw*r-3).toFixed(1));e.style.opacity=r>0&&r<1?.8:0};
@@ -2980,6 +2980,146 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   .tbox.ready iframe{opacity:1}.tbox.ready img{opacity:0}`;
   document.head.append(css);
 })();
+</script>
+<script>
+// ── 34 · Vida e Mana em par vertical (uma peça só). Clique no terço de cima dá 1, no de baixo tira 1.
+//        Inimigo: terço esquerdo tira, direito dá. Lados: Mauricio à esquerda por padrão, troca no menu ──
+(()=>{const $=id=>document.getElementById(id);
+  function thirds(host,fn,names){if(!host||host.querySelector(':scope>.t3'))return;
+    [['l',-1,names[0]],['r',1,names[1]]].forEach(([side,d,tl])=>{const b=document.createElement('button');b.type='button';b.className='t3 t3'+side;b.title=tl;b.setAttribute('aria-label',tl);
+      b.innerHTML=`<span>${d<0?'−':'+'}</span>`;b.onclick=e=>{e.preventDefault();e.stopPropagation();fn(d)};host.append(b)})}
+  function adjP(i,k,d){const p=state.players[i];if(!p)return;const m=maxOf(p);p[k]=Math.max(0,Math.min(m,p[k]+d));try{hudUpdate()}catch(_){}try{renderSheets()}catch(_){}save()}
+  function adjE(d){const e=state.enemy;if(!e)return;e.hp=Math.max(0,Math.min(e.max,e.hp+d));try{renderEnemy()}catch(_){}save()}
+  // inimigo: barra do cartão e barra do centro da cena
+  const et=$('enemyTrack');if(et){et.onclick=null;et.title='Terço esquerdo tira 1 de Vida, terço direito dá 1'}
+  const EN=['Tirar 1 de Vida do inimigo','Dar 1 de Vida ao inimigo'];
+  function enemyWire(){thirds($('enemyTrack'),adjE,EN);thirds(document.querySelector('#stage .sg-bar'),adjE,EN)}
+  const _re=renderEnemy;renderEnemy=function(){_re();enemyWire()};enemyWire();
+
+  // ── par vertical: Vida (cápsula vermelha, coração) + Mana (frasco facetado azul, estrela), unidos por anéis dourados
+  const VB={y0:34,y1:178}; // topo e base do líquido no viewBox 100x214
+  function twinSVG(n){return `<svg viewBox="0 0 100 214" aria-hidden="true"><defs>
+      <linearGradient id="tvh${n}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5e0c16"/><stop offset=".35" stop-color="#e0384a"/><stop offset=".6" stop-color="#ff8a7a"/><stop offset="1" stop-color="#7a141d"/></linearGradient>
+      <linearGradient id="tvm${n}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#18206e"/><stop offset=".35" stop-color="#3552d8"/><stop offset=".6" stop-color="#9fc0ff"/><stop offset="1" stop-color="#1d2f8f"/></linearGradient>
+      <linearGradient id="tvg${n}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".25" stop-color="#fff" stop-opacity=".45"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <clipPath id="tch${n}"><rect x="13" y="${VB.y0}" width="30" height="${VB.y1-VB.y0}" rx="15"/></clipPath>
+      <clipPath id="tcm${n}"><path d="M57 ${VB.y0+10} L65 ${VB.y0} H79 L87 ${VB.y0+10} V${VB.y1-10} L79 ${VB.y1} H65 L57 ${VB.y1-10} Z"/></clipPath></defs>
+    <g class="tw-back">
+      <rect x="10" y="${VB.y0-3}" width="36" height="${VB.y1-VB.y0+6}" rx="18" fill="#12060a" stroke="#1a0d04" stroke-width="4"/>
+      <path d="M54 ${VB.y0+9} L63.5 ${VB.y0-3} H80.5 L90 ${VB.y0+9} V${VB.y1-9} L80.5 ${VB.y1+3} H63.5 L54 ${VB.y1-9} Z" fill="#070b1c" stroke="#1a0d04" stroke-width="4"/></g>
+    <g clip-path="url(#tch${n})"><rect class="tw-liq h" x="13" y="${VB.y0}" width="30" height="${VB.y1-VB.y0}" fill="url(#tvh${n})"/><rect x="13" y="${VB.y0}" width="30" height="${VB.y1-VB.y0}" fill="url(#tvg${n})"/></g>
+    <g clip-path="url(#tcm${n})"><rect class="tw-liq m" x="57" y="${VB.y0}" width="30" height="${VB.y1-VB.y0}" fill="url(#tvm${n})"/><rect x="57" y="${VB.y0}" width="30" height="${VB.y1-VB.y0}" fill="url(#tvg${n})"/></g>
+    <g fill="none" stroke="#dccaa3" stroke-width="1.6" stroke-linejoin="round">
+      <rect x="10" y="${VB.y0-3}" width="36" height="${VB.y1-VB.y0+6}" rx="18"/>
+      <path d="M54 ${VB.y0+9} L63.5 ${VB.y0-3} H80.5 L90 ${VB.y0+9} V${VB.y1-9} L80.5 ${VB.y1+3} H63.5 L54 ${VB.y1-9} Z"/>
+      <path class="tw-tick" d="M16 70 h6 M16 106 h6 M16 142 h6 M84 70 h-6 M84 106 h-6 M84 142 h-6" stroke-width="1" opacity=".6"/></g>
+    <g class="tw-ring" fill="#2a1608" stroke="#dccaa3" stroke-width="1.4">
+      <path d="M44 66 h12 v8 h-12 Z"/><path d="M44 102 h12 v8 h-12 Z"/><path d="M44 138 h12 v8 h-12 Z"/></g>
+    <path class="tw-heart" d="M28 26 C18 18 14 10 20 5 C24 2 28 5 28 8 C28 5 32 2 36 5 C42 10 38 18 28 26 Z" fill="#a3121f" stroke="#dccaa3" stroke-width="1.6"/>
+    <path class="tw-star" d="M72 3 L75 13 L85 16 L75 19 L72 29 L69 19 L59 16 L69 13 Z" fill="#3552d8" stroke="#dccaa3" stroke-width="1.6"/>
+    <path d="M6 ${VB.y1+12} Q50 ${VB.y1+2} 94 ${VB.y1+12} L88 ${VB.y1+22} Q50 ${VB.y1+14} 12 ${VB.y1+22} Z" fill="#2a1608" stroke="#dccaa3" stroke-width="1.4"/>
+    <path d="M50 ${VB.y1+9} l5 5 l-5 5 l-5 -5 Z" fill="#7a1c24" stroke="#dccaa3" stroke-width="1"/></svg>`}
+  function setLiq(r,v){r=Math.max(0,Math.min(1,v||0));const h=(VB.y1-VB.y0)*r;return [VB.y1-h,h]}
+  function twinOf(h,i){let t=h.querySelector(':scope>.twin');if(t)return t;
+    t=document.createElement('div');t.className='twin';t.innerHTML=twinSVG(i)+`<div class="tw-down">Desmaiado</div><div class="tw-lbl"><span class="lh" title="Vida"><b>0</b><small>/0</small></span><span class="lm" title="Mana"><b>0</b><small>/0</small></span></div>`;
+    [['h','hp','Vida','Dar 1 de Vida','Tirar 1 de Vida'],['m','mp','Mana','Recuperar 1 de Mana','Gastar 1 de Mana']].forEach(([c,k,nm,up,dn])=>{
+      const col=document.createElement('div');col.className='tw-col tw-'+c;
+      [['up',1,up,'+'],['dn',-1,dn,'−']].forEach(([cls,d,tl,sg])=>{const b=document.createElement('button');b.type='button';b.className='tw-z '+cls;b.title=tl;b.setAttribute('aria-label',tl);b.innerHTML=`<span>${sg}</span>`;
+        b.onclick=e=>{e.preventDefault();e.stopPropagation();adjP(+t.dataset.i,k,d)};col.append(b)});
+      col.addEventListener('wheel',e=>{e.preventDefault();adjP(+t.dataset.i,k,e.deltaY<0?1:-1)},{passive:false});t.append(col)});
+    const orb=h.querySelector(':scope>.orb');h.insertBefore(t,orb||h.firstChild);return t}
+  // lados: qual índice fica à direita (0 = Mauricio, 1 = Fran)
+  const mauEsq=()=>{try{return localStorage.getItem('rpg3dt.mauLado')!=='dir'}catch(_){return true}};
+  function players(){const rightIdx=mauEsq()?1:0;
+    document.querySelectorAll('#sheets .sheet').forEach(sh=>{const i=+sh.dataset.i,p=state.players[i],h=sh.querySelector('.hud');if(!p||!h)return;
+      h.classList.toggle('p1',i===rightIdx);h.classList.toggle('p0',i!==rightIdx);
+      const t=twinOf(h,i);t.dataset.i=i;const m=(typeof maxOf==='function'?maxOf(p):0)||1;
+      [['h',p.hp],['m',p.mp]].forEach(([c,v])=>{const [y,hh]=setLiq(0,v/m);const r=t.querySelector('.tw-liq.'+c);r.setAttribute('y',y.toFixed(1));r.setAttribute('height',hh.toFixed(1));
+        const l=t.querySelector('.l'+c);l.querySelector('b').textContent=v;l.querySelector('small').textContent='/'+m});
+      t.classList.toggle('low',p.hp>0&&p.hp/m<=.3);t.classList.toggle('isdown',p.hp<=0)})}
+  if(window.hudUpdate){const _hu=hudUpdate;window.hudUpdate=function(){_hu();players()}}
+  const _rs=window.renderSheets;if(_rs){renderSheets=function(){_rs.apply(this,arguments);setTimeout(players,0)}}
+
+  // troca de lados: a cena dos personagens é espelhada inteira (posição e direção exatas, em jogo e em combate);
+  // as fichas trocam de canto e o deslocamento salvo delas é invertido
+  function mirrorSheets(){if(!window.mpLayout)return;try{const L=mpLayout.dump();for(const k in L)if(/:sheet\d$/.test(k)&&L[k])L[k].x=-(L[k].x||0);mpLayout.load(L)}catch(_){}}
+  function applySide(){const esq=mauEsq();document.getElementById('app').classList.toggle('mauEsq',esq);
+    const b=$('swapSides');if(b)b.textContent='Lados: '+(esq?'Mauricio à esquerda, Fran à direita':'Fran à esquerda, Mauricio à direita');players()}
+  try{if(!localStorage.getItem('rpg3dt.mauLado')){localStorage.setItem('rpg3dt.mauLado','esq');mirrorSheets()}}catch(_){}
+  const sb=document.createElement('button');sb.id='swapSides';sb.title='Troca o lado dos personagens e das fichas na tela';
+  sb.onclick=()=>{try{localStorage.setItem('rpg3dt.mauLado',mauEsq()?'dir':'esq')}catch(_){}mirrorSheets();applySide();try{notice(sb.textContent)}catch(_){}};
+  (document.querySelector('#menu .g-jog')||document.querySelector('#menu .g-jogo')||$('menu')).append(sb);
+  applySide();setTimeout(players,600);
+
+  const css=document.createElement('style');css.textContent=`
+  #app .hud .orb,#app .hud .mwrap,#app .hud .hwrap{display:none!important}
+  #app.mauEsq #actors{scale:-1 1}
+  #app.mauEsq .sheet[data-i="0"]{right:auto!important;left:26px!important}#app.mauEsq .sheet[data-i="1"]{left:auto!important;right:26px!important}
+  #app.phones.mauEsq .sheet[data-i="0"]{right:auto!important;left:4px!important}#app.phones.mauEsq .sheet[data-i="1"]{left:auto!important;right:4px!important}
+  #app .hud .twin{position:relative;width:104px;height:250px;flex:none;margin:0 4px 0 0;z-index:2;filter:drop-shadow(0 6px 10px #000c)}
+  #app .hud.p1 .twin{margin:0 0 0 4px}
+  #app .twin svg{width:104px;height:222px;display:block;overflow:visible}
+  #app .twin .tw-liq{transition:y .6s cubic-bezier(.3,1.2,.5,1),height .6s cubic-bezier(.3,1.2,.5,1)}
+  #app .twin.low .tw-liq.h{animation:hpPulse 1s ease-in-out infinite}
+  #app .twin.isdown svg{filter:grayscale(1) brightness(.6)}
+  #app .twin .tw-down{display:none;position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-8deg);font:700 15px Grenze,serif;color:#fff;background:#8e2230;border:1px solid #e0b25a;border-radius:6px;padding:3px 8px;z-index:4;pointer-events:none;white-space:nowrap}
+  #app .twin.isdown .tw-down{display:block}
+  #app .hud.hit .twin{animation:hit .5s ease}#app .hud.heal .twin{animation:heal .7s ease}
+  #app .twin .tw-lbl{display:flex;justify-content:space-between;margin-top:-2px;padding:0 2px}
+  #app .twin .tw-lbl span{width:50px;display:flex;flex-direction:column;align-items:center;line-height:1;text-shadow:0 1px 3px #000,0 0 8px #000}
+  #app .twin .tw-lbl b{font:700 19px Grenze,serif;color:#fff}#app .twin .tw-lbl small{display:none}
+  #app .twin .tw-lbl i{font:italic 600 13px Grenze,serif}#app .twin .lh i{color:#ffb4a8}#app .twin .lm i{color:#b9c8ff}
+  #app .twin .tw-col{position:absolute;top:0;height:222px;width:50px;display:flex;flex-direction:column;justify-content:space-between}
+  #app .twin .tw-h{left:2px}#app .twin .tw-m{right:2px}
+  #app .twin .tw-z{height:34%;padding:0;margin:0;border:0;background:transparent;cursor:pointer;display:flex;justify-content:center;-webkit-tap-highlight-color:transparent;border-radius:14px}
+  #app .twin .tw-z.up{align-items:flex-start;padding-top:40px}#app .twin .tw-z.dn{align-items:flex-end;padding-bottom:42px}
+  #app .twin .tw-z:hover{background:#fff1}
+  #app .twin .tw-z span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 17px/1 Grenze,serif;color:#efe2c4;background:#0b1128d9;border:1px solid #dccaa3aa;box-shadow:0 3px 8px #000a;opacity:.45;transition:opacity .15s,transform .1s}
+  #app .twin:hover .tw-z span{opacity:.7}#app .twin .tw-z:hover span{opacity:1}#app .twin .tw-z:active span{transform:scale(.88)}
+  #enemyTrack,#stage .sg-bar{position:relative}
+  .t3{position:absolute;top:-10px;bottom:-10px;width:33.34%;z-index:4;padding:0;margin:0;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;-webkit-tap-highlight-color:transparent}
+  .t3l{left:0;justify-content:flex-start}.t3r{right:0;justify-content:flex-end}
+  .t3 span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 18px/1 Grenze,serif;color:#efe2c4;background:#0b1128d9;border:1px solid #dccaa3aa;box-shadow:0 3px 8px #000a;opacity:.5;transition:opacity .15s,transform .1s}
+  .t3l span{margin-left:-6px}.t3r span{margin-right:-6px}
+  #enemyTrack:hover .t3 span,#stage .sg-bar:hover .t3 span{opacity:.75}.t3:hover span{opacity:1!important}.t3:active span{transform:scale(.88)}`;
+  document.head.append(css)})();
+</script>
+<script>
+// ── 35 · Nível: o dos jogadores aparece ao lado do nome (clique sobe, botão direito desce).
+//        O do inimigo fica escondido; só a cor do nome diz a dificuldade: branco, laranja ou vermelho ──
+(()=>{
+  // nível base de cada inimigo; inimigos sem nível usam uma estimativa pela Vida base
+  const ELV={golem:2,cervo:4};
+  const lvOf=p=>Math.max(1,Math.min(99,+(p&&p.lv)||1));
+  const partyLv=()=>{const P=state.players||[];return P.length?P.reduce((a,p)=>a+lvOf(p),0)/P.length:1};
+  function enemyLv(e){if(!e)return 1;if(e.preset==='custom')return Number.isFinite(+e.lv)?+e.lv:Math.round(partyLv());
+    if(ELV[e.preset])return ELV[e.preset];const b=(typeof ENEMIES!=='undefined'&&ENEMIES[e.preset])||null;
+    if(b&&Number.isFinite(+b.lv))return +b.lv;return Math.max(1,Math.round(((b?b.max:e.max/RM())||6)/6))}
+  // tier: 0 igual ou abaixo (branco), 1 um pouco acima (laranja), 2 muito acima (vermelho)
+  const TIER=[['','Equilibrado ou mais fraco que vocês'],['dif-mid','Um pouco mais forte que vocês'],['dif-hi','Muito mais forte que vocês']];
+  function tier(){const d=enemyLv(state.enemy)-partyLv();return d>=3?2:d>=1?1:0}
+  function paintEnemy(){const t=tier(),[cls,tl]=TIER[t];
+    [document.querySelector('#stage .sg-name'),document.getElementById('enemyPreset'),document.getElementById('enemyName')].forEach(n=>{if(!n)return;
+      n.classList.remove('dif-mid','dif-hi');if(cls)n.classList.add(cls);n.title=tl})}
+  window.enemyTier=tier;
+  const _re=renderEnemy;renderEnemy=function(){_re();paintEnemy()};
+  function setLv(i,d){const p=state.players[i];if(!p)return;p.lv=Math.max(1,Math.min(99,lvOf(p)+d));try{hudUpdate()}catch(_){}try{renderEnemy()}catch(_){}save();try{notice(`${p.name||'Jogador'} agora é nível ${p.lv}.`)}catch(_){}}
+  function badges(){document.querySelectorAll('#sheets .sheet').forEach(sh=>{const i=+sh.dataset.i,p=state.players[i],n=sh.querySelector('.hud .hname');if(!p||!n)return;
+    let b=n.querySelector('.lvb');if(!b){b=document.createElement('button');b.type='button';b.className='lvb';b.title='Nível. Clique sobe 1, botão direito desce 1.';
+      b.onclick=e=>{e.preventDefault();e.stopPropagation();setLv(+sh.dataset.i,1)};
+      b.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();setLv(+sh.dataset.i,-1)};n.append(b)}
+    b.textContent='Nv '+lvOf(p)})}
+  if(window.hudUpdate){const _hu=hudUpdate;window.hudUpdate=function(){_hu();badges()}}
+  badges();paintEnemy();setTimeout(()=>{badges();paintEnemy()},600);
+  const css=document.createElement('style');css.textContent=`
+  .hud .hname .lvb{pointer-events:auto;cursor:pointer;margin:0 0 0 10px;padding:2px 8px 3px;vertical-align:middle;border-radius:10px;border:1px solid #dccaa3aa;background:#0b1128d9;color:#f3d98b;font:700 16px/1 Grenze,serif;font-style:normal;text-shadow:none;box-shadow:0 2px 6px #000a}
+  .hud.p1 .hname .lvb{margin:0 10px 0 0;float:none}
+  .hud .hname .lvb:hover{background:#1b2548}
+  .hud.p1 .hname{display:flex;flex-direction:row-reverse;justify-content:flex-start;align-items:center}
+  .hud.p0 .hname{display:flex;align-items:center}
+  #stage .sg-name.dif-mid,#enemyPreset.dif-mid,#enemyName.dif-mid{color:#ffab4a!important;text-shadow:0 2px 3px #000,0 0 14px #ff7a1a88}
+  #stage .sg-name.dif-hi,#enemyPreset.dif-hi,#enemyName.dif-hi{color:#ff4a4a!important;text-shadow:0 2px 3px #000,0 0 16px #ff1a1aaa}`;
+  document.head.append(css)})();
 </script>
 </body>
 </html>
