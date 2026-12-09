@@ -125,6 +125,17 @@ details textarea{width:100%;height:150px;margin-top:8px;resize:vertical;backgrou
 #busy{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;background:#0b1128f2;border:1px solid var(--gold2);color:#f4e8cc;border-radius:999px;padding:8px 16px;font-size:16px;box-shadow:0 6px 18px #000b;max-width:90vw;text-align:center}
 #busy[hidden]{display:none}
 .down #sheet .rollbtn{opacity:.4;pointer-events:none}
+/* Revisão UI/UX (9 dez): alvos de toque e barra de resultado */
+#name{min-height:44px}
+details.card summary{min-height:48px;cursor:pointer}
+#resBar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:8;display:flex;align-items:center;gap:14px;padding:10px 16px;border-radius:16px 6px 16px 6px;background:var(--parch);border:1.5px solid var(--pc);box-shadow:0 0 0 1px var(--pc),0 10px 28px #000c;max-width:496px;margin:0 auto;transform:translateY(140%);visibility:hidden;transition:transform .25s ease-out,visibility 0s .25s}
+#resBar.show{transform:none;visibility:visible;transition:transform .25s ease-out}
+#resBar .t{font:700 40px/1 Grenze,serif;color:var(--ink);min-width:44px;text-align:center}
+#resBar .d{flex:1;min-width:0;display:flex;flex-direction:column}
+#resBar .w{font:700 19px Grenze,serif}
+#resBar .w.ok{color:#2f7a3b}#resBar .w.crit{color:#a9761b}#resBar .w.fail,#resBar .w.fumble{color:#a3262f}
+#resBar .l{font-size:15px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#resBar button{width:44px;height:44px;border:0;background:none;font:700 24px Grenze,serif;color:var(--ink2)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <script src="vendor/supabase.js"></script>
@@ -156,7 +167,7 @@ details textarea{width:100%;height:150px;margin-top:8px;resize:vertical;backgrou
         <button class="sq" data-res="mp" data-d="-1" aria-label="Menos 1 de Mana">−</button><span class="n" id="mpN">0</span><button class="sq" data-res="mp" data-d="1" aria-label="Mais 1 de Mana">+</button></div>
     </section>
 
-    <section class="card">
+    <section class="card" id="attrCard">
       <div class="h"><span id="attrTitle">Atributos</span><span class="pts" id="pts"></span></div>
       <div id="attrs"></div>
       <button class="big-act primary" id="lock" hidden>Concluir ficha</button>
@@ -220,6 +231,7 @@ details textarea{width:100%;height:150px;margin-top:8px;resize:vertical;backgrou
   <div><h1>Procurando a mesa…</h1><p>Sala <span class="code" id="waitCode"></span></p><p class="muted" style="color:#d8c79e">Deixe a tela da mesa aberta no projetor.</p></div>
 </div>
 <div id="busy" hidden></div>
+<div id="resBar" role="status" aria-live="polite"><span class="t" id="rbT"></span><span class="d"><span class="w" id="rbW"></span><span class="l" id="rbL"></span></span><button id="rbX" aria-label="Fechar resultado">×</button></div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -245,6 +257,8 @@ function renderAttrs(p){
   const left=S.budget-ATTRS.reduce((t,[k])=>t+p.attrs[k],0);
   $('pts').textContent=p.locked?'':`Pontos livres: ${left} de ${S.budget}`;$('pts').className='pts'+(left<0?' over':'');
   $('attrTitle').textContent=p.locked?'Toque para rolar':'Crie sua ficha';
+  // Dados e dificuldade ficam acima dos botões de rolar: escolhe, depois toca.
+  if(p.locked&&$('diceCard').nextElementSibling!==$('attrCard'))$('attrCard').before($('diceCard'));
   $('lock').hidden=p.locked;$('lock').disabled=left!==0;
   $('lock').textContent=left===0?'Concluir ficha':left>0?`Faltam ${left} pontos`:`Tire ${-left} pontos`;
   ATTRS.forEach(([k])=>{
@@ -277,6 +291,18 @@ function roll(k){
   if(!S.free&&count>1){count=1;renderDice()}   // volta para 1 dado depois de gastar Mana
 }
 
+// Barra fixa com o resultado: aparece quando o cartão de resultado está fora da tela.
+let rbT=null;
+function showResBar(r){
+  const box=$('result').getBoundingClientRect();if(box.bottom>60&&box.top<innerHeight-80)return;
+  $('rbT').textContent=r.faces.length?r.total:'·';
+  $('rbW').textContent=outWord(r.out)||'Rolado';$('rbW').className='w '+(r.out||'');
+  $('rbL').textContent=(r.faces.length?`dados ${r.faces.join(', ')} · ${r.attr} +${r.bonus}`:'')+(r.diff?` · contra ${r.diff}`:' · teste livre');
+  $('resBar').classList.add('show');clearTimeout(rbT);rbT=setTimeout(()=>$('resBar').classList.remove('show'),7000);
+}
+$('rbX').onclick=()=>$('resBar').classList.remove('show');
+$('resBar').onclick=e=>{if(e.target!==$('rbX')){$('resBar').classList.remove('show');$('result').scrollIntoView({behavior:'smooth',block:'start'})}};
+
 function outWord(o){return o==='crit'?'Sucesso brilhante':o==='ok'?'Sucesso':o==='fail'?'Falha':o==='fumble'?'Falha desastrosa':''}
 function renderResult(){
   const mine=S.history.filter(r=>r.player===me);const r=mine[mine.length-1];
@@ -290,8 +316,9 @@ function renderResult(){
   $('resLine').textContent=(r.diff?`contra ${r.diff}`:'teste livre')+(r.note?` · ${r.note}`:'');
   $('resWord').textContent=outWord(r.out);$('resWord').className='word '+(r.out||'');$('resEmb').className='emb '+(r.out==='crit'||r.out==='fumble'?r.out:'');
   if(key!==lastKey){
-    if(lastKey&&(waitingRoll||!first)){$('result').classList.remove('flash');void $('result').offsetWidth;$('result').classList.add('flash');
-      if(navigator.vibrate)navigator.vibrate(r.out==='fumble'?[200,80,200,80,200]:r.out==='fail'?[80,60,80]:r.out?[160]:[60])}
+    if(waitingRoll||(lastKey&&!first)){$('result').classList.remove('flash');void $('result').offsetWidth;$('result').classList.add('flash');
+      if(navigator.vibrate)navigator.vibrate(r.out==='fumble'?[200,80,200,80,200]:r.out==='fail'?[80,60,80]:r.out?[160]:[60])
+      showResBar(r)}
     lastKey=key;
   }
   waitingRoll=false;
@@ -329,7 +356,10 @@ function render(){
   $('diceCard').hidden=!p.locked;
   $('rest').hidden=$('edit').hidden=!p.locked;$('rest').disabled=p.rested;$('rest').textContent=p.rested?'Já descansou':'Descansar';
   const other=S.players[1-me];
-  $('revive').hidden=!(other.hp<=0&&p.hp>0);$('revive').textContent=`Reanimar ${other.name||'parceiro'} (H contra 8)`;
+  $('revive').hidden=!(other.hp<=0&&p.hp>0);
+  $('actsCard').hidden=$('rest').hidden&&$('revive').hidden;
+  if(waitingRoll){}else if(!p.locked&&!S.history.some(r=>r.player===me))$('resLine').innerHTML='<span class="muted">Primeiro monte a ficha: distribua os pontos e toque em Concluir.</span>';
+  else if(p.locked&&!S.history.some(r=>r.player===me))$('resLine').innerHTML='<span class="muted">Escolha dados e dificuldade, depois toque em Rolar. O dado rola na tela grande.</span>';$('revive').textContent=`Reanimar ${other.name||'parceiro'} (H contra 8)`;
   for(const f of ['items','notes'])if(document.activeElement!==$(f))$(f).value=p[f];
   $('pick0').textContent=S.players[0].name||'Mauricio';$('pick1').textContent=S.players[1].name||'Fran';
 }
