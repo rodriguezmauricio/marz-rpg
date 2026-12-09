@@ -1645,12 +1645,14 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     return g;
   }
   const groupByEl=el=>groups().find(g=>g.main===el||(g.extra||[]).includes(el));
+  const FLIPPABLE=/^(c?actor\d|stagePic-|scChar\d|scCard\d)/;
   function applyOne(g){
     const v=P(g.k)||{};
     [g.main,...(g.extra||[])].forEach(el=>{if(!el)return;
       el.style.translate=v.x||v.y?`${v.x||0}px ${v.y||0}px`:'';
       el.style.scale=v.s&&v.s!==1?String(v.s):'';
-      el.style.zIndex=v.z!=null?String(el.id==='menu'?Math.max(v.z,22):v.z):''});
+      el.style.zIndex=v.z!=null?String(el.id==='menu'?Math.max(v.z,22):v.z):'';
+      if(FLIPPABLE.test(g.k))v.f?el.style.setProperty('--lf','-1'):el.style.removeProperty('--lf')});
     if(g.resize){g.main.style.width=v.w?v.w+'px':'';
       if(g.k.startsWith('sheet'))g.main.style.minHeight=v.h?v.h+'px':'';else g.main.style.height=v.h?v.h+'px':''}
   }
@@ -1675,7 +1677,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   // ── Modo de edição ──
   let editing=false,sel=null,drag=null;
   const bar=document.createElement('div');bar.id='layBar';bar.className='ui';bar.hidden=true;
-  bar.innerHTML=`<b></b><button data-a="front" title="Trazer para frente">Frente</button><button data-a="back" title="Mandar para trás">Trás</button><button data-a="bigger" title="Aumentar">+</button><button data-a="smaller" title="Diminuir">−</button><button data-a="reset" title="Voltar ao lugar original">Original</button>`;
+  bar.innerHTML=`<b></b><button data-a="front" title="Trazer para frente">Frente</button><button data-a="back" title="Mandar para trás">Trás</button><button data-a="bigger" title="Aumentar">+</button><button data-a="smaller" title="Diminuir">−</button><button data-a="flip" title="Espelhar a imagem (virar para o outro lado)">Espelhar</button><button data-a="reset" title="Voltar ao lugar original">Original</button>`;
   $('app').append(bar);
   const done=document.createElement('button');done.id='layDone';done.className='ui';done.textContent='Concluir edição';done.hidden=true;$('app').append(done);
   // ── Telas: escolher qual tela editar (normal, combate de cada inimigo, ficha grande de cada um) ──
@@ -1755,6 +1757,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     const sc=parseFloat(getComputedStyle($('app')).getPropertyValue('--scale'))||1,r=g.main.getBoundingClientRect(),ar=$('app').getBoundingClientRect();
     bar.hidden=false;bar.querySelector('b').textContent=(NAMES[g.k]||g.k)+(SHARED.has(g.k)&&inCb()?' · combate':'');
     bar.querySelector('[data-a=bigger]').hidden=bar.querySelector('[data-a=smaller]').hidden=!g.scale;
+    bar.querySelector('[data-a=flip]').hidden=!FLIPPABLE.test(g.k);
     let x=(r.left-ar.left)/sc+(r.width/sc)/2,y=(r.top-ar.top)/sc-58;if(y<8)y=(r.bottom-ar.top)/sc+10;
     bar.style.left=Math.max(10,Math.min(1910-bar.offsetWidth,x-bar.offsetWidth/2))+'px';bar.style.top=Math.min(1020,y)+'px';
     document.querySelectorAll('.lay.sel').forEach(e=>e.classList.remove('sel'));g.main.classList.add('sel');
@@ -1765,19 +1768,23 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     if(a==='back')v.z=Math.max(1,Math.min(...zs)-1);
     if(a==='bigger')v.s=Math.min(3.2,Math.round((v.s||1)*1.06*100)/100);
     if(a==='smaller')v.s=Math.max(.3,Math.round((v.s||1)/1.06*100)/100);
+    if(a==='flip'){v.f=!v.f;if(!v.f)delete v.f}
     if(a==='reset'){resetKey(sel);const g=groups().find(x=>x.k===sel);[g.main,...(g.extra||[])].forEach(el=>{if(el){el.style.translate=el.style.scale=el.style.zIndex='';if(g.resize){el.style.width=el.style.height=el.style.minHeight=''}}})}
-    save();markEdited();rec((NAMES[sel]||sel)+({front:' para frente',back:' para trás',bigger:' maior',smaller:' menor',reset:' no original'}[a]||''));apply()});
+    save();markEdited();rec((NAMES[sel]||sel)+({front:' para frente',back:' para trás',bigger:' maior',smaller:' menor',flip:' espelhado',reset:' no original'}[a]||''));apply()});
   const sc=()=>parseFloat(getComputedStyle($('app')).getPropertyValue('--scale'))||1;
+  // Pai espelhado (ex.: troca de lados espelha #actors): o arraste na horizontal precisa ir no sentido do mouse
+  function flipX(el){let f=1;for(let p=el&&el.parentElement;p&&p!==document.body;p=p.parentElement){const cs=getComputedStyle(p),s=cs.scale,t=cs.transform;
+    if(s&&s!=='none'&&parseFloat(s)<0)f=-f;if(t&&t.startsWith('matrix(')&&parseFloat(t.slice(7))<0)f=-f}return f}
   document.addEventListener('pointerdown',e=>{
     if(!editing||e.button!==0||e.target.closest('#layBar,#layDone,#menu,dialog'))return;
     const grip=e.target.closest('.lgrip');const main=(grip||e.target).closest('.lay');if(!main)return;
     const g=groupByEl(main);if(!g)return;e.preventDefault();sel=g.k;showBar();
     const v=get(g.k),r=g.main.getBoundingClientRect();
-    drag={g,v,grip:!!grip,x:e.clientX,y:e.clientY,x0:v.x||0,y0:v.y||0,w0:v.w||Math.round(r.width/sc()/(v.s||1)),h0:v.h||Math.round(r.height/sc()/(v.s||1)),id:e.pointerId};
+    drag={g,v,grip:!!grip,fx:flipX(g.main),x:e.clientX,y:e.clientY,x0:v.x||0,y0:v.y||0,w0:v.w||Math.round(r.width/sc()/(v.s||1)),h0:v.h||Math.round(r.height/sc()/(v.s||1)),id:e.pointerId};
     $('app').classList.add('dragging');
   },true);
   document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;e.preventDefault();
-    const dx=(e.clientX-drag.x)/sc(),dy=(e.clientY-drag.y)/sc(),v=drag.v;
+    const dx=(e.clientX-drag.x)/sc()*(drag.grip?1:drag.fx),dy=(e.clientY-drag.y)/sc(),v=drag.v;
     if(drag.grip){v.w=Math.max(160,Math.round(drag.w0+dx));v.h=Math.max(90,Math.round(drag.h0+dy))}
     else{v.x=Math.round((drag.x0+dx)/4)*4;v.y=Math.round((drag.y0+dy)/4)*4}
     applyOne(drag.g);showBar()});
@@ -1801,7 +1808,8 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   new MutationObserver(re).observe($('sheets'),{childList:true});
   new MutationObserver(re).observe($('actors'),{childList:true});
   const css=document.createElement('style');
-  css.textContent=`#actors{z-index:auto}#actors .actor{z-index:3;-webkit-user-drag:none;user-select:none;transform-origin:50% 60%}
+  css.textContent=`#actors{z-index:auto}#actors .actor{z-index:3;-webkit-user-drag:none;user-select:none;transform-origin:50% 60%;transform:translateX(-50%) scaleX(calc(var(--flip,1) * var(--lf,1)))}
+  #stage .sg-pic img,#showcase .sc-char img,#showcase .sc-card img{transform:scaleX(var(--lf,1))}
   #app.editing .lay{cursor:move;pointer-events:auto!important;outline:2px dashed #f1d28a99;outline-offset:6px}
   #app.editing .lay *{pointer-events:none!important}
   #app.editing .lay .lgrip{pointer-events:auto!important}
