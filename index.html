@@ -1756,6 +1756,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     const g=groups().find(x=>x.k===sel);if(!g){bar.hidden=true;return}
     const sc=parseFloat(getComputedStyle($('app')).getPropertyValue('--scale'))||1,r=g.main.getBoundingClientRect(),ar=$('app').getBoundingClientRect();
     bar.hidden=false;bar.querySelector('b').textContent=(NAMES[g.k]||g.k)+(SHARED.has(g.k)&&inCb()?' · combate':'');
+    {const p=P(g.k),z=p&&p.z!=null?p.z:(BASEZ[g.k]??BASEZ[baseOf(g.k)]??1);bar.querySelector('b').textContent+=' · camada '+z}
     bar.querySelector('[data-a=bigger]').hidden=bar.querySelector('[data-a=smaller]').hidden=!g.scale;
     bar.querySelector('[data-a=flip]').hidden=!FLIPPABLE.test(g.k);
     let x=(r.left-ar.left)/sc+(r.width/sc)/2,y=(r.top-ar.top)/sc-58;if(y<8)y=(r.bottom-ar.top)/sc+10;
@@ -1763,9 +1764,10 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     document.querySelectorAll('.lay.sel').forEach(e=>e.classList.remove('sel'));g.main.classList.add('sel');
   }
   bar.addEventListener('click',e=>{const a=e.target.dataset.a;if(!a||!sel)return;const v=get(sel);
-    const zs=groups().map(g=>{const p=P(g.k);return p&&p.z!=null?p.z:(BASEZ[g.k]??BASEZ[baseOf(g.k)]??1)});
+    // camadas comparadas só com as OUTRAS partes da tela; trás pode ir até 0 (ainda acima do cenário), assim fica atrás dos personagens
+    const zs=groups().filter(g=>g.k!==sel).map(g=>{const p=P(g.k);return p&&p.z!=null?p.z:(BASEZ[g.k]??BASEZ[baseOf(g.k)]??1)});
     if(a==='front')v.z=Math.min(19,Math.max(...zs)+1);
-    if(a==='back')v.z=Math.max(1,Math.min(...zs)-1);
+    if(a==='back')v.z=Math.max(0,Math.min(...zs)-1);
     if(a==='bigger')v.s=Math.min(3.2,Math.round((v.s||1)*1.06*100)/100);
     if(a==='smaller')v.s=Math.max(.3,Math.round((v.s||1)/1.06*100)/100);
     if(a==='flip'){v.f=!v.f;if(!v.f)delete v.f}
