@@ -84,7 +84,7 @@
 
   function act(it) {
     bump(it.k);
-    const keepOpen = it.toggle || /pose|tema|ícones|^dieBtn$|^unlockMap$/i.test(it.k + ' ' + it.text);
+    const keepOpen = it.toggle || /pose|tema|ícones|lados|swapSides|^dieBtn$|^unlockMap$/i.test(it.k + ' ' + it.text);
     it.b.click();
     if (keepOpen) setTimeout(() => { const m = $('menu'); m.hidden = false; $('menuBtn').setAttribute('aria-expanded', true); render() }, 30);
   }
