@@ -524,7 +524,7 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
     <div class="tab">Inimigo</div>
     <div class="portrait" id="enemyPortrait"></div>
     <div class="row">
-      <select id="enemyPreset" title="Escolha o inimigo" aria-label="Inimigo"><option value="golem">Golem de pedra</option><option value="cervo">Rei Cervo de Névoa</option><option value="custom">Personalizado</option></select>
+      <select id="enemyPreset" title="Escolha o inimigo" aria-label="Inimigo"><option value="golem">Golem de pedra</option><option value="cervo">Rei Cervo de Névoa</option><option value="lobo">Lobo de Névoa</option><option value="espinheira">Espinheira de Névoa</option><option value="armadura">Armadura Assombrada</option><option value="mariposa">Mariposa Lunar</option><option value="pooka">Pooka Travesso</option><option value="gargula">Gárgula de Pedra</option><option value="corvo">Corvo Oco</option><option value="lanterna">Lanterna Fantasma</option><option value="custom">Personalizado</option></select>
       <button id="enemyClose" title="Fechar combate" aria-label="Fechar combate">×</button>
     </div>
     <input id="enemyName" maxlength="30" aria-label="Nome do inimigo" title="Nome do inimigo (editável no Personalizado)">
@@ -587,7 +587,7 @@ const BUDGET=7;                       // pontos de criação
 const DIFFS=[0,5,8,11,14,-1];         // 0 = livre, -1 = defesa do inimigo
 const DIFF_NAMES={0:'Livre',5:'Fácil 5',8:'Normal 8',11:'Difícil 11',14:'Heroica 14'};
 const LOCKED_SCENES=[6,8,9,10];       // só depois das Catacumbas (5)
-const ENEMIES={golem:{name:'Golem de pedra',def:9,max:15,dmg:3},cervo:{name:'Rei Cervo de Névoa',def:10,max:25,dmg:5},custom:{name:'Inimigo',def:8,max:10,dmg:2}};
+const ENEMIES={golem:{name:'Golem de pedra',def:9,max:15,dmg:3},cervo:{name:'Rei Cervo de Névoa',def:10,max:25,dmg:5},lobo:{name:'Lobo de Névoa',def:8,max:8,dmg:2},espinheira:{name:'Espinheira de Névoa',def:9,max:12,dmg:2},armadura:{name:'Armadura Assombrada',def:9,max:12,dmg:3},mariposa:{name:'Mariposa Lunar',def:7,max:6,dmg:1},pooka:{name:'Pooka Travesso',def:8,max:7,dmg:2},gargula:{name:'Gárgula de Pedra',def:9,max:12,dmg:3},corvo:{name:'Corvo Oco',def:7,max:6,dmg:1},lanterna:{name:'Lanterna Fantasma',def:7,max:5,dmg:1},custom:{name:'Inimigo',def:8,max:10,dmg:2}};
 const SIDES=[4,6,10,12,20];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+v)?Math.trunc(+v):a));
 const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
@@ -696,7 +696,7 @@ function loadAssets(){
   probe(['img/ornamento-canto.png']).then(u=>{if(!u)return;ornOn=true;$('app').classList.add('ornate');$('app').style.setProperty('--orn',`url("${u}")`);renderTips()});
   probe(['img/canto.webp','img/ornamento-esquerda.png']).then(u=>{if(!u)return;$('ornL').src=u;$('ornL').hidden=false});
   probe(['img/canto-dir.webp','img/ornamento-direita.png']).then(u=>{if(!u)return;$('ornR').src=u;$('ornR').hidden=false});
-  ['golem','cervo','custom'].forEach(k=>probe([`img/inimigo-${k}.png`,`img/inimigo-${k}.webp`,`img/inimigo-${k}.jpg`]).then(u=>{if(u){ENEMY_IMG[k]=u;renderEnemy()}}));
+  ['golem','cervo','lobo','espinheira','armadura','mariposa','pooka','gargula','corvo','lanterna','custom'].forEach(k=>probe([`img/inimigo-${k}.png`,`img/inimigo-${k}.webp`,`img/inimigo-${k}.jpg`]).then(u=>{if(u){ENEMY_IMG[k]=u;renderEnemy()}}));
   probe(['img/inimigo.png','img/inimigo.webp','img/inimigo.jpg']).then(u=>{if(u){ENEMY_IMG.any=u;renderEnemy()}});
   probe(['img/mandala.png']).then(u=>{if(!u)return;$('app').classList.add('mandalaOn');$('app').style.setProperty('--mandala',`url("${u}")`);
     for(const t of document.querySelectorAll('.tray')){if(t.querySelector('.mandala'))continue;let m=el('div','mandala');m.append(el('i'));t.prepend(m)}});
@@ -886,7 +886,7 @@ function renderActors(){
 let pending=null;  // dano esperando "Aplicar"
 function setEnemy(preset){let e=state.enemy,b=ENEMIES[preset],m=RM();Object.assign(e,{on:true,preset,name:b.name,def:b.def*m,max:b.max*m,dmg:b.dmg*m,hp:b.max*m});pending=null}
 function suggestEnemy(n){
-  let target=n===5?'golem':n===9?'cervo':'';if(!target)return;let e=state.enemy;
+  let target=({2:'pooka',3:'mariposa',4:'espinheira',5:'golem',6:'gargula',7:'lanterna',8:'lobo',9:'cervo'})[n]||'';if(!target)return;let e=state.enemy;
   if(!e.on||(e.preset!==target&&e.preset!=='custom')){setEnemy(target);renderEnemy();save();notice('Combate sugerido: '+state.enemy.name+'. Feche no × se não for lutar.')}
 }
 function renderEnemy(){
@@ -1604,7 +1604,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   // Padrões (layout ajustado pelo Mauricio em 7 dez): inimigo grande de acordo com o tipo, barra do inimigo no alto
   const DEF={'r:actor0':{x:-72,y:192,s:1.62,z:1},'r:actor1':{x:556,y:212,s:1.62,z:1},'r:sheet0':{x:-24,y:-8,s:1},'r:sheet1':{x:24,y:-8,s:1},'r:fagDock':{x:0,y:44,s:1},
     'r:cactor0':{x:60,y:60,s:1.27},'r:cactor1':{x:36,y:60,s:1.27},'r:scChar0':{x:-12,y:172,s:1.12},'r:scCard0':{x:-96,y:144,s:1.42},'r:scChar1':{x:-72,y:144,s:1.02,z:10},'r:scCard1':{x:88,y:24,s:1.34},'r:stageInfo':{x:8,y:104,s:1},'rc:fagDock':{x:0,y:-6,s:1},
-    'r:stagePic-golem':{x:16,y:108,s:1.8},'r:stagePic-cervo':{x:0,y:200,s:1.55},'r:stagePic-custom':{x:0,y:60,s:1.1}};
+    'r:stagePic-golem':{x:16,y:108,s:1.8},'r:stagePic-cervo':{x:0,y:200,s:1.55},'r:stagePic-custom':{x:0,y:60,s:1.1},'r:stagePic-lobo':{x:0,y:60,s:1.1},'r:stagePic-espinheira':{x:0,y:60,s:1.1},'r:stagePic-armadura':{x:0,y:60,s:1.1},'r:stagePic-mariposa':{x:0,y:60,s:1.1},'r:stagePic-pooka':{x:0,y:60,s:1.1},'r:stagePic-gargula':{x:0,y:60,s:1.1},'r:stagePic-corvo':{x:0,y:60,s:1.1},'r:stagePic-lanterna':{x:0,y:60,s:1.1}};
   if(pos['r:stagePic']&&!pos['r:stagePic-golem'])pos['r:stagePic-golem']=pos['r:stagePic'];delete pos['r:stagePic'];delete pos['r:stage'];
   const OLD={'r:stageInfo':[[4,-456],[16,56]],'r:stagePic-golem':[[-16,292],[-12,180]],'r:cactor0':[[-240,8],[-188,-96]],'r:cactor1':[[184,-24],[184,-108]],'r:actor0':[[40,-100]],'r:actor1':[[-40,-100]],'r:sheet0':[[-4,20]],'r:sheet1':[[4,20]]};
   for(const k in OLD){const v=pos[k];if(v&&OLD[k].some(o=>v.x===o[0]&&v.y===o[1]))pos[k]={...DEF[k]}}
@@ -2388,7 +2388,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const WHO=['mauricio','fran'],DEF=[2,3];
   const pose=i=>{let v=0;try{v=+localStorage.getItem('rpg3dt.pose'+i)}catch(e){}return v>=1&&v<=4?v:DEF[i]};
   const inCombat=()=>!!(state.enemy&&state.enemy.on&&state.enemy.hp>0);
-  const FULL={};['golem','cervo'].forEach(k=>{const t=new Image();t.onload=()=>{FULL[k]=t.src;renderStage()};t.src=`img/inimigo-${k}-full.webp`});
+  const FULL={};['golem','cervo','lobo','espinheira','armadura','mariposa','pooka','gargula','corvo','lanterna'].forEach(k=>{const t=new Image();t.onload=()=>{FULL[k]=t.src;renderStage()};t.src=`img/inimigo-${k}-full.webp`});
   const st=document.createElement('div');st.id='stage';st.className='ui';st.setAttribute('aria-live','polite');
   st.innerHTML='<div class="sg-pic"><img alt=""><i class="sg-crack"></i></div><div class="sg-info"><div class="sg-name"></div><div class="sg-bar"><i></i><b></b></div><div class="sg-stats"></div></div>';
   ($('actors')&&$('actors').parentElement===app?$('actors').before(st):app.append(st));
