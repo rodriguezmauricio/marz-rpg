@@ -1659,6 +1659,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const get=k=>P(k,true);
   const resetKey=k=>{const d=defOf(k);pos[keyOf(k)]=d?{...d}:{x:0,y:0,s:1}};
   const NAMES={'stageInfo-golem':'Golem (nome e barra)','stageInfo-cervo':'Rei Cervo (nome e barra)','stageInfo-custom':'Inimigo (nome e barra)',scSheet0:'Ficha grande (Mauricio)',scSheet1:'Ficha grande (Fran)',top:'Barra de cima',sheet0:'Ficha 1',sheet1:'Ficha 2',enemy:'Inimigo',mapBox:'Mapa',histBox:'Histórico',actor0:'Personagem 1',actor1:'Personagem 2',cactor0:'Personagem 1 (combate)',cactor1:'Personagem 2 (combate)',stagePic:'Inimigo (imagem)','stagePic-golem':'Golem (imagem)','stagePic-cervo':'Rei Cervo (imagem)','stagePic-custom':'Inimigo (imagem)',stageInfo:'Inimigo (nome e barra)',scSheet:'Ficha grande',scCard0:'Carta (Mauricio)',scCard1:'Carta (Fran)',scChar0:'Mauricio (vitrine)',scChar1:'Fran (vitrine)',fagDock:'Fagulhas'};
+  Object.keys(ENEMIES).forEach(k=>{const n=k==='custom'?'Inimigo':ENEMIES[k].name;if(!NAMES['stagePic-'+k])NAMES['stagePic-'+k]=n+' (imagem)';if(!NAMES['stageInfo-'+k])NAMES['stageInfo-'+k]=n+' (nome e barra)'});
   const BASEZ={top:8,sheet0:2,sheet1:2,enemy:5,mapBox:5,histBox:5,actor0:3,actor1:3,cactor0:1,cactor1:1,stagePic:1,'stagePic-golem':1,'stagePic-cervo':1,'stagePic-custom':1,stageInfo:2,fagDock:9,scSheet:3,scCard0:1,scCard1:1,scChar0:2,scChar1:2};
   function groups(){
     const g=[{k:'top',main:document.querySelector('#app>header'),extra:[$('tipsBtn'),$('menuBtn'),$('menu')],resize:false}];
@@ -1715,16 +1716,17 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   const lastScr=()=>{try{return localStorage.getItem('rpg3dt.editScreen')||''}catch(e){return ''}};
   function markEdited(){try{localStorage.setItem('rpg3dt.editScreen',scrNow())}catch(e){}paint();refreshThumb()}
   function screens(){const P2=state.players||[],nm=i=>(P2[i]&&P2[i].name)||(i?'Fran':'Mauricio');
-    const L=[['normal','Normal'],['golem','Combate · Golem'],['cervo','Combate · Rei Cervo']];
+    const L=[['normal','Normal'],...Object.keys(ENEMIES).filter(k=>k!=='custom').map(k=>[k,'Combate · '+ENEMIES[k].name])];
     if(state.enemy&&state.enemy.preset==='custom')L.push(['custom','Combate · '+(state.enemy.name||'Inimigo')]);
     L.push(['f1','Ficha · '+nm(1)],['f0','Ficha · '+nm(0)]);return L}
   const THUMB={normal:'img/telas/normal.webp',golem:'img/telas/golem.webp',cervo:'img/telas/cervo.webp',custom:'img/telas/golem.webp',f0:'img/telas/f0.webp',f1:'img/telas/f1.webp'};
-  const SHORT={normal:'Normal',golem:'Golem',cervo:'Rei Cervo',custom:'Inimigo',f0:'Mauricio',f1:'Fran'};
+  const SHORT={normal:'Normal',golem:'Golem',cervo:'Rei Cervo',custom:'Inimigo',f0:'Mauricio',f1:'Fran'};Object.keys(ENEMIES).forEach(k=>{if(!SHORT[k])SHORT[k]=ENEMIES[k].name.split(' ')[0]});
   function paint(){if(dock.hidden&&!editing)return;const now=scrNow(),last=lastScr(),list=screens(),key=list.map(x=>x[0]).join();
     if(dock.dataset.k!==key){dock.dataset.k=key;
       dock.innerHTML='<div class="lsPop" hidden></div><div class="lsRow">'+list.map(([id,t])=>`<button data-s="${id}" class="lsCard" title="${t}"><span class="slot"></span><span class="lsN">${SHORT[id]||id}</span><i class="lsDot" hidden></i></button>`).join('')+'</div>'+
         `<div class="lsTools"><button data-a="undo" title="Desfazer (Ctrl+Z)">↶</button><button data-a="hist" title="Voltar esta tela para antes">🕘</button><button data-a="copy" title="Copiar esta tela para outra">⧉</button><button data-a="file" title="Trazer esta tela de um arquivo">📂</button></div>`;
       dock.querySelectorAll('.lsCard').forEach(b=>{if(window.mpThumb){const t=mpThumb(b.dataset.s);b.querySelector('.slot').replaceWith(t);t.load()}})}
+    {const c=dock.querySelector(`.lsCard[data-s="${now}"]`),row=dock.querySelector('.lsRow');if(c&&row){const l=c.offsetLeft-row.offsetLeft;if(l<row.scrollLeft||l+c.offsetWidth>row.scrollLeft+row.clientWidth)row.scrollLeft=Math.max(0,l-row.clientWidth/2+c.offsetWidth/2)}}
     dock.querySelectorAll('.lsCard').forEach(b=>{const id=b.dataset.s;b.classList.toggle('on',id===now);b.querySelector('.lsDot').hidden=!(id===last&&id!==now)})}
   // Miniatura ao vivo: recarrega a tela que acabou de mudar
   let thumbT=0;function refreshThumb(){clearTimeout(thumbT);thumbT=setTimeout(()=>{const c=dock.querySelector(`.lsCard[data-s="${scrNow()}"] .tbox`);c&&c.load&&c.load();
@@ -1862,7 +1864,8 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #layScreens .lsPop span{font:italic 15px Grenze,serif;color:#efe2c4aa;padding:4px}
   #layScreens .lsPop button{text-align:left;border-radius:10px}
   #layScreens{flex-direction:column;align-items:stretch;max-width:none;width:auto;gap:8px}
-  #layScreens .lsRow{display:flex;gap:10px}
+  #layScreens .lsRow{display:flex;gap:10px;max-width:800px;overflow-x:auto;padding-bottom:6px;scrollbar-color:#c9a25a #0b1128}
+  #layScreens .lsCard{flex:none}
   #layScreens .lsCard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 5px 6px;border-radius:12px;width:132px}
   #layScreens .lsCard .tbox{width:122px;border-color:#efe2c444}
   #layScreens .lsCard .lsN{font:600 15px Grenze,serif}
@@ -3010,7 +3013,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   function done(){clearTimeout(busyT);busy=null;pump()}
   window.mpThumbReset=()=>{clearTimeout(busyT);Q=[];busy=null};
   window.mpThumb=function(id){const w=document.createElement('div');w.className='tbox';const f=document.createElement('iframe');f.setAttribute('tabindex','-1');f.setAttribute('aria-hidden','true');f.loading='eager';
-    const img=document.createElement('img');img.alt='';img.src=`img/telas/${({custom:'golem'}[id])||id}.webp`;w.append(img,f);
+    const img=document.createElement('img');img.alt='';img.src=`img/telas/${({custom:'golem'}[id])||id}.webp`;img.onerror=()=>{img.onerror=null;img.src='img/telas/normal.webp'};w.append(img,f);
     const fit=()=>{const k=w.clientWidth/1920;if(k>0)w.style.setProperty('--k',k)};new ResizeObserver(fit).observe(w);
     w.load=()=>{w.classList.remove('ready');Q=Q.filter(x=>x!==w);Q.push(w);pump()};
     w._go=()=>{f.src=`index.html?thumb=${encodeURIComponent(id)}&t=${Date.now()}`};
