@@ -2498,22 +2498,22 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     diamond:`<path d="M6 24 L22 13.5 L36 12 L42 17.5 M6 24 L22 34.5 L36 36 L42 30.5"/><path class="gem" d="M14 24 L22 19.5 L30 24 L22 28.5 Z"/>`,
     golem:`<path class="rock" d="M3 27 L8 13 L21 7 L35 10 L43 17 L43 31 L35 39 L19 42 L8 37 Z"/><path d="M8 13 L19 18 L21 7 M19 18 L17 30 L8 37 M17 30 L35 31 L43 31 M19 18 L35 22 L43 17"/><path class="rune" d="M24 16 L24 33 M24 18 L31 22 L24 26 L31 33"/>`,
     cervo:`<path d="M42 21 C30 18 20 10 8 4 M26 14 C22 8 23 3 27 -1 M16 8 C11 6 8 2 8 -3 M42 27 C30 30 20 38 8 44 M26 34 C22 40 23 45 27 49 M16 40 C11 42 8 46 8 51"/><path class="gem" d="M30 24 L36 20.5 L42 24 L36 27.5 Z"/>`};
-  function make(W,kind,cap){const id='ob'+(++uid),c=LIQ[kind],x0=44,x1=W-30,tw=x1-x0,L=k=>(x0+tw*k).toFixed(1);
+  function make(W,kind,cap,t=1){const id='ob'+(++uid),c=LIQ[kind],x0=44,x1=W-30,tw=x1-x0,L=k=>(x0+tw*k).toFixed(1),dy=7.5*(t-1),T=`translate(0 24) scale(1 ${t}) translate(0 -24)`;
     const orn=(CAP[cap]||CAP.diamond)+`
-     <path d="M${L(.05)} 17.5 l8 -7 l8 7"/>
+     <g transform="translate(0 ${-dy})"><path d="M${L(.05)} 17.5 l8 -7 l8 7"/>
      <path d="M${L(.31)} 17.5 q14 0 21 -6.5 l9 -8.5 l9 8.5 q7 6.5 23 6.5"/><path class="thin" d="M${+L(.31)+24} 11.5 l6 -5 l6 5"/>
-     <path d="M${L(.66)} 30.5 q10 0 16 5 l7 6.5 l7 -6.5 q6 -5 18 -5"/>
-     <path d="M${L(.9)} 17.5 l6 -4.5 l6 4.5"/>
-     <path d="M${x1-2} 17.5 l12 -2.5 l12 9 l-12 9 l-12 -2.5"/><path class="gem" d="M${x1+7} 24 l5 -2.5 l5 2.5 l-5 2.5 Z"/>`;
+     <path d="M${L(.9)} 17.5 l6 -4.5 l6 4.5"/></g>
+     <path transform="translate(0 ${dy})" d="M${L(.66)} 30.5 q10 0 16 5 l7 6.5 l7 -6.5 q6 -5 18 -5"/>
+     <g transform="${T}"><path d="M${x1-2} 17.5 l12 -2.5 l12 9 l-12 9 l-12 -2.5"/><path class="gem" d="M${x1+7} 24 l5 -2.5 l5 2.5 l-5 2.5 Z"/></g>`;
     const d=document.createElement('div');d.className='obar ob-'+kind;
-    d.innerHTML=`<svg viewBox="0 -4 ${W} 56" aria-hidden="true"><defs>
+    d.innerHTML=`<svg viewBox="0 ${-4-dy} ${W} ${56+2*dy}" aria-hidden="true"><defs>
       <linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".35" stop-color="${c[1]}"/><stop offset=".7" stop-color="${c[2]}"/><stop offset="1" stop-color="${c[3]}"/></linearGradient>
       <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <clipPath id="${id}c"><rect x="${x0}" y="19.5" width="${tw}" height="9" rx="4.5"/></clipPath></defs>
-      <rect x="${x0-3}" y="16.5" width="${tw+6}" height="15" rx="7.5" fill="#12060a" stroke="#2a1608" stroke-width="3"/>
+      <g transform="${T}"><rect x="${x0-3}" y="16.5" width="${tw+6}" height="15" rx="7.5" fill="#12060a" stroke="#2a1608" stroke-width="3" vector-effect="non-scaling-stroke"/>
       <g clip-path="url(#${id}c)"><rect x="${x0}" y="19.5" width="${tw}" height="9" fill="${c[4]}"/><rect class="bliq" x="${x0}" y="19.5" width="${tw}" height="9" fill="url(#${id}l)"/>
         <rect class="bedge" x="${x1-3}" y="19.5" width="3" height="9" fill="${c[5]}" opacity=".8"/><rect x="${x0}" y="19.5" width="${tw}" height="9" fill="url(#${id}g)"/></g>
-      <rect x="${x0-3}" y="16.5" width="${tw+6}" height="15" rx="7.5" fill="none" stroke="#dccaa3" stroke-width="1.3"/>
+      <rect x="${x0-3}" y="16.5" width="${tw+6}" height="15" rx="7.5" fill="none" stroke="#dccaa3" stroke-width="1.3" vector-effect="non-scaling-stroke"/></g>
       <g class="hpod" fill="none" stroke="#1a0d04" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${orn}</g>
       <g class="hpo" fill="none" stroke="#dccaa3" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${orn}</g></svg>`;
     d.set=r=>{r=Math.max(0,Math.min(1,r||0));d.querySelector('.bliq').setAttribute('width',(tw*r).toFixed(1));const e=d.querySelector('.bedge');e.setAttribute('x',(x0+tw*r-3).toFixed(1));e.style.opacity=r>0&&r<1?.8:0};
@@ -2532,7 +2532,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   // Mana dos jogadores: tubo deitado sob os atributos, no lugar do frasco
   function mana(){document.querySelectorAll('#sheets .sheet').forEach(sh=>{const i=+sh.dataset.i,p=state.players[i],h=sh.querySelector('.hud');if(!p||!h)return;
     const strip=h.querySelector('.strip'),slots=strip&&strip.querySelector('.slots');if(!slots)return;
-    let w=strip.querySelector('.mwrap');if(!w){w=document.createElement('div');w.className='mwrap';const b=make(340,'mp','diamond');w.append(b);const t=document.createElement('span');t.className='mtxt';w.append(t);slots.after(w)}
+    let w=strip.querySelector('.mwrap');if(!w){w=document.createElement('div');w.className='mwrap';const b=make(340,'mp','diamond',1.8);w.append(b);const t=document.createElement('span');t.className='mtxt';w.append(t);slots.after(w)}
     const m=(typeof maxOf==='function'?maxOf(p):0)||1;w.firstChild.set(p.mp/m);w.querySelector('.mtxt').innerHTML=`Mana <b>${p.mp}/${m}</b>`})}
   if(window.hudUpdate){const _hu=hudUpdate;window.hudUpdate=function(){_hu();mana()};mana()}
   const _rs=window.renderSheets;if(_rs){renderSheets=function(){_rs.apply(this,arguments);setTimeout(mana,0)}}
@@ -2999,7 +2999,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   function players(){document.querySelectorAll('#sheets .sheet').forEach(sh=>{const i=+sh.dataset.i,p=state.players[i],h=sh.querySelector('.hud');if(!p||!h)return;
     const strip=h.querySelector('.strip'),mw=strip&&strip.querySelector('.mwrap');if(!mw)return;
     let hw=strip.querySelector('.hwrap');
-    if(!hw){hw=document.createElement('div');hw.className='hwrap';const b=mkOrnBar(340,'hp','diamond');hw.append(b);const t=document.createElement('span');t.className='htxt';hw.append(t);strip.insertBefore(hw,mw)}
+    if(!hw){hw=document.createElement('div');hw.className='hwrap';const b=mkOrnBar(340,'hp','diamond',1.8);hw.append(b);const t=document.createElement('span');t.className='htxt';hw.append(t);strip.insertBefore(hw,mw)}
     const m=(typeof maxOf==='function'?maxOf(p):0)||1;hw.firstChild.set(p.hp/m);
     hw.querySelector('.htxt').innerHTML=p.hp<=0?'<b class="dn">Desmaiado</b>':`Vida <b>${p.hp}/${m}</b>`;
     thirds(hw.firstChild,d=>adjP(i,'hp',d),['Tirar 1 de Vida','Dar 1 de Vida']);
@@ -3009,9 +3009,11 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   players();setTimeout(players,600);
   const css=document.createElement('style');css.textContent=`
   #app .hud .orb{display:none!important}
+  #app.phones .sheet{top:558px!important}
+  #app.combate.phones .sheet{top:792px!important}
   #app .hud .hwrap{display:flex;align-items:center;gap:6px;margin:6px 0 0 -10px;width:420px;position:relative}
   #app .hud.p1 .hwrap{margin:6px -10px 0 0;flex-direction:row-reverse}
-  #app .hud .hwrap .obar{width:330px;height:54px;flex:none;margin:-4px 0 -14px;position:relative}
+  #app .hud .hwrap .obar,#app .hud .mwrap .obar{width:330px;height:66px;flex:none;margin:-6px 0 -8px;position:relative}
   #app .hud.p1 .hwrap .obar{transform:scaleX(-1)}
   #app .hud .hwrap .htxt{font:italic 600 16px/1 Grenze,serif;color:#ffc9c0;text-shadow:0 1px 3px #000,0 0 8px #000;white-space:nowrap}
   #app .hud .hwrap .htxt b{font-style:normal;color:#fff;font-size:18px}
@@ -3021,14 +3023,15 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #app .hud.low:not(.isdown) .hwrap .bliq{animation:hpPulse 1s ease-in-out infinite}
   #app .hud.hit .hwrap{animation:hit .5s ease}
   #app .hud.heal .hwrap{animation:heal .7s ease}
-  .obar>.t3{top:24%;bottom:24%}
+  .obar>.t3{top:16%;bottom:16%}
   #app .hud .mwrap>.qadj{display:none!important}
   #enemyTrack,#stage .sg-bar{position:relative}
   .t3{position:absolute;top:-10px;bottom:-10px;width:33.34%;z-index:4;padding:0;margin:0;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;-webkit-tap-highlight-color:transparent}
   .t3l{left:0;justify-content:flex-start}.t3r{right:0;justify-content:flex-end}
   .t3 span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 18px/1 Grenze,serif;color:#efe2c4;background:#0b1128d9;border:1px solid #dccaa3aa;box-shadow:0 3px 8px #000a;opacity:0;transition:opacity .15s,transform .1s}
   .t3l span{margin-left:-6px}.t3r span{margin-right:-6px}
-  .obar:hover .t3 span,#enemyTrack:hover .t3 span,#stage .sg-bar:hover .t3 span{opacity:.45}
+  .t3 span{opacity:.5}
+  .obar:hover .t3 span,#enemyTrack:hover .t3 span,#stage .sg-bar:hover .t3 span{opacity:.75}
   .t3:hover span{opacity:1!important}.t3:active span{transform:scale(.88)}
   .hud.p1 .t3l{left:auto;right:0;justify-content:flex-end}.hud.p1 .t3r{right:auto;left:0;justify-content:flex-start}
   .hud.p1 .t3 span{transform:scaleX(-1)}`;
