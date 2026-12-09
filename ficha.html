@@ -80,14 +80,27 @@ button.paper:disabled{opacity:.4}
 .acts .fag .fl{font-size:18px;letter-spacing:3px;color:#b8651f}.acts .fag .fl i{font-style:normal;opacity:.25}.acts .fag .fl i.y{opacity:1}
 
 /* Botão do dado: quase da cor da página, desenho e números em tom levemente diferente */
-#roll{height:70px;width:100%;display:flex;align-items:center;justify-content:center;gap:14px;position:relative}
-#roll svg{width:50px;height:50px;flex:none}
-#roll .t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05}
-#roll .t b{font:700 24px Grenze,serif;color:var(--ink)}
-#roll .t span{font:600 15px Grenze,serif;color:var(--ink3)}
-#roll .t span em{font-style:normal;color:var(--pct);font-weight:700}
-#roll:active:not(:disabled){transform:translateY(1px);filter:brightness(.97)}
-#roll .xtra{position:absolute;right:12px;top:8px;font:700 13px Grenze,serif;color:var(--pct)}
+.rollWrap{position:relative;margin-top:8px}
+#roll{height:86px;width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 14px;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+#roll .side{display:flex;flex-direction:column;line-height:1.05}
+#roll .side.r{align-items:flex-end;text-align:right}
+#roll .side small{font:italic 500 12px Grenze,serif;color:var(--ink3)}
+#roll .side b{font:700 19px Grenze,serif;color:var(--ink)}
+#roll .side em{font:700 20px Grenze,serif;font-style:normal;color:var(--pct)}
+#roll .mid{display:flex;flex-direction:column;align-items:center;gap:0;transition:transform .15s}
+#roll #rollDice{width:96px;height:50px}
+#roll .cnt{font:700 15px/1 Grenze,serif;color:var(--ink3)}
+#roll .hint{font:italic 500 10px Grenze,serif;color:#8a6a3a99}
+#roll.bump .mid{transform:scale(1.08)}
+#roll:active:not(:disabled){filter:brightness(.97)}
+#roll:disabled .mid{opacity:.45}
+#roll .xtra{position:absolute;left:50%;top:5px;translate:-50% 0;font:700 11px Grenze,serif;color:var(--pct)}
+.pay{position:absolute;left:50%;bottom:calc(100% + 10px);translate:-50% 0;z-index:5;display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-radius:14px 4px 14px 4px;background:#0b1128f2;border:1.5px solid #c9a25a;box-shadow:0 10px 24px #000c;white-space:nowrap}
+.pay::after{content:'';position:absolute;left:50%;top:100%;translate:-50% 0;border:8px solid transparent;border-top-color:#c9a25a}
+.pay span{font:italic 500 13px Grenze,serif;color:#d8c79e}
+.pay button{height:38px;padding:0 12px;border-radius:10px 3px 10px 3px;border:1px solid #c9a25a77;color:#efe2c4;font:600 14px Grenze,serif;background:#ffffff0d}
+.pay button.sel{background:var(--parch);color:var(--ink);border-color:var(--pc);box-shadow:inset 0 0 0 1.5px var(--pc)}
+.pay button:disabled{opacity:.35}
 .bar{display:flex;gap:6px}
 .bar button{flex:1;height:46px;border-radius:12px 4px 12px 4px;border:1px solid #c9a25a77;background:#ffffff08;color:#efe2c4;font:600 15px Grenze,serif}
 .bar button.alert{border-color:#ff8a7f;color:#ffd9cf;background:#7a1c2455}
@@ -134,8 +147,8 @@ button.paper:disabled{opacity:.4}
 #busy{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translateX(-50%);z-index:25;background:#0b1128f2;border:1px solid var(--gold2);color:#f4e8cc;border-radius:999px;padding:8px 16px;font-size:16px;box-shadow:0 6px 18px #000b;width:max-content;max-width:90vw;text-align:center}
 #busy[hidden]{display:none}
 [hidden]{display:none!important}
-@media(max-height:700px){.acts button{height:62px}#roll{height:60px}.dice button{height:46px}.meta button{height:40px}}
-@media(max-width:375px){.acts button{grid-template-columns:26px 1fr;padding:5px 6px;column-gap:5px}.acts img{width:26px;height:26px}.acts b{font-size:14px}.acts small{font-size:11px}#roll .t b{font-size:21px}}
+@media(max-height:700px){.acts button{height:62px}#roll{height:74px}.meta button{height:40px}}
+@media(max-width:375px){.acts button{grid-template-columns:26px 1fr;padding:5px 6px;column-gap:5px}.acts img{width:26px;height:26px}.acts b{font-size:14px}.acts small{font-size:11px}#roll .side b{font-size:16px}#roll #rollDice{width:84px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <script src="vendor/supabase.js"></script>
@@ -162,25 +175,22 @@ button.paper:disabled{opacity:.4}
 
   <section class="deck" id="deck">
     <div id="play">
-      <div class="lbl"><span>Dados</span><b id="diceNote">mais dados gastam Mana</b></div>
-      <div class="row dice" id="seg" role="group" aria-label="Dados" style="margin-top:6px">
-        <button class="paper" data-n="1"><svg viewBox="0 0 30 26"></svg><small>grátis</small></button>
-        <button class="paper" data-n="2"><svg viewBox="0 0 54 26"></svg><small>−1 Mana</small></button>
-        <button class="paper" data-n="3"><svg viewBox="0 0 78 26"></svg><small>−2 Mana</small></button>
-      </div>
-      <div class="lbl" style="margin-top:8px"><span>Meta (o mestre diz)</span></div>
+      <div class="lbl"><span>Meta (o mestre diz)</span></div>
       <div class="row meta" id="diffSeg" role="group" aria-label="Meta" style="margin-top:6px">
         <button class="paper" data-d="0">Livre</button><button class="paper" data-d="5">5</button><button class="paper" data-d="8">8</button>
         <button class="paper" data-d="11">11</button><button class="paper" data-d="14">14</button><button class="paper" data-d="-1" id="diffEnemy">Inimigo<small></small></button>
       </div>
       <div class="lbl" style="margin-top:8px"><span>O que você faz?</span></div>
       <div class="acts" id="acts" role="group" aria-label="O que você faz" style="margin-top:6px"></div>
-      <button class="paper" id="roll" style="margin-top:8px" aria-label="Rolar o dado"><svg viewBox="0 0 64 64" aria-hidden="true">
-        <path d="M32 5 57 18v28L32 59 7 46V18z" fill="#f7eed6" stroke="#5a4630" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M7 18l25 13 25-13M32 31v28" fill="none" stroke="#5a4630" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M32 5 57 18 32 31 7 18z" fill="#fbf4e2"/><path d="M32 5 57 18 32 31 7 18z" fill="none" stroke="#5a4630" stroke-width="2.2" stroke-linejoin="round"/>
-        <g fill="#8a5a2a"><ellipse cx="32" cy="18" rx="3.6" ry="2.2"/><ellipse cx="15" cy="32" rx="2.4" ry="3.2"/><ellipse cx="24" cy="45" rx="2.4" ry="3.2"/><ellipse cx="40" cy="45" rx="2.4" ry="3.2"/><ellipse cx="49" cy="32" rx="2.4" ry="3.2"/><ellipse cx="44.5" cy="38.5" rx="2.4" ry="3.2"/></g></svg>
-        <span class="t"><b id="rollTxt">Rolar</b><span id="rollSub"></span></span><span class="xtra" id="extraTag" hidden>+1 dado grátis</span></button>
+      <div class="rollWrap">
+        <div class="pay" id="pay" hidden role="group" aria-label="Pagar os dados extras"><span>Dados extras com</span><button id="payMana"></button><button id="payFag"></button></div>
+        <button class="paper" id="roll" aria-label="Rolar o dado. Deslize para cima ou para baixo para mudar o número de dados">
+          <span class="side l"><small>atributo</small><b id="rollAttr">–</b><em id="rollVal"></em></span>
+          <span class="mid"><svg id="rollDice" viewBox="0 0 120 64" aria-hidden="true"></svg><span class="cnt" id="rollCnt">1d6</span><i class="hint">⌃ deslize ⌄</i></span>
+          <span class="side r"><small>meta</small><b id="rollMeta">Livre</b><em id="rollMetaSub"></em></span>
+          <span class="xtra" id="extraTag" hidden>+1 grátis</span>
+        </button>
+      </div>
     </div>
     <div id="buildBox" class="build" hidden>
       <div class="lbl"><span id="attrTitle">Crie sua ficha</span><b id="pts"></b></div>
@@ -225,7 +235,7 @@ const NAME=Object.fromEntries(ATTRS.map(([k,n])=>[k,n]));
 const q=new URLSearchParams(location.search);
 let code=MarzNet.cleanCode(q.get('sala')||localStorage.getItem('marz.ficha.sala'));
 let me=q.get('j')==='0'||q.get('j')==='1'?+q.get('j'):null;
-let S=null,net=null,count=1,diff=null,attr=null,waitingRoll=false,lastKey='',helloTimer=null,first=true,busyT=null,drawer=null;
+let S=null,net=null,count=1,payWith='mana',diff=null,attr=null,waitingRoll=false,lastKey='',helloTimer=null,first=true,busyT=null,drawer=null;
 const P=()=>S&&me!==null?S.players[me]:null;
 
 function busy(t,ms=2600){$('busy').textContent=t;$('busy').hidden=false;clearTimeout(busyT);busyT=setTimeout(()=>$('busy').hidden=true,ms)}
@@ -233,8 +243,6 @@ function send(a){if(!net)return;a.p=me;net.send('act',a)}
 function hello(){send({t:'hello',fresh:first});first=false}
 function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
 
-// Dados desenhados no seletor
-document.querySelectorAll('#seg svg').forEach((s,i)=>{let g='';for(let k=0;k<=i;k++){const x=2+k*24;g+=`<rect x="${x}" y="2" width="22" height="22" rx="5" fill="#fffaf0" stroke="#5a4630" stroke-width="1.6"/><circle cx="${x+11}" cy="13" r="2.6" fill="#8a5a2a"/>`}s.innerHTML=g});
 
 // Botões "O que você faz?" (verbo + atributo) e a caixa da Fagulha
 const tiles={};
@@ -261,12 +269,14 @@ function roll(){
   if(!attr){busy('Escolha primeiro o que você faz.');return}
   if(S.rolling){busy('Espere a rolagem na tela terminar.');return}
   if(p.hp<=0){busy('Você está desmaiado. Peça para o parceiro reanimar.');return}
-  const cost=S.free?0:count-1;
+  const fag=!S.free&&count>1&&payWith==='fag'&&S.fagulhas>0&&!S.extraDie;
+  const n=fag?count-1:count,cost=S.free?0:n-1;
   if(p.mp<cost){busy(`Mana insuficiente para ${count} dados.`);return}
-  waitingRoll=true;send({t:'roll',k:attr,n:count,d:diff});
+  if(fag)send({t:'fag',f:'die'});   // a Fagulha vira o dado extra grátis, para os dois verem na mesa
+  waitingRoll=true;send({t:'roll',k:attr,n,d:diff});
   $('result').classList.add('wait');$('resWord').textContent='Rolando…';$('resWord').className='w';$('resLine').textContent='o dado está na tela grande';
   if(navigator.vibrate)navigator.vibrate(30);
-  if(!S.free&&count>1){count=1;renderPlay()}
+  if(!S.free&&count>1){count=1;payWith='mana';renderPlay()}
 }
 
 function outWord(o){return o==='crit'?'Sucesso brilhante':o==='ok'?'Sucesso':o==='fail'?'Falha':o==='fumble'?'Falha desastrosa':''}
@@ -291,17 +301,24 @@ function renderResult(){
 function renderPlay(){
   const p=P(),d20=S.die===20,M=d20?3:1;
   if(diff===null)diff=S.diffMode;if(diff===-1&&!S.enemy.on)diff=0;
-  document.querySelectorAll('#seg button').forEach(b=>{const n=+b.dataset.n;b.classList.toggle('on',n===count);b.disabled=S.free||p.mp<n-1;
-    b.querySelector('small').textContent=n===1?'grátis':'−'+(n-1)+' Mana'+(d20?' · fica o maior':'')});
-  $('diceNote').textContent=S.free?`a mesa escolheu ${S.count}d${S.sides}`:d20?'d20: mais dados = vantagem':'mais dados gastam Mana';
   document.querySelectorAll('#diffSeg button').forEach(b=>{const d=+b.dataset.d;b.classList.toggle('on',d===diff);if(d>0)b.firstChild.textContent=String(d*M)});
   $('diffEnemy').hidden=!S.enemy.on;$('diffEnemy').querySelector('small').textContent=S.enemy.on?'defesa '+S.enemy.def:'';
   ATTRS.forEach(([k])=>{tiles[k].classList.toggle('on',k===attr);tiles[k].querySelector('em').textContent='+'+p.attrs[k];tiles[k].disabled=p.hp<=0});
   fagBtn.querySelector('.fl').innerHTML=[0,1,2].map(i=>`<i class="${i<S.fagulhas?'y':''}">✦</i>`).join('');
-  const dl=d20?'d20':'d6';
-  $('rollTxt').textContent=attr?'Rolar':'Escolha o que fazer';
-  $('rollSub').innerHTML=attr?`${(S.free?S.count:count)}${S.free?'d'+S.sides:dl} + ${NAME[attr]} <em>+${p.attrs[attr]}</em>`+(diff>0?` · meta ${diff*M}`:diff===-1?' · contra o inimigo':''):'';
-  $('roll').disabled=!attr||S.rolling||p.hp<=0;$('extraTag').hidden=!S.extraDie;
+  const dl=d20?'d20':'d6',n=S.free?S.count:count,sides=S.free?S.sides:(d20?20:6);
+  $('rollAttr').textContent=attr?NAME[attr]:'Escolha acima';$('rollVal').textContent=attr?'+'+p.attrs[attr]:'';
+  $('rollMeta').textContent=diff===-1?'Inimigo':diff>0?String(diff*M):'Livre';$('rollMetaSub').textContent=diff===-1?'defesa '+S.enemy.def:'';
+  $('rollCnt').textContent=n+'d'+sides+(S.free?' · da mesa':'');
+  $('rollDice').innerHTML=diceArt(Math.min(n,3));
+  // Balão de pagamento: só com dado extra e fora dos dados livres
+  const extra=!S.free&&count>1,canFag=S.fagulhas>0&&!S.extraDie;
+  if(payWith==='fag'&&!canFag)payWith='mana';
+  $('pay').hidden=!extra;
+  if(extra){$('payMana').textContent=`${count-1} Mana`;$('payMana').disabled=p.mp<count-1;
+    $('payFag').textContent=count>2?'1 Fagulha + 1 Mana':'1 Fagulha';$('payFag').disabled=!canFag||p.mp<count-2;
+    if(payWith==='mana'&&p.mp<count-1&&canFag)payWith='fag';
+    $('payMana').classList.toggle('sel',payWith==='mana');$('payFag').classList.toggle('sel',payWith==='fag')}
+  $('roll').disabled=S.rolling||p.hp<=0;$('extraTag').hidden=!S.extraDie;
 }
 
 function render(){
@@ -369,9 +386,22 @@ function fillDrawer(kind){
 $('vmBtn').onclick=()=>openDrawer('vm');$('fichaBtn').onclick=()=>openDrawer('ficha');$('mesaBtn').onclick=()=>openDrawer('mesa');
 
 // ── Eventos ──
-document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{count=+b.dataset.n;renderPlay()});
 document.querySelectorAll('#diffSeg button').forEach(b=>b.onclick=()=>{diff=+b.dataset.d;renderPlay()});
-$('roll').onclick=roll;
+// Desenho dos dados no botão: 1 a 3 cubos no tom do pergaminho, pontos em marrom
+function cube(x,y,sz){const k=sz/64,t=(a,b)=>`${x+a*k},${y+b*k}`;return `<g><path d="M${t(32,5)} L${t(57,18)} L${t(57,46)} L${t(32,59)} L${t(7,46)} L${t(7,18)}Z" fill="#f7eed6" stroke="#5a4630" stroke-width="2" stroke-linejoin="round"/><path d="M${t(32,5)} L${t(57,18)} L${t(32,31)} L${t(7,18)}Z" fill="#fbf4e2" stroke="#5a4630" stroke-width="2" stroke-linejoin="round"/><path d="M${t(32,31)} L${t(32,59)}" stroke="#5a4630" stroke-width="2"/><g fill="#8a5a2a"><ellipse cx="${x+32*k}" cy="${y+18*k}" rx="${3.4*k}" ry="${2.1*k}"/><ellipse cx="${x+16*k}" cy="${y+32*k}" rx="${2.3*k}" ry="${3*k}"/><ellipse cx="${x+24*k}" cy="${y+45*k}" rx="${2.3*k}" ry="${3*k}"/><ellipse cx="${x+44*k}" cy="${y+38*k}" rx="${2.3*k}" ry="${3*k}"/></g></g>`}
+function diceArt(n){return n===1?cube(34,2,60):n===2?cube(14,6,54)+cube(52,6,54):cube(2,12,46)+cube(37,2,46)+cube(72,12,46)}
+function setCount(c){if(!S||S.free)return;const p=P(),max=Math.max(1,Math.min(3,p.mp+1+(S.fagulhas>0&&!S.extraDie?1:0)));c=Math.max(1,Math.min(max,c));
+  if(c===count){busy(c===1?'Já está em 1 dado.':'Sem Mana para mais dados.',1400);return}
+  count=c;renderPlay();const r=$('roll');r.classList.add('bump');setTimeout(()=>r.classList.remove('bump'),160);if(navigator.vibrate)navigator.vibrate(12)}
+// Deslize para cima = mais dados, para baixo = menos. Toque = rola.
+let g=null;
+$('roll').addEventListener('pointerdown',e=>{g={y:e.clientY,moved:false,id:e.pointerId};try{$('roll').setPointerCapture(e.pointerId)}catch(_){}});
+$('roll').addEventListener('pointermove',e=>{if(!g)return;const dy=e.clientY-g.y;if(Math.abs(dy)>=26){setCount(count+(dy<0?1:-1));g.y=e.clientY;g.moved=true}});
+$('roll').addEventListener('pointerup',e=>{if(!g)return;const tap=!g.moved;g=null;if(tap&&!$('roll').disabled)roll()});
+$('roll').addEventListener('pointercancel',()=>g=null);
+$('roll').addEventListener('wheel',e=>{e.preventDefault();setCount(count+(e.deltaY<0?1:-1))},{passive:false});
+$('roll').addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();setCount(count+1)}else if(e.key==='ArrowDown'){e.preventDefault();setCount(count-1)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();roll()}});
+$('payMana').onclick=()=>{payWith='mana';renderPlay()};$('payFag').onclick=()=>{payWith='fag';renderPlay()};
 $('lock').onclick=()=>send({t:'lock'});
 $('reviveBtn').onclick=()=>send({t:'revive',target:1-me});
 const debounced={};
