@@ -11,13 +11,13 @@
   // ── Itens: cada botão antigo vira um item com chave estável ──
   const keyOf = b => b.id || (b.textContent.split(':')[0].replace(/\s+/g, ' ').trim());
   const TOGGLE = /:\s*(ligad[oa]s?|desligad[oa]s?)\s*$/i;
-  const NAMES = { combat: 'Combate', phones: 'Celulares', sceneImage: 'Imagem da cena', newSession: 'Nova sessão', copy: 'Copiar resumo',
+  const NAMES = { combat: 'Combate', phones: 'Celulares', sceneImage: 'Imagem da cena', newSession: 'Nova sessão', newCampaign: 'Nova campanha', copy: 'Copiar resumo',
     full: 'Tela cheia', cinema: 'Modo cinema', export: 'Salvar campanha', import: 'Abrir campanha salva', characters: 'Trocar imagens e posição',
     editLayout: 'Editar layout', unlockMap: 'Cenas 6 a 10 liberadas', dieBtn: 'Dado do jogo' };
   const DESC = { combat: 'mostra ou esconde o inimigo', phones: 'QR e código da sala', sceneImage: 'troca o fundo desta cena',
-    newSession: 'libera o descanso', copy: 'para colar no mestre', full: 'projetor sem bordas', cinema: 'some a interface · Esc volta',
+    newSession: 'libera o descanso', newCampaign: 'começa do zero · layout fica', copy: 'para colar no mestre', full: 'projetor sem bordas', cinema: 'some a interface · Esc volta',
     export: 'baixa o arquivo .json', import: 'carrega um .json' };
-  const DEFAULT_TOP = ['combat', 'phones', 'sceneImage', 'newSession', 'copy', 'full'];
+  const DEFAULT_TOP = ['newCampaign', 'combat', 'phones', 'sceneImage', 'newSession', 'copy'];
   const PLAY = ['editLayout', 'unlockMap', 'dieBtn', 'cinema'], FILE = ['export', 'import'];
 
   // Regiões do mapa da tela (B). Testa id e texto do botão.
@@ -28,7 +28,7 @@
     ['fichas', 'Fichas e HUD', 'ícones, dado e celulares', /^(phones|dieBtn)$|ícones do hud/i],
     ['inimigo', 'Inimigo', 'começar ou fechar combate', /^combat$/i],
     ['mapa', 'Mapa', 'cenas 6 a 10', /^unlockMap$/i],
-    ['hist', 'Histórico', 'resumo e arquivo', /^(copy|export|import|newSession)$/i],
+    ['hist', 'Histórico', 'resumo e arquivo', /^(copy|export|import|newSession|newCampaign)$/i],
     ['tema', 'Moldura e tema', 'tema, painéis e layout', /tema|transparente|^editLayout$|restaurar/i]
   ];
 
