@@ -492,7 +492,7 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
       <svg class="r" viewBox="0 0 92 30"><path d="M90 15H34c-6 0-9-4-6-7s8 0 6 4-9 5-14 1-6-8-12-8M28 15c-6 0-10 3-8 6s7 2 7-1"/><path d="M4 15l5-4 5 4-5 4z" fill="#d9ad55"/></svg>
     </div>
     <div class="plate sndfag">
-      <button id="sound" aria-pressed="false" title="Liga ou desliga o som ambiente da cena (tecla M)"><svg class="ic" aria-hidden="true"><use id="soundIcon" href="#i-mute"/></svg><span id="soundTxt">Som:</span></button>
+      <button id="sound" aria-pressed="false" title="Liga ou desliga a música e o ambiente da cena (tecla M)"><svg class="ic" aria-hidden="true"><use id="soundIcon" href="#i-mute"/></svg><span id="soundTxt">Som:</span></button>
       <input id="volume" type="range" min="0" max="100" aria-label="Volume" title="Volume">
       <span id="volLabel"></span>
       <i class="sep"></i>
@@ -3126,5 +3126,6 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #stage .sg-name.dif-hi,#enemyPreset.dif-hi,#enemyName.dif-hi{color:#ff4a4a!important;text-shadow:0 2px 3px #000,0 0 16px #ff1a1aaa}`;
   document.head.append(css)})();
 </script>
+<script src="audio.js"></script>
 </body>
 </html>
