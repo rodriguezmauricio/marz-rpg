@@ -591,7 +591,7 @@ const BUDGET=7;                       // pontos de criação
 const DIFFS=[0,5,8,11,14,-1];         // 0 = livre, -1 = defesa do inimigo
 const DIFF_NAMES={0:'Livre',5:'Fácil 5',8:'Normal 8',11:'Difícil 11',14:'Heroica 14'};
 const LOCKED_SCENES=[6,8,9,10];       // só depois das Catacumbas (5)
-const ENEMIES={golem:{name:'Golem de pedra',def:9,max:15,dmg:3},cervo:{name:'Rei Cervo de Névoa',def:10,max:25,dmg:5},lobo:{name:'Lobo de Névoa',def:8,max:8,dmg:2},espinheira:{name:'Espinheira de Névoa',def:9,max:12,dmg:2},armadura:{name:'Armadura Assombrada',def:9,max:12,dmg:3},mariposa:{name:'Mariposa Lunar',def:7,max:6,dmg:1},pooka:{name:'Pooka Travesso',def:8,max:7,dmg:2},gargula:{name:'Gárgula de Pedra',def:9,max:12,dmg:3},corvo:{name:'Corvo Oco',def:7,max:6,dmg:1},lanterna:{name:'Lanterna Fantasma',def:7,max:5,dmg:1},custom:{name:'Inimigo',def:8,max:10,dmg:2}};
+const ENEMIES={golem:{name:'Golem de pedra',def:9,max:15,dmg:3,mp:4},cervo:{name:'Rei Cervo de Névoa',def:10,max:25,dmg:5,mp:12},lobo:{name:'Lobo de Névoa',def:8,max:8,dmg:2,mp:0},espinheira:{name:'Espinheira de Névoa',def:9,max:12,dmg:2,mp:3},armadura:{name:'Armadura Assombrada',def:9,max:12,dmg:3,mp:0},mariposa:{name:'Mariposa Lunar',def:7,max:6,dmg:1,mp:6},pooka:{name:'Pooka Travesso',def:8,max:7,dmg:2,mp:5},gargula:{name:'Gárgula de Pedra',def:9,max:12,dmg:3,mp:2},corvo:{name:'Corvo Oco',def:7,max:6,dmg:1,mp:3},lanterna:{name:'Lanterna Fantasma',def:7,max:5,dmg:1,mp:8},custom:{name:'Inimigo',def:8,max:10,dmg:2,mp:0}};
 const SIDES=[4,6,10,12,20];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+v)?Math.trunc(+v):a));
 const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
@@ -617,12 +617,12 @@ function validate(raw){
   s.visited[s.scene]=true;
   let e=raw.enemy&&typeof raw.enemy==='object'?raw.enemy:{},preset=Object.hasOwn(ENEMIES,e.preset)?e.preset:'golem',base=ENEMIES[preset];
   s.enemy={on:!!e.on,preset,name:str(e.name,30)||base.name,def:clamp(e.def??base.def,0,30),max:clamp(e.max??base.max,1,99),dmg:clamp(e.dmg??base.dmg,0,30)};
-  s.enemy.hp=clamp(e.hp??s.enemy.max,0,s.enemy.max);
+  s.enemy.hp=clamp(e.hp??s.enemy.max,0,s.enemy.max);s.enemy.mpMax=clamp(e.mpMax??(base.mp||0),0,99);s.enemy.mp=clamp(e.mp??s.enemy.mpMax,0,s.enemy.mpMax);
   if(s.diff===-1&&!s.enemy.on)s.diff=0;
   s.players=raw.players.map((p,i)=>{p=p&&typeof p==='object'?p:{};let a={};for(const k in attrs)a[k]=clamp(p.attrs?.[k],0,5);a.R=Math.max(1,a.R);
     return {name:str(p.name,30),attrs:a,hp:clamp(p.hp,0,a.R*5),mp:clamp(p.mp,0,a.R*5),items:str(p.items,2000),notes:str(p.notes,2000),png:imageURL(p.png),
       ...charPos(p,i),flip:!!p.flip,
-      locked:typeof p.locked==='boolean'?p.locked:sumAttrs(a)===BUDGET,rested:!!p.rested}});
+      locked:typeof p.locked==='boolean'?p.locked:sumAttrs(a)===BUDGET,rested:!!p.rested,lv:clamp(p.lv??1,1,99)}});
   s.history=(Array.isArray(raw.history)?raw.history:[]).slice(-50).filter(r=>r&&Array.isArray(r.faces)&&+r.sides>=2&&+r.sides<=100&&Object.hasOwn(attrs,r.attr)).map(r=>{
     let faces=r.faces.slice(0,11).map(v=>clamp(v,1,+r.sides)),bonus=clamp(r.bonus,0,5);
     return {player:clamp(r.player,0,1),name:str(r.name,30),attr:r.attr,sides:+r.sides,faces,bonus,total:faces.length?faces.reduce((a,b)=>a+b,bonus):0,diff:clamp(r.diff,0,30),note:str(r.note,80)}});
@@ -888,7 +888,7 @@ function renderActors(){
 
 // ───────── Inimigo ─────────
 let pending=null;  // dano esperando "Aplicar"
-function setEnemy(preset){let e=state.enemy,b=ENEMIES[preset],m=RM();Object.assign(e,{on:true,preset,name:b.name,def:b.def*m,max:b.max*m,dmg:b.dmg*m,hp:b.max*m});pending=null}
+function setEnemy(preset){let e=state.enemy,b=ENEMIES[preset],m=RM();Object.assign(e,{on:true,preset,name:b.name,def:b.def*m,max:b.max*m,dmg:b.dmg*m,hp:b.max*m,mpMax:(b.mp||0)*m,mp:(b.mp||0)*m});pending=null}
 function suggestEnemy(n){
   let target=({2:'pooka',3:'mariposa',4:'espinheira',5:'golem',6:'gargula',7:'lanterna',8:'lobo',9:'cervo'})[n]||'';if(!target)return;let e=state.enemy;
   if(!e.on||(e.preset!==target&&e.preset!=='custom')){setEnemy(target);renderEnemy();save();notice('Combate sugerido: '+state.enemy.name+'. Feche no × se não for lutar.')}
@@ -2917,7 +2917,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
 // ── 31 · Regras: d6 ou d20 (×3 para manter a proporção; mais dados no d20 = vantagem). Ajuste rápido de Vida e Mana (− e +, roda do mouse) ──
 (()=>{const $=id=>document.getElementById(id);
   function setDie(d){if(RULES.die===d)return;const f=d===20?3:1/3,R=v=>Math.max(0,Math.round(v*f));
-    state.players.forEach(p=>{p.hp=R(p.hp);p.mp=R(p.mp)});const e=state.enemy;['hp','max','def','dmg'].forEach(k=>e[k]=Math.max(k==='hp'?0:1,R(e[k])));
+    state.players.forEach(p=>{p.hp=R(p.hp);p.mp=R(p.mp)});const e=state.enemy;['hp','max','def','dmg'].forEach(k=>e[k]=Math.max(k==='hp'?0:1,R(e[k])));['mp','mpMax'].forEach(k=>e[k]=R(e[k]||0));
     RULES.die=d;try{localStorage.setItem('rpg3dt.dado',String(d))}catch(_){}
     try{renderAll()}catch(_){renderSheets&&renderSheets();renderEnemy()}save();lbl();notice(d===20?'Agora é d20: 1d20 + atributo × 3. Tudo multiplicado por 3.':'De volta ao d6.')}
   const bt=document.createElement('button');bt.id='dieBtn';const lbl=()=>bt.textContent='Dado do jogo: '+(RULES.die===20?'d20 (iniciante)':'d6 (3D&T)');lbl();
@@ -3137,5 +3137,33 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   document.head.append(css)})();
 </script>
 <script src="audio.js"></script>
+<script>
+// ── 36 · Controles do inimigo ao passar o mouse: não somem no caminho até o botão; sem − e + de Vida (a Vida muda pela barra).
+//        Mana do inimigo: tubo azul abaixo da Vida, terço esquerdo tira 1, terço direito dá 1 ──
+(()=>{const $=id=>document.getElementById(id);
+  const info=document.querySelector('#stage .sg-info');
+  function tidy(){const row=info&&info.querySelector('.sgCtl');if(!row)return;const g=row.querySelector('.grp');if(g)g.remove()}
+  function adjM(d){const e=state.enemy;if(!e)return;const m=+e.mpMax||0;if(!m)return;e.mp=Math.max(0,Math.min(m,(+e.mp||0)+d));try{renderEnemy()}catch(_){}save()}
+  let mb=null,host=null;
+  function manaBar(){const e=state.enemy;if(!info||!e)return;const m=+e.mpMax||0;
+    if(!host){host=document.createElement('div');host.className='sg-mana';const bar=info.querySelector('.sg-bar');(bar||info).after(host)}
+    host.hidden=!m;if(!m)return;
+    if(!mb&&window.mkOrnBar){mb=mkOrnBar(520,'mp','diamond');host.append(mb);
+      [['l',-1,'Gastar 1 de Mana do inimigo','−'],['r',1,'Dar 1 de Mana ao inimigo','+']].forEach(([sd,d,tl,sg])=>{const b=document.createElement('button');b.type='button';b.className='t3 t3'+sd;b.title=tl;b.setAttribute('aria-label',tl);b.innerHTML=`<span>${sg}</span>`;b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();adjM(d)};host.append(b)})}
+    if(mb)mb.set((+e.mp||0)/m);
+    const stt=info.querySelector('.sg-stats');if(stt){let mv=stt.querySelector('.mpv');if(!mv){mv=document.createElement('span');mv.className='mpv';const hv=stt.querySelector('.hpv');hv?hv.after(mv):stt.prepend(mv)}mv.innerHTML=`Mana <b>${Math.max(0,+e.mp||0)}/${m}</b>`}}
+  function fix(){const e=state.enemy;if(e&&e.mpMax==null){const b=(typeof ENEMIES!=='undefined'&&ENEMIES[e.preset])||{};e.mpMax=(b.mp||0)*RM();e.mp=e.mpMax}}
+  const _re=renderEnemy;renderEnemy=function(){fix();_re();tidy();manaBar();const s=info&&info.querySelector('.sg-stats .mpv');if(s&&!(+state.enemy.mpMax))s.remove()};
+  fix();tidy();manaBar();setTimeout(()=>{tidy();manaBar()},600);
+  const css=document.createElement('style');css.textContent=`
+  #stage .sgCtl{margin-bottom:0!important;padding-bottom:14px;transition:opacity .25s .35s,translate .25s .35s!important}
+  #stage .sg-info:hover .sgCtl,#stage .sgCtl:hover{transition-delay:0s!important}
+  #stage .sgCtl::after{content:'';position:absolute;left:-30px;right:-30px;top:-10px;bottom:0;z-index:-1}
+  #stage .sg-mana{position:relative;width:400px;height:34px;margin:-14px 0 0}
+  #stage .sg-mana .obar{width:100%;height:100%}
+  #stage .sg-mana .t3{top:0;bottom:0}
+  #stage .sg-mana:hover .t3 span{opacity:.75}`;
+  document.head.append(css)})();
+</script>
 </body>
 </html>
