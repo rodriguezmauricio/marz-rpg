@@ -1279,15 +1279,30 @@ $('newSession').onclick=()=>{
 // Nova campanha: tudo do zero (fichas, Vida/Mana, níveis, Fagulhas, cena 1, mapa, histórico, inimigo).
 // Ficam: nomes, imagens e posição dos personagens, imagens das cenas e todo o layout editado.
 $('newCampaign').onclick=()=>{
-  let box=el('div');box.append(el('h3','','Começar a campanha do zero?'),el('p','','Zera fichas, Vida e Mana, níveis, Fagulhas, mapa, histórico e inimigo, e volta para a cena 1. Os celulares refazem a ficha. Layout, nomes e imagens continuam. Dica: Salvar campanha antes guarda a atual.'));
-  let btns=el('div','btns');btns.append(button('Começar do zero',()=>{
+  let box=el('div','ncBox');box.append(el('h3','','Começar a campanha do zero?'),el('p','','Zera fichas, Vida e Mana, níveis, Fagulhas, histórico e inimigo. O mapa volta a ter só a cena 1 acesa. Layout, nomes e imagens continuam.'));
+  const sl=el('label','ncSlide');sl.innerHTML='<input type="range" min="0" max="100" value="0" aria-label="Deslize até o fim para começar do zero"><span>Deslize para começar do zero ›››</span>';
+  const r=sl.querySelector('input'),paint=()=>sl.style.setProperty('--v',r.value+'%');paint();
+  const go=()=>{
     const keep=state.players.map(p=>({name:p.name,png:p.png,x:p.x,y:p.y,size:p.size,flip:p.flip})),imgs=state.images,camp=state.campaign;
     const s=fresh();s.campaign=camp;s.images=imgs||{};s.players.forEach((p,i)=>Object.assign(p,keep[i]||{}));
-    state=s;pending=null;save();$('modal').close();
+    state=s;pending=null;save();try{renderAll()}catch(e){}$('modal').close();notice('Campanha zerada. Boa sessão!');
     try{localStorage.removeItem('rpg3dt.editScreen')}catch(e){}
-    setTimeout(()=>location.reload(),700)}),button('Cancelar',()=>$('modal').close()));
-  box.append(btns);modal(box);
+    setTimeout(()=>location.reload(),900)};
+  let back=0;const snap=()=>{if(+r.value>=92){r.value=100;paint();r.disabled=true;sl.classList.add('done');go();return}
+    cancelAnimationFrame(back);const t=()=>{r.value=Math.max(0,+r.value-8);paint();if(+r.value>0)back=requestAnimationFrame(t)};t()};
+  r.addEventListener('input',paint);r.addEventListener('change',snap);r.addEventListener('pointerup',snap);r.addEventListener('touchend',snap);
+  let btns=el('div','btns');btns.append(button('Cancelar',()=>$('modal').close()));
+  box.append(sl,btns);modal(box);
 };
+(()=>{const c=document.createElement('style');c.textContent=`
+  .ncSlide{position:relative;display:block;height:58px;margin:18px 0 6px;border-radius:30px;background:linear-gradient(90deg,#8a1f1f var(--v,0%),#3a2412 var(--v,0%));border:2px solid #c9a25a;box-shadow:inset 0 2px 8px #000a;overflow:hidden}
+  .ncSlide span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 19px Grenze,serif;color:#f1d28a;letter-spacing:.04em;pointer-events:none}
+  .ncSlide.done span{color:#fff}
+  .ncSlide input{-webkit-appearance:none;appearance:none;position:absolute;inset:0;width:100%!important;max-width:none!important;height:100%!important;margin:0!important;padding:0!important;border:0!important;background:transparent;cursor:grab;z-index:1}
+  .ncSlide input::-webkit-slider-thumb{-webkit-appearance:none;width:58px;height:54px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff6cf,#e2bd6a 55%,#8a5a1a);border:2px solid #2a1a0a;box-shadow:0 3px 10px #000b}
+  .ncSlide input::-moz-range-thumb{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff6cf,#e2bd6a 55%,#8a5a1a);border:2px solid #2a1a0a}
+  .ncSlide input::-webkit-slider-runnable-track{background:transparent;height:100%}
+`;document.head.append(c)})();
 $('sceneImage').onclick=()=>{menuClose();let n=state.scene;pick('image/png,image/jpeg,image/webp',f=>readImage(f,u=>{state.images[n]=u;renderScene()}))};
 $('characters').onclick=()=>{
   let box=el('div','chWin');box.append(el('h2','','Personagens e posição'),el('p','chHint','Dica: no editor de layout (tecla E) você arrasta eles direto na tela.'));
