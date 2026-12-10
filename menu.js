@@ -11,14 +11,14 @@
   // ── Itens: cada botão antigo vira um item com chave estável ──
   const keyOf = b => b.id || (b.textContent.split(':')[0].replace(/\s+/g, ' ').trim());
   const TOGGLE = /:\s*(ligad[oa]s?|desligad[oa]s?)\s*$/i;
-  const NAMES = { combat: 'Combate', phones: 'Celulares', sceneImage: 'Imagem da cena', newSession: 'Nova sessão', newCampaign: 'Nova campanha', copy: 'Copiar resumo',
+  const NAMES = { combat: 'Combate', phones: 'Celulares', sceneImage: 'Imagem da cena', newSession: 'Nova sessão', newCampaign: 'Zerar campanha', campaigns: 'Campanhas', copy: 'Copiar resumo',
     full: 'Tela cheia', cinema: 'Modo cinema', export: 'Salvar campanha', import: 'Abrir campanha salva', characters: 'Trocar imagens e posição',
     editLayout: 'Editar layout', unlockMap: 'Cenas 6 a 10 liberadas', dieBtn: 'Dado do jogo' };
   const DESC = { combat: 'mostra ou esconde o inimigo', phones: 'QR e código da sala', sceneImage: 'troca o fundo desta cena',
-    newSession: 'libera o descanso', newCampaign: 'começa do zero · layout fica', copy: 'para colar no mestre', full: 'projetor sem bordas', cinema: 'some a interface · Esc volta',
+    newSession: 'libera o descanso', newCampaign: 'zera só a aberta · layout fica', campaigns: 'trocar ou criar nova', copy: 'para colar no mestre', full: 'projetor sem bordas', cinema: 'some a interface · Esc volta',
     export: 'baixa o arquivo .json', import: 'carrega um .json' };
-  const DEFAULT_TOP = ['newCampaign', 'combat', 'phones', 'sceneImage', 'newSession', 'copy'];
-  const PLAY = ['editLayout', 'unlockMap', 'dieBtn', 'cinema'], FILE = ['export', 'import'];
+  const DEFAULT_TOP = ['campaigns', 'combat', 'phones', 'sceneImage', 'newSession', 'copy'];
+  const PLAY = ['editLayout', 'unlockMap', 'dieBtn', 'cinema'], FILE = ['newCampaign', 'export', 'import'];
 
   // Regiões do mapa da tela (B). Testa id e texto do botão.
   const REGIONS = [
@@ -28,7 +28,7 @@
     ['fichas', 'Fichas e HUD', 'ícones, dado e celulares', /^(phones|dieBtn)$|ícones do hud/i],
     ['inimigo', 'Inimigo', 'começar ou fechar combate', /^combat$/i],
     ['mapa', 'Mapa', 'cenas 6 a 10', /^unlockMap$/i],
-    ['hist', 'Histórico', 'resumo e arquivo', /^(copy|export|import|newSession|newCampaign)$/i],
+    ['hist', 'Histórico', 'resumo e arquivo', /^(copy|export|import|newSession|newCampaign|campaigns)$/i],
     ['tema', 'Moldura e tema', 'tema, painéis e layout', /tema|transparente|^editLayout$|restaurar/i]
   ];
 
@@ -39,6 +39,7 @@
     phones: '<rect x="54" y="12" width="22" height="40" rx="4" fill="none" stroke="#3d63d6" stroke-width="2.5"/><rect x="84" y="12" width="22" height="40" rx="4" fill="none" stroke="#e0662a" stroke-width="2.5"/><g fill="#f1d28a"><rect x="60" y="20" width="4" height="4"/><rect x="66" y="26" width="4" height="4"/><rect x="60" y="32" width="4" height="4"/><rect x="90" y="20" width="4" height="4"/><rect x="96" y="28" width="4" height="4"/><rect x="90" y="34" width="4" height="4"/></g>',
     sceneImage: '<path d="M0 50l30-22l22 14l30-26l40 32l38-20v22H0z" fill="#e2bd6a33" stroke="#e2bd6a" stroke-width="1.5"/><circle cx="122" cy="16" r="6" fill="#f1d28a"/>',
     newSession: '<path d="M86 14a20 20 0 1 0 14 34a16 16 0 1 1-14-34z" fill="#f1d28a"/><g fill="#e2bd6a"><circle cx="58" cy="20" r="1.6"/><circle cx="66" cy="36" r="1.2"/><circle cx="110" cy="22" r="1.4"/></g>',
+    campaigns: '<g fill="#f4e9cd" stroke="#5a4630" stroke-width="1.5"><rect x="50" y="18" width="40" height="34" rx="3"/><rect x="60" y="12" width="40" height="34" rx="3"/><rect x="70" y="6" width="40" height="34" rx="3"/></g><path d="M78 18h24M78 24h18" stroke="#5a4630" stroke-width="2"/>',
     copy: '<rect x="58" y="10" width="44" height="46" rx="3" fill="#f4e9cd"/><g stroke="#5a4630" stroke-width="2"><path d="M64 20h32M64 28h28M64 36h32M64 44h20"/></g>',
     full: '<g stroke="#f1d28a" stroke-width="3" fill="none"><path d="M44 22v-10h12M116 22v-10h-12M44 44v10h12M116 44v10h-12"/></g>',
     cinema: '<rect x="30" y="14" width="100" height="40" fill="#0b1128" stroke="#f1d28a"/><path d="M74 26l14 8l-14 8z" fill="#f1d28a"/>',
