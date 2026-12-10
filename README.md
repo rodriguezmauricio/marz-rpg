@@ -14,6 +14,9 @@ Abra `index.html` no navegador, em tela cheia, no computador ligado ao projetor.
 - Som por cena em duas camadas, Música e Ambiente, com crossfade ao trocar de cena. No botão de som da mesa: volume geral, e cada camada liga, desliga e tem volume próprio (começa baixo). Sons originais em `audio/`, licença CC0: ver `docs/audio-creditos.md`.
 - Atalhos: Espaço rola, Tab troca o jogador, 1 a 0 trocam a cena, M liga o som.
 
+## Campanhas
+Menu > Campanhas troca de campanha sem apagar as outras e cria campanhas novas, a dois ou solo. Na solo, a tela mostra uma ficha só. Cada campanha tem a sua pasta em `campanhas/` com o briefing do mestre e a bíblia. "Zerar campanha" zera só a que está aberta.
+
 ## Pastas
 - `img/`: cenas, personagens, ícones, molduras e ornamentos. Em `img/opcoes/` ficam as 8 opções de roupa.
 - `docs/`: briefing do mestre, plano do multiplayer, registro da campanha, diário da websérie, conceito artístico e prompt usado no ChatGPT.
