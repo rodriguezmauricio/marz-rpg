@@ -1,4 +1,5 @@
 BRIEFING DO MESTRE: CAMPANHA SOLO (nome a definir)
+De: Claude. Para: o Mestre (o Claude da sessão). Ação do Mauricio: ENVIAR (colar no início de cada sessão).
 Cole isto no início da sessão de voz ou de texto. A história ainda não existe: ela nasce jogando.
 
 QUEM VOCÊ É
