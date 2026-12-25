@@ -63,12 +63,12 @@
     location.reload();
   }
 
-  function create(solo) {
-    const s = fresh();
-    s.campaign = solo ? 'Nova campanha solo' : 'Nova campanha';
+  function create(solo, n = 2) {
+    const s = fresh(n);
+    s.campaign = solo ? 'Nova campanha solo' : n > 2 ? 'Nova campanha de ' + n : 'Nova campanha';
     if (solo) s.players[1].name = '';
     const id = newId();
-    idx.list.push({ id, name: s.campaign, solo });
+    idx.list.push({ id, name: s.campaign, solo, n });
     write(SLOT(id), s); write(IDX, idx);
     open(id);
   }
@@ -80,12 +80,12 @@
     const ul = el('div', 'campList');
     idx.list.forEach(c => {
       const row = el('div', 'campRow' + (c.id === idx.current ? ' on' : ''));
-      row.append(el('span', 'campName', c.name), el('span', 'campTag', c.solo ? 'Solo' : 'A dois'));
+      row.append(el('span', 'campName', c.name), el('span', 'campTag', c.solo ? 'Solo' : c.n > 2 ? c.n + ' jogadores' : 'A dois'));
       row.append(c.id === idx.current ? el('span', 'campNow', 'Aberta') : button('Abrir', () => open(c.id)));
       ul.append(row);
     });
     const btns = el('div', 'btns');
-    btns.append(button('Nova campanha solo', () => create(true)), button('Nova campanha a dois', () => create(false)));
+    btns.append(button('Nova campanha solo', () => create(true)), button('Nova campanha a dois', () => create(false)), button('Nova campanha a 4', () => create(false, 4)));
     box.append(ul, btns);
     modal(box);
   }

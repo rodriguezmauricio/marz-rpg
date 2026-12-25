@@ -8,7 +8,7 @@ const vm = require('node:vm');
 // rules.js é um script de navegador (const globais). Roda num contexto isolado, sem localStorage.
 function load() {
   const ctx = vm.createContext({ localStorage: { getItem: () => null }, console });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'rules.js'), 'utf8') + '\n;this.R={fresh,validate,freshPlayer,maxOf,sumAttrs,MAX_PLAYERS,MIN_PLAYERS,cycleActive,reviverFor,healTargetFor,allDown,BUDGET,ENEMIES,makeRoll};', ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'rules.js'), 'utf8') + '\n;this.R={fresh,validate,freshPlayer,maxOf,sumAttrs,MAX_PLAYERS,MIN_PLAYERS,cycleActive,reviverFor,healTargetFor,allDown,BUDGET,ENEMIES,makeRoll,orbFill,heroPanels,useHeroBar,HERO_COLORS};', ctx);
   return ctx.R;
 }
 const R = load();
@@ -147,4 +147,50 @@ test('makeRoll continua somando dados + atributo (d6)', () => {
   assert.equal(r.faces.length, 2);
   assert.equal(r.total, r.faces[0] + r.faces[1] + 3);
   assert.equal(r.player, 2);
+});
+
+// ───────── Barra de heróis (orbes) ─────────
+test('orbFill: fração de 0 a 1, sem passar do limite nem ficar negativa', () => {
+  assert.equal(R.orbFill(5, 10), 0.5);
+  assert.equal(R.orbFill(12, 10), 1);
+  assert.equal(R.orbFill(-3, 10), 0);
+  assert.equal(R.orbFill(4, 0), 0);
+});
+
+test('useHeroBar: só com 3 ou mais jogadores; a dois, a ficha grande de sempre', () => {
+  assert.equal(R.useHeroBar(2), false);
+  assert.equal(R.useHeroBar(1), false);
+  assert.equal(R.useHeroBar(3), true);
+  assert.equal(R.useHeroBar(4), true);
+});
+
+test('heroPanels(4): um painel por jogador, com Vida, Mana, vez e caído', () => {
+  const s = R.fresh(4);
+  s.players[2].hp = 0;
+  s.active = 1;
+  const h = R.heroPanels(s.players, s.active);
+  assert.equal(h.length, 4);
+  assert.equal(h[1].active, true);
+  assert.equal(h[0].active, false);
+  assert.equal(h[2].down, true);
+  assert.equal(h[2].hpFill, 0);
+  assert.equal(h[0].hpFill, 1);
+  assert.equal(h[0].mpFill, 1);
+  assert.equal(h[0].hp, 5);
+  assert.equal(h[0].max, 5);
+  assert.equal(h[3].name, '');
+});
+
+test('heroPanels: cada jogador tem uma cor própria, e as cores não se repetem até 6', () => {
+  const h = R.heroPanels(R.fresh(6).players, 0);
+  const cores = new Set(h.map(p => p.color));
+  assert.equal(cores.size, 6);
+  assert.equal(R.HERO_COLORS.length, 6);
+});
+
+test('heroPanels não muda os jogadores', () => {
+  const s = R.fresh(4);
+  const antes = JSON.stringify(s.players);
+  R.heroPanels(s.players, 0);
+  assert.equal(JSON.stringify(s.players), antes);
 });
