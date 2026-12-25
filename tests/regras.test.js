@@ -8,7 +8,8 @@ const vm = require('node:vm');
 // rules.js é um script de navegador (const globais). Roda num contexto isolado, sem localStorage.
 function load() {
   const ctx = vm.createContext({ localStorage: { getItem: () => null }, console });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'rules.js'), 'utf8') + '\n;this.R={fresh,validate,freshPlayer,maxOf,sumAttrs,MAX_PLAYERS,MIN_PLAYERS,cycleActive,reviverFor,healTargetFor,allDown,BUDGET,ENEMIES,makeRoll,orbFill,heroPanels,useHeroBar,HERO_COLORS};', ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'jogadores.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'rules.js'), 'utf8') + '\n;this.R={fresh,validate,freshPlayer,maxOf,sumAttrs,MAX_PLAYERS,MIN_PLAYERS,cycleActive,reviverFor,healTargetFor,allDown,BUDGET,ENEMIES,makeRoll,orbFill,heroPanels,useHeroBar,HERO_COLORS,PHONE_COLORS,seatCount,validSeat,downPartner,lowestOther};', ctx);
   return ctx.R;
 }
 const R = load();
@@ -193,4 +194,53 @@ test('heroPanels não muda os jogadores', () => {
   const antes = JSON.stringify(s.players);
   R.heroPanels(s.players, 0);
   assert.equal(JSON.stringify(s.players), antes);
+});
+
+// ───────── Celular com 3 ou mais jogadores (jogadores.js, usado também por ficha.html) ─────────
+const gente = (...v) => v.map(([hp, max]) => ({ hp, max }));
+
+test('seatCount: quantos lugares a mesa oferece (2 a 6)', () => {
+  assert.equal(R.seatCount({ players: gente([1, 5], [1, 5], [1, 5]) }), 3);
+  assert.equal(R.seatCount(null), 0);
+  assert.equal(R.seatCount({ players: [] }), 0);
+});
+
+test('validSeat: só aceita lugar que existe nesta mesa', () => {
+  const S = { players: gente([1, 5], [1, 5], [1, 5], [1, 5]) };
+  assert.equal(R.validSeat(S, 3), true);
+  assert.equal(R.validSeat(S, 4), false);
+  assert.equal(R.validSeat(S, -1), false);
+  assert.equal(R.validSeat(S, '2'), false);
+  assert.equal(R.validSeat(S, null), false);
+});
+
+test('downPartner: quem pode reanimar enxerga o primeiro caído (se ele mesmo está de pé)', () => {
+  const ps = gente([5, 5], [0, 5], [5, 5], [0, 5]);
+  assert.equal(R.downPartner(ps, 0), 1);
+  assert.equal(R.downPartner(ps, 2), 1);
+  assert.equal(R.downPartner(ps, 1), -1, 'caído não reanima');
+  assert.equal(R.downPartner(gente([5, 5], [5, 5], [5, 5]), 0), -1, 'ninguém caído');
+});
+
+test('downPartner com 2 jogadores continua o mesmo de antes', () => {
+  assert.equal(R.downPartner(gente([5, 5], [0, 5]), 0), 1);
+  assert.equal(R.downPartner(gente([0, 5], [5, 5]), 1), 0);
+});
+
+test('lowestOther: o outro com a menor fração de Vida; -1 se todos cheios', () => {
+  assert.equal(R.lowestOther(gente([10, 10], [3, 10], [8, 10], [5, 10]), 0), 1);
+  assert.equal(R.lowestOther(gente([2, 10], [10, 10], [10, 10]), 0), -1);
+  assert.equal(R.lowestOther(gente([10, 10], [3, 10]), 1), -1, 'o próprio não conta');
+});
+
+test('lowestOther dá a mesma resposta que healTargetFor da mesa', () => {
+  const s = R.fresh(4);
+  s.players.forEach((p, i) => { p.attrs.R = 2; p.hp = [10, 4, 9, 6][i]; });
+  const phone = s.players.map(p => ({ hp: p.hp, max: R.maxOf(p) }));
+  for (let i = 0; i < 4; i++) assert.equal(R.lowestOther(phone, i), R.healTargetFor(s.players, i));
+});
+
+test('PHONE_COLORS: uma cor legível no papel para cada um dos 6, sem repetir', () => {
+  assert.equal(R.PHONE_COLORS.length, 6);
+  assert.equal(new Set(R.PHONE_COLORS).size, 6);
 });

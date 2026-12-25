@@ -584,6 +584,7 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
   <input id="file" type="file" hidden>
 </div>
 
+<script src="jogadores.js"></script>
 <script src="rules.js"></script>
 
 <script>
@@ -1394,7 +1395,8 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     const c=el('p','mpcode');c.append('Código da sala: ',el('b','',code));panel.append(c);
     panel.append(el('p','mpstat'));
     const row=el('div','mprow');
-    [0,1].forEach(i=>{const b=el('div','mpp p'+i);b.append(el('b','mpn'),qr(fichaURL(i)),el('small','mpon'));const a=el('a','mplink','abrir ficha');a.href=fichaURL(i);a.target='_blank';b.append(a);row.append(b)});
+    const many=state.players.length>2;row.classList.toggle('many',many);
+    state.players.forEach((_,i)=>{const b=el('div','mpp p'+i);if(many)b.style.setProperty('--c',PHONE_COLORS[i%PHONE_COLORS.length]);b.append(el('b','mpn'),qr(fichaURL(i)),el('small','mpon'));const a=el('a','mplink','abrir ficha');a.href=fichaURL(i);a.target='_blank';b.append(a);row.append(b)});
     panel.append(row);
     panel.append(el('p','mphelp','Cada um aponta a câmera do celular para o seu código. A ficha completa fica no celular; esta tela mostra a cena, os dados e o resumo.'));
     const btns=el('div','btns');
@@ -1409,7 +1411,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
 
   const css=document.createElement('style');
   css.textContent=`.mpanel h3{font:700 26px Grenze,serif;margin:0 0 8px}.mpcode{font:600 20px Grenze,serif;margin:4px 0}.mpcode b{font:700 30px Grenze,serif;letter-spacing:6px;margin-left:6px}
-  .mpstat{font:italic 17px Grenze,serif;color:var(--ink2);margin:0 0 10px}.mprow{display:flex;gap:18px}
+  .mpstat{font:italic 17px Grenze,serif;color:var(--ink2);margin:0 0 10px}.mprow{display:flex;gap:18px}.mprow.many{flex-wrap:wrap;gap:12px}.mprow.many .mpp{flex:1 1 calc(50% - 12px);border-color:var(--c)}.mprow.many .mpp.p0,.mprow.many .mpp.p1{border-color:var(--c)}.mprow.many .mpp .mpn,.mprow.many .mpp.p0 .mpn,.mprow.many .mpp.p1 .mpn{color:var(--c)}.mprow.many .mpqr{width:170px;height:170px}
   .mpp{flex:1;display:grid;justify-items:center;gap:6px;padding:12px;border-radius:12px;border:2px solid var(--blue);background:#fffaf0aa}.mpp.p1{border-color:var(--orange)}
   .mpn{font:700 22px Grenze,serif}.mpp.p0 .mpn{color:var(--blue)}.mpp.p1 .mpn{color:var(--orange)}
   .mpqr{width:220px;height:220px;background:#fff;border-radius:8px;padding:4px}.mpqr svg{width:100%;height:100%}

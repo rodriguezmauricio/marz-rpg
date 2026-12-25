@@ -80,7 +80,6 @@ const healTargetFor=(players,i)=>{
 // ───────── Barra de heróis (orbes) ─────────
 // Com 3 ou mais jogadores a mesa mostra uma barra de painéis embaixo, com a cena em tela cheia.
 // Com 2 (ou solo) continua a ficha grande de sempre.
-const HERO_COLORS=['#f3efe6','#ff6a1a','#a56cf0','#e6b535','#3fc1d9','#e0607e'];
 const useHeroBar=n=>n>=3;
 const orbFill=(v,max)=>max>0?Math.max(0,Math.min(1,v/max)):0;
 const heroPanels=(players,active)=>players.map((p,i)=>{

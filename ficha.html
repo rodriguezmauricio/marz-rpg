@@ -17,6 +17,7 @@
   --pc:var(--blue);--pct:#2f55c4;--pcl:#8fb0ff;--line:#8a6a3a;
   --parch:radial-gradient(ellipse 90% 70% at 50% 40%,#f4e9cd 0%,#ead9b2 60%,#d9c393 100%);--edge:16px 6px 16px 6px}
 body[data-p="1"]{--pc:var(--orange);--pct:#b4501c;--pcl:#ffad6b}
+body.multi{--pct:color-mix(in srgb,var(--pc) 78%,#000);--pcl:color-mix(in srgb,var(--pc) 55%,#fff)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#060914;color:var(--ink);font:17px/1.3 Grenze,Georgia,serif}
 button,input,textarea{font:inherit;color:inherit}
@@ -75,6 +76,7 @@ button.paper:disabled{opacity:.4}
 .acts img{grid-row:1/3;width:34px;height:34px;object-fit:contain}
 .acts b{font:700 16px/1.05 Grenze,serif;align-self:end}
 .acts small{font:500 12px/1.1 Grenze,serif;color:var(--ink2);align-self:start}
+@media(max-width:430px){.acts{grid-template-columns:repeat(3,minmax(0,1fr))}.acts button{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;justify-items:center;text-align:center;row-gap:0;height:86px;padding:4px 3px}.acts img{grid-row:auto;width:26px;height:26px}.acts b{align-self:center;font-size:15px;overflow-wrap:anywhere}.acts small{align-self:center}}
 .acts small em{font-style:normal;font-weight:700;color:var(--pct)}
 .acts .fag{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
 .acts .fag .fl{font-size:18px;letter-spacing:3px;color:#b8651f}.acts .fag .fl i{font-style:normal;opacity:.25}.acts .fag .fl i.y{opacity:1}
@@ -143,6 +145,7 @@ button.paper:disabled{opacity:.4}
 .pick button{height:64px;border-radius:14px;border:2px solid var(--blue);background:#1b2548;color:#fff;font:700 22px Grenze,serif}
 .pick button.p1{border-color:var(--orange);background:#3a1c0f}
 .pick #pick1{order:-1}
+.pick.multi{gap:10px}.pick.multi button,.pick.multi #pick1{order:0;height:60px;border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,#0b1128)}
 .pick button.go{border-color:var(--gold2)}
 #busy{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translateX(-50%);z-index:25;background:#0b1128f2;border:1px solid var(--gold2);color:#f4e8cc;border-radius:999px;padding:8px 16px;font-size:16px;box-shadow:0 6px 18px #000b;width:max-content;max-width:90vw;text-align:center}
 #busy[hidden]{display:none}
@@ -220,7 +223,7 @@ button.paper:disabled{opacity:.4}
   <div>
     <h1>Quem é você?</h1>
     <p>Sala <span class="code" id="pickCode"></span></p>
-    <div class="pick"><button id="pick0">Mauricio</button><button class="p1" id="pick1">Fran</button></div>
+    <div class="pick" id="pickList"><button id="pick0">Mauricio</button><button class="p1" id="pick1">Fran</button></div>
   </div>
 </div>
 <div class="overlay" id="wait" hidden>
@@ -228,14 +231,15 @@ button.paper:disabled{opacity:.4}
 </div>
 <div id="busy" hidden></div>
 
+<script src="jogadores.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const ATTRS=[['F','Força','Bater'],['PdF','Poder de Fogo','Disparar'],['H','Habilidade','Agir com jeito'],['A','Armadura','Se proteger'],['R','Resistência','Aguentar']];
 const NAME=Object.fromEntries(ATTRS.map(([k,n])=>[k,n]));
 const q=new URLSearchParams(location.search);
 let code=MarzNet.cleanCode(q.get('sala')||localStorage.getItem('marz.ficha.sala'));
-let me=q.get('j')==='0'||q.get('j')==='1'?+q.get('j'):null;
-let S=null,net=null,count=1,payWith='mana',diff=null,attr=null,waitingRoll=false,lastKey='',helloTimer=null,first=true,busyT=null,drawer=null;
+let me=/^[0-5]$/.test(q.get('j')||'')?+q.get('j'):null;
+let reviveT=-1,S=null,net=null,count=1,payWith='mana',diff=null,attr=null,waitingRoll=false,lastKey='',helloTimer=null,first=true,busyT=null,drawer=null;
 const P=()=>S&&me!==null?S.players[me]:null;
 
 function busy(t,ms=2600){$('busy').textContent=t;$('busy').hidden=false;clearTimeout(busyT);busyT=setTimeout(()=>$('busy').hidden=true,ms)}
@@ -337,8 +341,8 @@ function render(){
   $('play').hidden=!p.locked;$('buildBox').hidden=p.locked;
   if(p.locked)renderPlay();else renderBuild(p);
   renderResult();
-  const other=S.players[1-me];$('reviveBtn').hidden=!(other.hp<=0&&p.hp>0);$('reviveBtn').textContent=`Reanimar ${other.name||'parceiro'}`;
-  $('pick0').textContent=S.players[0].name||'Mauricio';$('pick1').textContent=S.players[1].name||'Fran';
+  reviveT=downPartner(S.players,me);$('reviveBtn').hidden=reviveT<0;if(reviveT>=0)$('reviveBtn').textContent=`Reanimar ${S.players[reviveT].name||'parceiro'}`;
+  paintSeat();buildPick();
   if(drawer)fillDrawer(drawer);
 }
 
@@ -348,7 +352,7 @@ function closeDrawer(){drawer=null;$('shade').classList.remove('open');$('drawer
 $('shade').onclick=closeDrawer;$('dClose').onclick=closeDrawer;
 addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 function fillDrawer(kind){
-  if(!S)return;const p=P(),body=$('dBody'),other=S.players[1-me];
+  if(!S)return;const p=P(),body=$('dBody'),ht=lowestOther(S.players,me),other=S.players[ht]||{},group=S.players.length>2;
   if(kind==='vm'){
     $('dTitle').textContent='Vida e Mana';
     if(!body.querySelector('.vrow')){body.replaceChildren();[['hp','icon-vida','Vida','linear-gradient(90deg,#9e2330,#d8464f)'],['mp','icon-magia','Mana','linear-gradient(90deg,#2f4fb0,#5b86ee)']].forEach(([k,ic,n,g])=>{
@@ -358,9 +362,9 @@ function fillDrawer(kind){
     body.querySelectorAll('.vrow').forEach(r=>{const k=r.dataset.k,[mi,pl]=r.querySelectorAll('.sq');r.querySelector('.n').textContent=p[k]+'/'+p.max;r.querySelector('.tr i').style.width=(p.max?p[k]/p.max*100:0)+'%';mi.disabled=p[k]<=0;pl.disabled=p[k]>=p.max});
   } else if(kind==='fag'){
     $('dTitle').textContent=`Fagulhas · ${S.fagulhas} de 3`;body.replaceChildren();
-    const F=[['die','Dado extra grátis','A próxima rolagem ganha +1 dado, sem gastar Mana.'],['heal',`Curar 3 de ${other.name||'parceiro'}`,'Divide a Fagulha com quem joga com você.'],['reroll','Refazer última rolagem','Rola de novo os mesmos dados.']];
-    F.forEach(([f,t,s])=>{const b=el('button','paper opt',`<b>${t}</b><small>${s}</small>`);b.disabled=S.fagulhas<=0||(f==='die'&&S.extraDie);b.onclick=()=>{send({t:'fag',f});closeDrawer();busy('Fagulha usada. A mesa atualiza para os dois.')};body.append(b)});
-    body.append(el('p','',`<span style="font-size:14px;color:#5a4630">${S.fagulhas<=0?'Sem Fagulhas agora. O mestre dá novas em momentos marcantes.':'As Fagulhas são dos dois: quem usar, gasta para o casal.'}</span>`));
+    const F=[['die','Dado extra grátis','A próxima rolagem ganha +1 dado, sem gastar Mana.'],['heal',`Curar 3 de ${ht>=0?(other.name||'parceiro'):'quem precisar'}`,group?'Cura quem está com menos Vida. A Fagulha é do grupo.':'Divide a Fagulha com quem joga com você.'],['reroll','Refazer última rolagem','Rola de novo os mesmos dados.']];
+    F.forEach(([f,t,s])=>{const b=el('button','paper opt',`<b>${t}</b><small>${s}</small>`);b.disabled=S.fagulhas<=0||(f==='die'&&S.extraDie);b.onclick=()=>{send({t:'fag',f});closeDrawer();busy('Fagulha usada. A mesa atualiza para todos.')};body.append(b)});
+    body.append(el('p','',`<span style="font-size:14px;color:#5a4630">${S.fagulhas<=0?'Sem Fagulhas agora. O mestre dá novas em momentos marcantes.':(group?'As Fagulhas são do grupo: quem usar, gasta do grupo.':'As Fagulhas são dos dois: quem usar, gasta para o casal.')}</span>`));
   } else if(kind==='ficha'){
     $('dTitle').textContent=p.name||'Sua ficha';
     if(!body.querySelector('#items')){body.replaceChildren();
@@ -403,7 +407,7 @@ $('roll').addEventListener('wheel',e=>{e.preventDefault();setCount(count+(e.delt
 $('roll').addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();setCount(count+1)}else if(e.key==='ArrowDown'){e.preventDefault();setCount(count-1)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();roll()}});
 $('payMana').onclick=()=>{payWith='mana';renderPlay()};$('payFag').onclick=()=>{payWith='fag';renderPlay()};
 $('lock').onclick=()=>send({t:'lock'});
-$('reviveBtn').onclick=()=>send({t:'revive',target:1-me});
+$('reviveBtn').onclick=()=>{if(reviveT>=0)send({t:'revive',target:reviveT})};
 const debounced={};
 function textOut(f,v){clearTimeout(debounced[f]);debounced[f]=setTimeout(()=>send({t:'text',f,v}),400)}
 $('name').oninput=()=>textOut('name',$('name').value);
@@ -420,14 +424,15 @@ function connStatus(s){
 }
 function start(){
   localStorage.setItem('marz.ficha.sala',code);
-  if(me===null){const m=localStorage.getItem('marz.ficha.j.'+code);if(m==='0'||m==='1')me=+m}
+  if(me===null){const m=localStorage.getItem('marz.ficha.j.'+code);if(/^[0-5]$/.test(m||''))me=+m}
   $('join').hidden=true;$('waitCode').textContent=$('pickCode').textContent=code;
   $('wait').hidden=false;
   net=MarzNet.join(code,['state'],(ev,payload)=>{
     if(ev==='__joined'){if(me!==null)hello();return}
     if(ev!=='state'||!payload||payload.v!==1)return;
     S=payload;$('wait').hidden=true;
-    if(me===null){$('pick').hidden=false;return}
+    if(me!==null&&!validSeat(S,me)){me=null;try{localStorage.removeItem('marz.ficha.j.'+code)}catch(e){}}
+    if(me===null){buildPick();$('pick').hidden=false;return}
     render();
   },connStatus);
   if(me!==null)setTimeout(hello,300);
@@ -435,7 +440,19 @@ function start(){
   if(me===null)setTimeout(()=>net.send('act',{t:'hello',p:0,peek:true}),300);
 }
 function choose(i){me=i;localStorage.setItem('marz.ficha.j.'+code,i);$('pick').hidden=true;hello();render()}
-$('pick0').onclick=()=>choose(0);$('pick1').onclick=()=>choose(1);
+// Escolher quem sou: um botão por jogador da mesa (de 2 a 6). Com 2 jogadores continua azul e laranja como sempre.
+function buildPick(){
+  const box=$('pickList');if(!S||!box)return;const n=seatCount(S),multi=n>2;
+  const sig=S.players.map(p=>p.name||'').join('|')+'#'+n;if(box.dataset.sig===sig)return;box.dataset.sig=sig;
+  box.classList.toggle('multi',multi);
+  box.replaceChildren(...S.players.map((p,i)=>{const b=el('button',multi?'':(i?'p1':''));b.id='pick'+i;b.textContent=p.name||'Jogador '+(i+1);b.onclick=()=>choose(i);
+    if(multi)b.style.setProperty('--c',PHONE_COLORS[i%PHONE_COLORS.length]);return b}));
+}
+// Cor de quem sou: azul e laranja com 2 jogadores; com 3 ou mais, a cor do jogador.
+function paintSeat(){
+  const multi=seatCount(S)>2;document.body.classList.toggle('multi',multi);
+  if(multi){document.body.style.setProperty('--pc',PHONE_COLORS[me%PHONE_COLORS.length])}else document.body.style.removeProperty('--pc');
+}
 $('codeGo').onclick=()=>{const c=MarzNet.cleanCode($('codeIn').value);if(c.length>=4){code=c;start()}else busy('O código tem 4 letras.')};
 $('codeIn').onkeydown=e=>{if(e.key==='Enter')$('codeGo').click()};
 
