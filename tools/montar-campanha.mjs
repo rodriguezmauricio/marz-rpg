@@ -3,9 +3,10 @@
 // Uso: node tools/montar-campanha.mjs <pasta> <saida.json>
 // A pasta tem um campanha.json e as imagens (webp, jpg ou png, de preferência até 1280 px de largura):
 //   { "id": "minha-campanha", "nome": "Nome",
-//     "cenas": [ { "n": 1, "nome": "A ponte", "arquivo": "cena-01.webp", "nota": "texto curto" },
+//     "cenas": [ { "n": 1, "nome": "A ponte", "arquivo": "cena-01.webp", "nota": "texto curto", "inimigo": { "nome": "Sapo", "def": 8, "vida": 10, "dano": 2, "mp": 0 } },
 //                { "n": 10, "nome": "Segredo", "arquivo": "cena-10.webp", "selar": "palavra do mestre" } ],
 //     "herois": [ { "nome": "Ana", "arquivo": "retrato-ana.webp" } ] }   (opcional: nome e retrato de cada jogador)
+// "inimigo" é opcional (um por cena): abre o combate quando a mesa chega na cena.
 // Cena com "selar": nome, nota e imagem vão criptografados com aquela palavra (uma palavra por cena).
 // Nada daqui deve ir para o repositório do site, que é público: guarde a pasta e a saída fora dele.
 import fs from 'node:fs';
@@ -31,8 +32,8 @@ for (const c of spec.cenas) {
     imagem = `data:${mime};base64,` + fs.readFileSync(path.join(dir, c.arquivo)).toString('base64');
   }
   cenas.push(c.selar
-    ? { n: c.n, selada: await C.sealScene({ nome: c.nome, imagem, nota: c.nota }, c.selar) }
-    : { n: c.n, nome: c.nome, imagem, nota: c.nota });
+    ? { n: c.n, selada: await C.sealScene({ nome: c.nome, imagem, nota: c.nota, inimigo: c.inimigo }, c.selar) }
+    : { n: c.n, nome: c.nome, imagem, nota: c.nota, inimigo: c.inimigo });
 }
 const herois = (spec.herois || []).map(h => ({ nome: h.nome, retrato: h.arquivo ? `data:${MIME[path.extname(h.arquivo).toLowerCase()]};base64,` + fs.readFileSync(path.join(dir, h.arquivo)).toString('base64') : '' }));
 const pack = { formato: C.PACK_FORMAT, v: 1, id: spec.id, nome: spec.nome, cenas, herois };

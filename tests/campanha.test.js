@@ -139,3 +139,36 @@ test('herois: nomes e retratos opcionais vêm no arquivo, no máximo 6, só imag
 test('herois ausente vira lista vazia', () => {
   assert.deepEqual([...C.packValidate(falsa()).herois], []);
 });
+
+test('inimigo da cena: valores limitados, nome cortado, sem inimigo vira null', () => {
+  const r = falsa();
+  r.cenas[0].inimigo = { nome: 'Sapo de mentira', def: 9, vida: 12, dano: 3, mp: 2 };
+  r.cenas[1].inimigo = { nome: 'x'.repeat(80), def: 999, vida: 0, dano: -4, mp: 'a' };
+  const p = C.packValidate(r);
+  assert.deepEqual({ ...p.cenas[0].inimigo }, { nome: 'Sapo de mentira', def: 9, vida: 12, dano: 3, mp: 2 });
+  const e = p.cenas[1].inimigo;
+  assert.equal(e.nome.length, 30);
+  assert.equal(e.def, 30);
+  assert.equal(e.vida, 1);
+  assert.equal(e.dano, 0);
+  assert.equal(e.mp, 0);
+  const sem = falsa(); sem.cenas[0].inimigo = 'qualquer coisa';
+  assert.equal(C.packValidate(sem).cenas[0].inimigo, null);
+});
+
+test('inimigo de cena selada vai dentro do selo: o arquivo não entrega, a palavra revela', async () => {
+  const ini = { nome: 'Fera ZZ-secreta', def: 10, vida: 20, dano: 4, mp: 5 };
+  const sel = await C.sealScene({ nome: 'Selada', imagem: IMG, nota: '', inimigo: ini }, 'sol de teste');
+  assert.ok(!JSON.stringify(sel).includes('ZZ-secreta'));
+  const p = C.packValidate({ ...falsa(), cenas: [{ n: 1, selada: sel }] });
+  assert.equal(C.sceneView(p, {}, 1).inimigo, null, 'fechada: sem inimigo');
+  const aberta = await C.openSealed(sel, 'sol de teste');
+  assert.deepEqual({ ...C.sceneView(p, { 1: aberta }, 1).inimigo }, ini);
+});
+
+test('sceneView: cena aberta devolve o inimigo, cena sem inimigo devolve null', () => {
+  const r = falsa(); r.cenas[0].inimigo = { nome: 'Sapo', def: 8, vida: 6, dano: 1, mp: 0 };
+  const p = C.packValidate(r);
+  assert.equal(C.sceneView(p, {}, 1).inimigo.nome, 'Sapo');
+  assert.equal(C.sceneView(p, {}, 2).inimigo, null);
+});

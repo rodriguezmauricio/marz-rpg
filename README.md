@@ -26,7 +26,7 @@ Menu > Campanhas troca de campanha sem apagar as outras e cria campanhas novas, 
 As regras puras ficam em `rules.js`, `jogadores.js` e `campanha-pack.js` e são testadas com `node --test tests/*.test.js` (sem instalar nada). A mesa e o celular aceitam de 2 a 6 jogadores (ver `docs/plano-4-jogadores.md`). Os testes de navegador são `tests/*.smoke.js` (precisam do Playwright: `NODE_PATH=$(npm root -g) node tests/herois.smoke.js`).
 
 ### Campanha de fora
-Uma campanha com mais cenas, nomes e imagens que as 10 da Academia vem de um arquivo que o mestre abre na hora (Menu > Campanha de arquivo). O arquivo fica só no navegador de quem abriu (IndexedDB) e nada dele entra neste repositório, que é público. Cenas surpresa vão seladas (AES-GCM) e só abrem com a palavra do mestre. Para montar o arquivo: `node tools/montar-campanha.mjs <pasta> <saida.json>` (formato no cabeçalho da ferramenta).
+Uma campanha com mais cenas, nomes e imagens que as 10 da Academia vem de um arquivo que o mestre abre na hora (Menu > Campanha de arquivo). O arquivo fica só no navegador de quem abriu (IndexedDB) e nada dele entra neste repositório, que é público. Cada cena pode trazer um inimigo (nome, Defesa, Vida, Dano, Mana): o combate abre quando a mesa chega na cena. O mapa da Academia fica escondido; a lista "Cenas" faz o papel de mapa. Cenas surpresa vão seladas (AES-GCM) e só abrem com a palavra do mestre. Para montar o arquivo: `node tools/montar-campanha.mjs <pasta> <saida.json>` (formato no cabeçalho da ferramenta).
 
 ## Histórico
 Cada commit é uma versão da tela, do HTML original (v0) até a v8. O diário completo está em `docs/serie-diario-marzrpg.md`.

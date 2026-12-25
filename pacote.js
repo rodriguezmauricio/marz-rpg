@@ -40,7 +40,20 @@
     $('sceneName').textContent = v.locked ? 'Cena selada' : v.nome;
     if (!state.notes[state.scene] && v.nota) $('notes').value = v.nota;
   };
-  const _se = suggestEnemy; suggestEnemy = function (n) { if (!PK) _se(n) };   // os inimigos sugeridos são da Academia
+  // Inimigo da cena: vem do arquivo (os da cena selada só depois da palavra). Cena sem inimigo não mexe no combate.
+  let autoFoe = '';   // nome do inimigo que a cena abriu (para fechar ao sair dela)
+  const _se = suggestEnemy;
+  suggestEnemy = function (n) {
+    if (!PK) return _se(n);
+    const f = sceneView(PK.pack, PK.revealed, n).inimigo, e = state.enemy;
+    // Cena sem inimigo fecha o combate que a cena anterior abriu; combate aberto à mão pelo mestre fica.
+    if (!f) { if (e.on && autoFoe && e.name === autoFoe) { e.on = false; pending = null; renderEnemy(); save() } autoFoe = ''; return }
+    if (e.on && e.name === f.nome) return;
+    autoFoe = f.nome;
+    const m = RM();
+    Object.assign(e, { on: true, preset: 'custom', name: f.nome, def: f.def * m, max: f.vida * m, dmg: f.dano * m, hp: f.vida * m, mpMax: f.mp * m, mp: f.mp * m });
+    pending = null; renderEnemy(); save(); notice('Combate da cena: ' + f.nome + '. Feche no × se não for lutar.');
+  };
   const _am = ambient; ambient = function (n) { _am(PK ? ((n - 1) % 10) + 1 : n) };   // o som tem 10 climas
   const _ss = setScene;
   setScene = function (n, force) {
