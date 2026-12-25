@@ -1,0 +1,57 @@
+// MarzRPG · Pacote de campanha: a campanha (cenas, nomes, imagens) mora num arquivo de fora do site.
+// O mestre abre o arquivo na hora de jogar. As cenas surpresa vão seladas (AES-GCM): o arquivo não
+// entrega nome, texto nem imagem delas, só abrem com a palavra que o mestre diz na hora certa.
+// Aqui só tem lógica pura (e WebCrypto). A tela fica em campanha.js. Testes: tests/campanha.test.js.
+const PACK_FORMAT='marzrpg-campanha',SCENE_LIMIT=40,PBKDF2_ROUNDS=310000;
+const packText=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+const packNum=(v,a,b)=>{const n=Math.round(Number(v));return Number.isFinite(n)?Math.min(b,Math.max(a,n)):a};
+// Inimigo da cena (opcional): um por cena, com os mesmos números do combate da mesa.
+const packEnemy=e=>e&&typeof e==='object'&&!Array.isArray(e)?{nome:packText(e.nome,30)||'Inimigo',def:packNum(e.def,0,30),vida:packNum(e.vida,1,99),dano:packNum(e.dano,0,30),mp:packNum(e.mp,0,99)}:null;
+const packImage=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
+const normWord=w=>String(w||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const revealWordOk=w=>normWord(w).length>=3;
+const b64enc=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+const b64dec=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
+const B64=/^[A-Za-z0-9+/=]+$/;
+function packValidate(raw){
+  const bad=()=>{throw Error('Arquivo de campanha inválido')};
+  if(!raw||typeof raw!=='object'||raw.formato!==PACK_FORMAT||raw.v!==1||!Array.isArray(raw.cenas)||!raw.cenas.length||raw.cenas.length>SCENE_LIMIT)bad();
+  const id=packText(raw.id,40);if(!/^[\w-]{1,40}$/.test(id))bad();
+  const seen=new Set(),cenas=raw.cenas.map(c=>{
+    if(!c||typeof c!=='object'||!Number.isInteger(c.n)||c.n<1||c.n>SCENE_LIMIT||seen.has(c.n))bad();
+    seen.add(c.n);
+    if(c.selada!==undefined){
+      const s=c.selada;if(!s||typeof s!=='object'||![s.sal,s.iv,s.dados].every(x=>typeof x==='string'&&x.length>0&&x.length<12e6&&B64.test(x)))bad();
+      return {n:c.n,selada:{sal:s.sal,iv:s.iv,dados:s.dados}}}
+    if(c.imagem&&!packImage(c.imagem))bad();
+    return {n:c.n,nome:packText(c.nome,60),imagem:packImage(c.imagem),nota:packText(c.nota,300),inimigo:packEnemy(c.inimigo)}});
+  cenas.sort((a,b)=>a.n-b.n);
+  // Heróis (opcional): nome e retrato de cada jogador, para a mesa já abrir com eles.
+  const herois=(Array.isArray(raw.herois)?raw.herois:[]).slice(0,6).map(h=>({nome:packText(h&&h.nome,30),retrato:packImage(h&&h.retrato)}));
+  return {id,nome:packText(raw.nome,100),cenas,herois}}
+async function sealKey(phrase,sal,usage){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(normWord(phrase)),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:sal,iterations:PBKDF2_ROUNDS,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,usage)}
+async function sealScene(cena,phrase){
+  const sal=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=new TextEncoder().encode(JSON.stringify({nome:packText(cena.nome,60),imagem:packImage(cena.imagem),nota:packText(cena.nota,300),inimigo:packEnemy(cena.inimigo)}));
+  const enc=await crypto.subtle.encrypt({name:'AES-GCM',iv},await sealKey(phrase,sal,['encrypt']),data);
+  return {sal:b64enc(sal),iv:b64enc(iv),dados:b64enc(new Uint8Array(enc))}}
+async function openSealed(sel,phrase){
+  try{
+    const dec=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64dec(sel.iv)},await sealKey(phrase,b64dec(sel.sal),['decrypt']),b64dec(sel.dados));
+    const o=JSON.parse(new TextDecoder().decode(dec));
+    return {nome:packText(o.nome,60),imagem:packImage(o.imagem),nota:packText(o.nota,300),inimigo:packEnemy(o.inimigo)}
+  }catch(e){return null}}
+// O que a tela pode mostrar de uma cena. Selada e ainda fechada: só o número.
+function sceneView(pack,revealed,n){
+  const c=pack.cenas.find(x=>x.n===n);
+  if(!c)return {n,locked:false,nome:'',imagem:'',nota:'',inimigo:null};
+  if(c.selada){const r=revealed&&revealed[n];
+    return r?{n,locked:false,nome:r.nome||'',imagem:r.imagem||'',nota:r.nota||'',inimigo:r.inimigo||null}:{n,locked:true,nome:'',imagem:'',nota:'',inimigo:null}}
+  return {n,locked:false,nome:c.nome,imagem:c.imagem,nota:c.nota,inimigo:c.inimigo||null}}
+const sceneNumbers=pack=>pack.cenas.map(c=>c.n);
+const packNames=(pack,revealed)=>{
+  const max=Math.max(...sceneNumbers(pack)),out=Array(max).fill('');
+  for(const c of pack.cenas){const v=sceneView(pack,revealed,c.n);out[c.n-1]=v.locked?'Cena selada':v.nome}
+  return out};

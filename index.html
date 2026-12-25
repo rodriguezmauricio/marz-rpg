@@ -584,62 +584,8 @@ dialog .btns{display:flex;gap:10px;margin:14px 0}
   <input id="file" type="file" hidden>
 </div>
 
-<script>
-// 1. Regras e lógica pura (A Névoa de Alta · 3D&T simplificado)
-const names=['Entrada da Academia','Salão de Refeições','Biblioteca','Estufa','Catacumbas','Círculo de Pedras','Torre do Observatório','Lago Negro','O Rei Cervo de Névoa','O Ritual'];
-const attrs={F:'Força',H:'Habilidade',R:'Resistência',A:'Armadura',PdF:'Poder de Fogo'};
-const BUDGET=7;                       // pontos de criação
-const DIFFS=[0,5,8,11,14,-1];         // 0 = livre, -1 = defesa do inimigo
-const DIFF_NAMES={0:'Livre',5:'Fácil 5',8:'Normal 8',11:'Difícil 11',14:'Heroica 14'};
-const LOCKED_SCENES=[6,8,9,10];       // só depois das Catacumbas (5)
-const ENEMIES={golem:{name:'Golem de pedra',def:9,max:15,dmg:3,mp:4},cervo:{name:'Rei Cervo de Névoa',def:10,max:25,dmg:5,mp:12},lobo:{name:'Lobo de Névoa',def:8,max:8,dmg:2,mp:0},espinheira:{name:'Espinheira de Névoa',def:9,max:12,dmg:2,mp:3},armadura:{name:'Armadura Assombrada',def:9,max:12,dmg:3,mp:0},mariposa:{name:'Mariposa Lunar',def:7,max:6,dmg:1,mp:6},pooka:{name:'Pooka Travesso',def:8,max:7,dmg:2,mp:5},gargula:{name:'Gárgula de Pedra',def:9,max:12,dmg:3,mp:2},corvo:{name:'Corvo Oco',def:7,max:6,dmg:1,mp:3},lanterna:{name:'Lanterna Fantasma',def:7,max:5,dmg:1,mp:8},custom:{name:'Inimigo',def:8,max:10,dmg:2,mp:0}};
-const SIDES=[4,6,10,12,20];
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+v)?Math.trunc(+v):a));
-const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
-const imageURL=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
-const sumAttrs=a=>Object.keys(attrs).reduce((t,k)=>t+(a[k]||0),0);
-let RULES={die:6};try{if(localStorage.getItem('rpg3dt.dado')==='20')RULES.die=20}catch(e){}
-const RM=()=>RULES.die===20?3:1;
-const maxOf=p=>p.attrs.R*5*RM();
-const outcome=r=>{if(!r.diff||!r.faces.length)return '';const k=r.sides===20?9:3;return r.total>=r.diff+k?'crit':r.total>=r.diff?'ok':r.total<=r.diff-k?'fumble':'fail'};
-const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',x:i?12.5:87.5,y:356,size:1000,flip:true,locked:false,rested:false});
-const fresh=()=>({campaign:'A Academia da Névoa',scene:1,active:0,attribute:'H',sides:6,count:1,free:false,diff:0,fagulhas:0,extraDie:0,unlocked:false,
-  visited:{1:true},enemy:{on:false,preset:'golem',...ENEMIES.golem,hp:ENEMIES.golem.max},notes:{},images:{},players:['Mauricio','Fran'].map(freshPlayer),history:[]});
-function validate(raw){
-  if(!raw||typeof raw!=='object'||!Array.isArray(raw.players)||raw.players.length!==2)throw Error('Arquivo inválido');
-  let s=fresh();
-  s.campaign=str(raw.campaign,100);s.scene=clamp(raw.scene,1,10);s.active=clamp(raw.active,0,1);
-  s.attribute=Object.hasOwn(attrs,raw.attribute)?raw.attribute:'H';
-  s.free=!!raw.free;s.sides=s.free?clamp(raw.sides,2,100):6;
-  s.count=clamp(raw.count,1,s.free?10:3);
-  s.diff=DIFFS.includes(+raw.diff)?+raw.diff:0;
-  s.fagulhas=clamp(raw.fagulhas,0,3);s.extraDie=clamp(raw.extraDie,0,1);s.unlocked=!!raw.unlocked;
-  for(let n=1;n<=10;n++){s.notes[n]=str(raw.notes?.[n],300);s.images[n]=imageURL(raw.images?.[n]);s.visited[n]=!!raw.visited?.[n]}
-  s.visited[s.scene]=true;
-  let e=raw.enemy&&typeof raw.enemy==='object'?raw.enemy:{},preset=Object.hasOwn(ENEMIES,e.preset)?e.preset:'golem',base=ENEMIES[preset];
-  s.enemy={on:!!e.on,preset,name:str(e.name,30)||base.name,def:clamp(e.def??base.def,0,30),max:clamp(e.max??base.max,1,99),dmg:clamp(e.dmg??base.dmg,0,30)};
-  s.enemy.hp=clamp(e.hp??s.enemy.max,0,s.enemy.max);s.enemy.mpMax=clamp(e.mpMax??(base.mp||0),0,99);s.enemy.mp=clamp(e.mp??s.enemy.mpMax,0,s.enemy.mpMax);
-  if(s.diff===-1&&!s.enemy.on)s.diff=0;
-  s.players=raw.players.map((p,i)=>{p=p&&typeof p==='object'?p:{};let a={};for(const k in attrs)a[k]=clamp(p.attrs?.[k],0,5);a.R=Math.max(1,a.R);
-    return {name:str(p.name,30),attrs:a,hp:clamp(p.hp,0,a.R*5),mp:clamp(p.mp,0,a.R*5),items:str(p.items,2000),notes:str(p.notes,2000),png:imageURL(p.png),
-      ...charPos(p,i),flip:!!p.flip,
-      locked:typeof p.locked==='boolean'?p.locked:sumAttrs(a)===BUDGET,rested:!!p.rested,lv:clamp(p.lv??1,1,99)}});
-  s.history=(Array.isArray(raw.history)?raw.history:[]).slice(-50).filter(r=>r&&Array.isArray(r.faces)&&+r.sides>=2&&+r.sides<=100&&Object.hasOwn(attrs,r.attr)).map(r=>{
-    let faces=r.faces.slice(0,11).map(v=>clamp(v,1,+r.sides)),bonus=clamp(r.bonus,0,5);
-    return {player:clamp(r.player,0,1),name:str(r.name,30),attr:r.attr,sides:+r.sides,faces,bonus,total:faces.length?faces.reduce((a,b)=>a+b,bonus):0,diff:clamp(r.diff,0,30),note:str(r.note,80)}});
-  return s}
-const NEWPOS=i=>({x:i?12.5:87.5,y:356,size:1000});
-function charPos(p,i){let x=+p.x,y=+p.y,size=+p.size;if(!Number.isFinite(x)||!Number.isFinite(size))return NEWPOS(i);
-  x=Math.max(0,Math.min(100,x));y=clamp(Number.isFinite(y)?y:0,0,500);size=clamp(size,100,1000);
-  if((x===(i?76:25)&&y===0&&size===(i?760:800))||(x===(i?77:25)&&size===960)||(x===(i?85:15)&&size===930)||(x===(i?75:25)&&size===900)||(x===(i?68:32)&&size===730))return NEWPOS(i);
-  return {x,y,size}}
-function makeRoll(s,player,attr,sides,n,diff,note=''){
-  const d20=RULES.die===20&&sides===6;if(d20)sides=20;
-  let p=s.players[player],faces=Array.from({length:n},()=>1+Math.floor(Math.random()*sides)),bonus=p.attrs[attr]*(d20?3:1);
-  // d20: mais dados = vantagem (fica o maior), não soma
-  const base=d20?Math.max(...faces):faces.reduce((a,b)=>a+b,0);
-  return {player,name:p.name,attr,sides,faces,bonus,total:base+bonus,diff,note,...(d20&&n>1?{keep:'max'}:{})}}
-</script>
+<script src="jogadores.js"></script>
+<script src="rules.js"></script>
 
 <script>
 // 2. Imagens
@@ -810,7 +756,7 @@ function setAttr(i,k,inp){
 function rollWith(i,k){if(rolling)return;setActive(i);state.attribute=k;renderChips();doRoll()}
 function renderSheets(){
   sheetRefs.forEach((R,i)=>{
-    let p=state.players[i],m=maxOf(p),left=BUDGET-sumAttrs(p.attrs),down=p.hp<=0,other=state.players[1-i];
+    let p=state.players[i],m=maxOf(p),left=BUDGET-sumAttrs(p.attrs),down=p.hp<=0,hj=down?reviverFor(state.players,i):-1;
     R.card.classList.toggle('locked',p.locked);R.card.classList.toggle('down',down);R.card.classList.toggle('active',i===state.active);
     for(let k in attrs){R.inputs[k].readOnly=p.locked;if(document.activeElement!==R.inputs[k])R.inputs[k].value=p.attrs[k];
       let [mi,pl]=R.steps[k];mi.disabled=p.attrs[k]<=(k==='R'?1:0);pl.disabled=p.attrs[k]>=5||left<=0}
@@ -820,8 +766,8 @@ function renderSheets(){
     R.btnDone.title=left===0?'Trava os atributos e começa o jogo':left>0?`Faltam ${left} pontos`:`Tire ${-left} pontos`;
     R.btnRest.disabled=p.rested;
     R.btnRest.title=p.rested?'Já descansou nesta sessão':`Recupera ${Math.floor(m/2)} de Vida e de Mana (1 vez por sessão)`;
-    R.badge.hidden=!down;R.quick.hidden=down;R.revive.hidden=!down;R.revive.disabled=other.hp<=0;
-    R.revive.title=other.hp<=0?'Os dois estão desmaiados':`${nm(1-i)} testa Habilidade contra 8. Sucesso: volta com 1 de Vida.`;
+    R.badge.hidden=!down;R.quick.hidden=down;R.revive.hidden=!down;R.revive.disabled=hj<0;
+    R.revive.title=hj<0?(state.players.length>2?'Todos estão desmaiados':'Os dois estão desmaiados'):`${nm(hj)} testa Habilidade contra 8. Sucesso: volta com 1 de Vida.`;
     for(let k of ['hp','mp']){let r=R.res[k];r.val.textContent=p[k]+'/'+m;r.fill.style.width=(m?p[k]/m*100:0)+'%';r.track.setAttribute('aria-valuenow',p[k]);r.track.setAttribute('aria-valuemax',m)}
   });
   renderActive();
@@ -1111,9 +1057,10 @@ function commitRoll(r,replaceIdx){
   save();diceSound();renderSheets();
   rollFx(r).then(()=>{rolling=false;fxResult(r);history();checkHit(r)});
 }
-function revive(i){
-  let j=1-i,helper=state.players[j];if(rolling)return;
-  if(helper.hp<=0){notice('Os dois estão desmaiados.');return}
+function revive(i,want){
+  if(rolling)return;
+  let j=reviverFor(state.players,i,want);
+  if(j<0){notice(state.players.length>2?'Todos estão desmaiados.':'Os dois estão desmaiados.');return}
   let r=makeRoll(state,j,'H',6,1,8),ok=r.total>=8;
   if(ok)state.players[i].hp=1;
   r.note=ok?`reanimou ${nm(i)} ✓`:`não conseguiu reanimar ${nm(i)} ✗`;
@@ -1185,9 +1132,9 @@ function fagMenu(open){$('fagMenu').hidden=!open;$('fagUse').setAttribute('aria-
   if(open){let a=$('app').getBoundingClientRect(),s=a.width/1920,r=$('fagUse').getBoundingClientRect();$('fagMenu').style.left=Math.min(1600,(r.right-a.left)/s-310)+'px';$('fagMenu').style.top=((r.bottom-a.top)/s+14)+'px'}}
 $('fagUse').onclick=()=>fagMenu($('fagMenu').hidden);
 function spendFag(kind){
-  if(state.fagulhas<=0)return;let i=state.active,j=1-i;
+  if(state.fagulhas<=0)return;let i=state.active,j=healTargetFor(state.players,i);
   if(kind==='die'){if(state.extraDie){notice('Já tem um dado extra guardado.');return}state.extraDie=1;logNote(i,'usou Fagulha: +1 dado grátis na próxima rolagem')}
-  else if(kind==='heal'){let q=state.players[j],m=maxOf(q);if(q.hp>=m){notice(nm(j)+' já está com a Vida cheia.');return}let g=Math.min(3,m-q.hp);q.hp+=g;logNote(i,`usou Fagulha: curou ${g} de ${nm(j)}`)}
+  else if(kind==='heal'){if(j<0){notice('Todos já estão com a Vida cheia.');return}let q=state.players[j],m=maxOf(q);let g=Math.min(3,m-q.hp);q.hp+=g;logNote(i,`usou Fagulha: curou ${g} de ${nm(j)}`)}
   else if(kind==='reroll'){
     if(rolling)return;
     let idx=state.history.findLastIndex(r=>!r.note&&r.faces.length);if(idx<0){notice('Nenhuma rolagem para refazer.');return}
@@ -1284,7 +1231,7 @@ $('newCampaign').onclick=()=>{
   const r=sl.querySelector('input'),paint=()=>sl.style.setProperty('--v',r.value+'%');paint();
   const go=()=>{
     const keep=state.players.map(p=>({name:p.name,png:p.png,x:p.x,y:p.y,size:p.size,flip:p.flip})),imgs=state.images,camp=state.campaign;
-    const s=fresh();s.campaign=camp;s.images=imgs||{};s.players.forEach((p,i)=>Object.assign(p,keep[i]||{}));
+    const s=fresh(state.players.length);s.campaign=camp;s.images=imgs||{};s.players.forEach((p,i)=>Object.assign(p,keep[i]||{}));
     state=s;pending=null;save();try{renderAll()}catch(e){}$('modal').close();notice('Campanha zerada. Boa sessão!');
     try{localStorage.removeItem('rpg3dt.editScreen')}catch(e){}
     setTimeout(()=>location.reload(),900)};
@@ -1340,7 +1287,7 @@ document.addEventListener('keydown',e=>{
   let tag=e.target.tagName;if($('modal').open)return;
   if(['INPUT','TEXTAREA','SELECT'].includes(tag)){if(e.key==='Escape'||e.key==='Enter'&&tag!=='SELECT'&&tag!=='TEXTAREA'){e.preventDefault();e.target.blur()}return}
   if(e.key==='Escape'){$('app').classList.remove('cinema');menuClose();fagMenu(false);freePop(false);if(!rolling)fxHide();return}
-  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();setActive(1-state.active)}
+  if(e.key==='Tab'){e.preventDefault();setActive(cycleActive(state.active,state.players.length,e.shiftKey?-1:1))}
   else if(e.code==='Space'){e.preventDefault();doRoll()}
   else if(/^Digit[0-9]$/.test(e.code)&&!e.ctrlKey&&!e.metaKey){let n=+e.code.slice(5)||10;setScene(n,false)}
   else if(e.key==='?')toggleTips();
@@ -1367,8 +1314,8 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   if(code.length<4)code=N.newCode();
   try{localStorage.setItem('rpg3dt.room',code)}catch(e){}
   let net=null,netStatus='connecting',timer=null,seq=0;
-  const seen={0:0,1:0};            // última vez que cada celular deu sinal
-  const phoneOn=i=>Date.now()-seen[i]<45000;
+  const seen={};            // última vez que cada celular deu sinal
+  const phoneOn=i=>Date.now()-(seen[i]||0)<45000;
 
   function pub(){
     let h=state.history.slice(-8);
@@ -1398,7 +1345,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   function act(a){
     if(!a||typeof a!=='object')return;
     if(a.t==='hello'&&a.peek){push();return}
-    const i=+a.p;if(i!==0&&i!==1)return;
+    const i=+a.p;if(!Number.isInteger(i)||i<0||i>=state.players.length)return;
     const p=state.players[i],first=!phoneOn(i);seen[i]=Date.now();
     if(a.t==='hello'){if(first&&a.fresh)notice((p.name||'Jogador '+(i+1))+' entrou pelo celular.');push();return}
     switch(a.t){
@@ -1409,7 +1356,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
       case 'text':if(a.f==='name'){p.name=str(a.v,30);renderActive();history()}else if(a.f==='items'||a.f==='notes')p[a.f]=str(a.v,2000);syncSheetText(i);break;
       case 'rest':rest(i);break;
       case 'fag':if(['die','heal','reroll'].includes(a.f)){state.active=i;renderSheets();spendFag(a.f)}break;   // Fagulha usada pelo celular: vale para os dois
-      case 'revive':{const t=+a.target;if((t===0||t===1)&&state.players[t].hp<=0)revive(t);break}
+      case 'revive':{const t=+a.target;if(Number.isInteger(t)&&t>=0&&t<state.players.length&&state.players[t].hp<=0)revive(t,i);break}
       case 'roll':{
         if(rolling){push();return}
         if(!p.locked){notice('Conclua a ficha de '+nm(i)+' antes de rolar.');break}
@@ -1448,7 +1395,8 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     const c=el('p','mpcode');c.append('Código da sala: ',el('b','',code));panel.append(c);
     panel.append(el('p','mpstat'));
     const row=el('div','mprow');
-    [0,1].forEach(i=>{const b=el('div','mpp p'+i);b.append(el('b','mpn'),qr(fichaURL(i)),el('small','mpon'));const a=el('a','mplink','abrir ficha');a.href=fichaURL(i);a.target='_blank';b.append(a);row.append(b)});
+    const many=state.players.length>2;row.classList.toggle('many',many);
+    state.players.forEach((_,i)=>{const b=el('div','mpp p'+i);if(many)b.style.setProperty('--c',PHONE_COLORS[i%PHONE_COLORS.length]);b.append(el('b','mpn'),qr(fichaURL(i)),el('small','mpon'));const a=el('a','mplink','abrir ficha');a.href=fichaURL(i);a.target='_blank';b.append(a);row.append(b)});
     panel.append(row);
     panel.append(el('p','mphelp','Cada um aponta a câmera do celular para o seu código. A ficha completa fica no celular; esta tela mostra a cena, os dados e o resumo.'));
     const btns=el('div','btns');
@@ -1463,7 +1411,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
 
   const css=document.createElement('style');
   css.textContent=`.mpanel h3{font:700 26px Grenze,serif;margin:0 0 8px}.mpcode{font:600 20px Grenze,serif;margin:4px 0}.mpcode b{font:700 30px Grenze,serif;letter-spacing:6px;margin-left:6px}
-  .mpstat{font:italic 17px Grenze,serif;color:var(--ink2);margin:0 0 10px}.mprow{display:flex;gap:18px}
+  .mpstat{font:italic 17px Grenze,serif;color:var(--ink2);margin:0 0 10px}.mprow{display:flex;gap:18px}.mprow.many{flex-wrap:wrap;gap:12px}.mprow.many .mpp{flex:1 1 calc(50% - 12px);border-color:var(--c)}.mprow.many .mpp.p0,.mprow.many .mpp.p1{border-color:var(--c)}.mprow.many .mpp .mpn,.mprow.many .mpp.p0 .mpn,.mprow.many .mpp.p1 .mpn{color:var(--c)}.mprow.many .mpqr{width:170px;height:170px}
   .mpp{flex:1;display:grid;justify-items:center;gap:6px;padding:12px;border-radius:12px;border:2px solid var(--blue);background:#fffaf0aa}.mpp.p1{border-color:var(--orange)}
   .mpn{font:700 22px Grenze,serif}.mpp.p0 .mpn{color:var(--blue)}.mpp.p1 .mpn{color:var(--orange)}
   .mpqr{width:220px;height:220px;background:#fff;border-radius:8px;padding:4px}.mpqr svg{width:100%;height:100%}
@@ -3276,6 +3224,9 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #quickSheet .qs-full{margin-top:12px;font:700 17px Grenze,serif;color:#efe2c4;background:#1b2548;border:2px solid #dccaa3aa;border-radius:999px;padding:6px 20px;cursor:pointer}`;
   document.head.append(css)})();
 </script>
+<script src="herois.js"></script>
+<script src="campanha-pack.js"></script>
+<script src="pacote.js"></script>
 <script src="campanhas.js"></script>
 </body>
 </html>
