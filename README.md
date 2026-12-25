@@ -22,6 +22,9 @@ Menu > Campanhas troca de campanha sem apagar as outras e cria campanhas novas, 
 - `docs/`: briefing do mestre, plano do multiplayer, registro da campanha, diário da websérie, conceito artístico e prompt usado no ChatGPT.
 - `serie/`: imagens de cada etapa da construção, numeradas na ordem da história.
 
+## Testes
+As regras puras ficam em `rules.js` e são testadas com `node --test tests/regras.test.js` (sem instalar nada). A mesa aceita de 2 a 6 jogadores no estado e nas regras; o layout da tela para 4 ainda está em construção (ver `docs/plano-4-jogadores.md`).
+
 ## Histórico
 Cada commit é uma versão da tela, do HTML original (v0) até a v8. O diário completo está em `docs/serie-diario-marzrpg.md`.
 
