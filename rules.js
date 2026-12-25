@@ -24,18 +24,21 @@ const outcome=r=>{if(!r.diff||!r.faces.length)return '';const k=r.sides===20?9:3
 const NEWPOS=i=>({x:i===0?87.5:i===1?12.5:[37.5,62.5,25,75][i-2]??50,y:356,size:1000});
 const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',...NEWPOS(i),flip:true,locked:false,rested:false});
 const fresh=(n=2)=>{if(!Number.isInteger(n)||n<MIN_PLAYERS||n>MAX_PLAYERS)throw Error('Número de jogadores inválido');
-  return {campaign:'A Academia da Névoa',scene:1,active:0,attribute:'H',sides:6,count:1,free:false,diff:0,fagulhas:0,extraDie:0,unlocked:false,
+  return {campaign:'A Academia da Névoa',sceneMax:10,pack:'',scene:1,active:0,attribute:'H',sides:6,count:1,free:false,diff:0,fagulhas:0,extraDie:0,unlocked:false,
   visited:{1:true},enemy:{on:false,preset:'golem',...ENEMIES.golem,hp:ENEMIES.golem.max},notes:{},images:{},players:Array.from({length:n},(_,i)=>freshPlayer(DEFAULT_NAMES[i]||'',i)),history:[]}};
 function validate(raw){
   if(!raw||typeof raw!=='object'||!Array.isArray(raw.players)||raw.players.length<MIN_PLAYERS||raw.players.length>MAX_PLAYERS)throw Error('Arquivo inválido');
   const n=raw.players.length;let s=fresh(n);
-  s.campaign=str(raw.campaign,100);s.scene=clamp(raw.scene,1,10);s.active=clamp(raw.active,0,n-1);
+  s.campaign=str(raw.campaign,100);
+  // Campanha de fora (pacote): pode ter de 10 a 40 cenas. Sem pacote, 10 como sempre.
+  s.sceneMax=clamp(raw.sceneMax??10,10,40);s.pack=/^[\w-]{1,40}$/.test(raw.pack||'')?raw.pack:'';
+  s.scene=clamp(raw.scene,1,s.sceneMax);s.active=clamp(raw.active,0,n-1);
   s.attribute=Object.hasOwn(attrs,raw.attribute)?raw.attribute:'H';
   s.free=!!raw.free;s.sides=s.free?clamp(raw.sides,2,100):6;
   s.count=clamp(raw.count,1,s.free?10:3);
   s.diff=DIFFS.includes(+raw.diff)?+raw.diff:0;
   s.fagulhas=clamp(raw.fagulhas,0,3);s.extraDie=clamp(raw.extraDie,0,1);s.unlocked=!!raw.unlocked;
-  for(let n=1;n<=10;n++){s.notes[n]=str(raw.notes?.[n],300);s.images[n]=imageURL(raw.images?.[n]);s.visited[n]=!!raw.visited?.[n]}
+  for(let n=1;n<=s.sceneMax;n++){s.notes[n]=str(raw.notes?.[n],300);s.images[n]=imageURL(raw.images?.[n]);s.visited[n]=!!raw.visited?.[n]}
   s.visited[s.scene]=true;
   let e=raw.enemy&&typeof raw.enemy==='object'?raw.enemy:{},preset=Object.hasOwn(ENEMIES,e.preset)?e.preset:'golem',base=ENEMIES[preset];
   s.enemy={on:!!e.on,preset,name:str(e.name,30)||base.name,def:clamp(e.def??base.def,0,30),max:clamp(e.max??base.max,1,99),dmg:clamp(e.dmg??base.dmg,0,30)};

@@ -244,3 +244,35 @@ test('PHONE_COLORS: uma cor legível no papel para cada um dos 6, sem repetir', 
   assert.equal(R.PHONE_COLORS.length, 6);
   assert.equal(new Set(R.PHONE_COLORS).size, 6);
 });
+
+// ───────── Campanha de fora (mais de 10 cenas) ─────────
+test('fresh() começa com 10 cenas e sem pacote de campanha', () => {
+  const s = R.fresh();
+  assert.equal(s.sceneMax, 10);
+  assert.equal(s.pack, '');
+});
+
+test('validate mantém cena 14 de uma campanha com 17 cenas', () => {
+  const raw = clone(R.fresh(4));
+  raw.sceneMax = 17; raw.scene = 14; raw.pack = 'teste1'; raw.notes = { 14: 'nota', 17: 'fim' };
+  const s = R.validate(raw);
+  assert.equal(s.sceneMax, 17);
+  assert.equal(s.scene, 14);
+  assert.equal(s.pack, 'teste1');
+  assert.equal(s.notes[14], 'nota');
+  assert.equal(s.notes[17], 'fim');
+  assert.equal(s.visited[14], true);
+});
+
+test('validate sem sceneMax continua cortando em 10 como antes', () => {
+  const raw = clone(R.fresh(2)); raw.scene = 14;
+  const s = R.validate(raw);
+  assert.equal(s.sceneMax, 10);
+  assert.equal(s.scene, 10);
+});
+
+test('validate limita sceneMax a 40 e a no mínimo 10, e o id do pacote a texto simples', () => {
+  const alto = clone(R.fresh()); alto.sceneMax = 999; assert.equal(R.validate(alto).sceneMax, 40);
+  const baixo = clone(R.fresh()); baixo.sceneMax = 3; assert.equal(R.validate(baixo).sceneMax, 10);
+  const mau = clone(R.fresh()); mau.pack = '<img src=x>'; assert.equal(R.validate(mau).pack, '');
+});

@@ -18,7 +18,7 @@
     ['hist', 'Rolamentos', 'Mostra ou esconde o histórico de rolagens'],
     ['map', 'Mapa', 'Mostra ou esconde o mapa de cenas']]) {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'mini'; b.textContent = label; b.title = title;
+    b.type = 'button'; b.className = 'mini'; b.dataset.k = k; b.textContent = label; b.title = title;
     b.setAttribute('aria-pressed', 'false');
     b.onclick = k === 'sheet' ? () => openSheet(state.active) : () => flip(k);
     dock.append(b); toggles[k] = b;

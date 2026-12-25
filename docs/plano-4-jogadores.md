@@ -12,7 +12,7 @@ Pedido de 25 dez 2026: uma campanha de 4 jogadores na mesma mesa, com o Claude d
 | 2 | Tela do projetor com painéis de herói (orbes de Vida e Mana) | Feito, desenho B aprovado. Com 3 a 6 jogadores a cena vira tela cheia; com 2, tudo como antes | A tela mostra um painel por jogador e um dock com dados, ficha, rolamentos e mapa |
 | 3 | Ficha do celular: escolher entre 4, QR por jogador, reanimar qualquer um | Feito, conferido em 390 px | Cada pessoa entra com o próprio celular |
 | 4 | Fagulha do casal vira Fagulha do grupo | Feito (textos do celular; a regra da cura já ia para quem tem menos Vida) | Texto do botão |
-| 5 | Lugares, mapa, inimigos e arte da campanha própria | Falta, é o maior em arte | A tela mostra a Ruína do Musgo em vez da Academia |
+| 5 | Cenas, nomes e imagens de uma campanha própria, vindos de um arquivo de fora do site | Feito: Menu > Campanha de arquivo, até 40 cenas, cenas seladas com palavra do mestre. Mapa e inimigos sugeridos ficam só da Academia | A tela mostra as cenas da campanha no lugar da Academia |
 | 6 | Servidor para o Claude ler a sala (opcional) | Não começado | O Claude vê Vida, Mana e rolagens sem vocês falarem |
 
 ## Fase 1: o que foi feito
@@ -25,4 +25,4 @@ Pedido de 25 dez 2026: uma campanha de 4 jogadores na mesma mesa, com o Claude d
 
 ## O que ainda falta
 
-O site tem só as 10 cenas da Academia: o número de cenas, os nomes, o mapa e os inimigos são fixos. Fase 5 abre isso por campanha. As imagens de cena de uma campanha privada não entram neste repositório público antes da hora.
+Inimigos próprios da campanha (hoje só os da Academia ou o inimigo livre) e um mapa por campanha. As imagens e os textos de uma campanha privada nunca entram neste repositório público: vão no arquivo de campanha.
