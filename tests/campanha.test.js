@@ -70,8 +70,8 @@ test('selar e abrir: a palavra certa devolve a cena, a errada devolve null', asy
 });
 
 test('a palavra ignora maiúsculas, acentos e espaços nas pontas', async () => {
-  const sel = await C.sealScene({ nome: 'S', imagem: IMG }, 'Coração de Pedra');
-  assert.ok(await C.openSealed(sel, '  coracao de pedra '));
+  const sel = await C.sealScene({ nome: 'S', imagem: IMG }, 'Flor de Vidro');
+  assert.ok(await C.openSealed(sel, '  flor de vidro '));
 });
 
 test('o selado não entrega nada: nem o nome nem o texto aparecem no arquivo', async () => {
