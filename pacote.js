@@ -104,6 +104,11 @@
         state.pack = pack.id; state.sceneMax = Math.max(10, ...sceneNumbers(pack));
         if (!state.campaign || /Academia|Nova campanha/.test(state.campaign)) { state.campaign = pack.nome || state.campaign; $('campaign').value = state.campaign }
         const first = sceneNumbers(pack).find(n => !sceneView(pack, revealed, n).locked) || 1;
+        // Heróis do arquivo: só com 3 ou mais jogadores (com 2 o retrato viraria o personagem grande da tela).
+        if (state.players.length > 2 && pack.herois.length) {
+          state.players.forEach((p, i) => { const h = pack.herois[i]; if (!h) return; if (h.nome && !p.name) p.name = h.nome; if (h.retrato && !p.png) p.png = h.retrato });
+          buildSheets(); renderActors();
+        }
         apply(); state.scene = first; state.visited[first] = true; renderScene(); save();
         notice('Campanha aberta: ' + (pack.nome || 'sem nome') + '.');
       });

@@ -125,3 +125,17 @@ test('revealWordOk: palavra vazia ou curta demais não tenta abrir', () => {
   assert.equal(C.revealWordOk('ab'), false);
   assert.equal(C.revealWordOk('lua'), true);
 });
+
+test('herois: nomes e retratos opcionais vêm no arquivo, no máximo 6, só imagem de dentro do arquivo', () => {
+  const r = falsa();
+  r.herois = [{ nome: 'Ana', retrato: IMG }, { nome: 'Bia', retrato: 'https://x/y.png' }, { nome: 5, retrato: IMG }, ...Array(10).fill({ nome: 'X', retrato: IMG })];
+  const p = C.packValidate(r);
+  assert.equal(p.herois.length, 6);
+  assert.deepEqual({ ...p.herois[0] }, { nome: 'Ana', retrato: IMG });
+  assert.equal(p.herois[1].retrato, '', 'retrato de fora do arquivo vira vazio');
+  assert.equal(p.herois[2].nome, '', 'nome que não é texto vira vazio');
+});
+
+test('herois ausente vira lista vazia', () => {
+  assert.deepEqual([...C.packValidate(falsa()).herois], []);
+});

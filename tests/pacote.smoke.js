@@ -17,7 +17,7 @@ const SEGREDO = 'ZZ-nome-que-nao-pode-vazar';
   for (let n = 1; n <= 12; n++) cenas.push(n === 11 || n === 12
     ? { n, selada: await ctxC.C.sealScene({ nome: n === 11 ? SEGREDO : 'Outra surpresa', imagem: PNG, nota: 'n' }, n === 11 ? 'lua de teste' : 'sol de teste') }
     : { n, nome: 'Cena de mentira ' + n, imagem: PNG, nota: 'nota ' + n });
-  const pack = { formato: ctxC.C.PACK_FORMAT, v: 1, id: 'mentira1', nome: 'Campanha de mentira', cenas };
+  const pack = { formato: ctxC.C.PACK_FORMAT, v: 1, id: 'mentira1', nome: 'Campanha de mentira', cenas, herois: [{ nome: 'Zeca', retrato: PNG }, { nome: 'Zita', retrato: PNG }, { nome: 'Zoe', retrato: PNG }, { nome: 'Zuzu', retrato: PNG }] };
   const file = path.join(os.tmpdir(), 'campanha-mentira.json'); fs.writeFileSync(file, JSON.stringify(pack));
   ok(!fs.readFileSync(file, 'utf8').includes(SEGREDO), 'o arquivo da campanha não contém o nome da cena selada');
 
@@ -36,6 +36,8 @@ const SEGREDO = 'ZZ-nome-que-nao-pode-vazar';
   await chooser.setFiles(file); await pg.waitForTimeout(1200);
   ok(await pg.evaluate(() => state.pack) === 'mentira1' && await pg.evaluate(() => state.sceneMax) === 12, 'abrir o arquivo liga a campanha e abre para 12 cenas');
   ok(await pg.evaluate(() => document.getElementById('sceneName').textContent) === 'Cena de mentira 1', 'a cena 1 mostra o nome do arquivo');
+  ok(await pg.evaluate(() => state.players.every(p => /^data:image/.test(p.png))), 'os retratos dos heróis vêm do arquivo');
+  ok(await pg.evaluate(() => state.players.map(p => p.name).join()) === 'J0,J1,J2,J3', 'nomes já escritos na mesa não são trocados');
   ok(await pg.evaluate(() => /Cena de mentira/.test(document.getElementById('scene').textContent)), 'o título da cena aparece na tela (barra de heróis)');
   ok(!(await pg.content()).includes(SEGREDO), 'a tela não entrega o nome da cena selada');
 

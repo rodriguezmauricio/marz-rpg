@@ -4,7 +4,8 @@
 // A pasta tem um campanha.json e as imagens (webp, jpg ou png, de preferência até 1280 px de largura):
 //   { "id": "minha-campanha", "nome": "Nome",
 //     "cenas": [ { "n": 1, "nome": "A ponte", "arquivo": "cena-01.webp", "nota": "texto curto" },
-//                { "n": 10, "nome": "Segredo", "arquivo": "cena-10.webp", "selar": "palavra do mestre" } ] }
+//                { "n": 10, "nome": "Segredo", "arquivo": "cena-10.webp", "selar": "palavra do mestre" } ],
+//     "herois": [ { "nome": "Ana", "arquivo": "retrato-ana.webp" } ] }   (opcional: nome e retrato de cada jogador)
 // Cena com "selar": nome, nota e imagem vão criptografados com aquela palavra (uma palavra por cena).
 // Nada daqui deve ir para o repositório do site, que é público: guarde a pasta e a saída fora dele.
 import fs from 'node:fs';
@@ -33,7 +34,8 @@ for (const c of spec.cenas) {
     ? { n: c.n, selada: await C.sealScene({ nome: c.nome, imagem, nota: c.nota }, c.selar) }
     : { n: c.n, nome: c.nome, imagem, nota: c.nota });
 }
-const pack = { formato: C.PACK_FORMAT, v: 1, id: spec.id, nome: spec.nome, cenas };
+const herois = (spec.herois || []).map(h => ({ nome: h.nome, retrato: h.arquivo ? `data:${MIME[path.extname(h.arquivo).toLowerCase()]};base64,` + fs.readFileSync(path.join(dir, h.arquivo)).toString('base64') : '' }));
+const pack = { formato: C.PACK_FORMAT, v: 1, id: spec.id, nome: spec.nome, cenas, herois };
 C.packValidate(pack);   // confere antes de gravar
 fs.writeFileSync(out, JSON.stringify(pack));
 console.log(`Campanha gravada: ${out} (${cenas.length} cenas, ${cenas.filter(c => c.selada).length} seladas, ${(fs.statSync(out).size / 1e6).toFixed(1)} MB)`);

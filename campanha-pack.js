@@ -2,7 +2,7 @@
 // O mestre abre o arquivo na hora de jogar. As cenas surpresa vão seladas (AES-GCM): o arquivo não
 // entrega nome, texto nem imagem delas, só abrem com a palavra que o mestre diz na hora certa.
 // Aqui só tem lógica pura (e WebCrypto). A tela fica em campanha.js. Testes: tests/campanha.test.js.
-const PACK_FORMAT='marzrpg-campanha',SCENE_LIMIT=40,PBKDF2_ROUNDS=120000;
+const PACK_FORMAT='marzrpg-campanha',SCENE_LIMIT=40,PBKDF2_ROUNDS=310000;
 const packText=(v,n)=>typeof v==='string'?v.slice(0,n):'';
 const packImage=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
 const normWord=w=>String(w||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
@@ -23,7 +23,9 @@ function packValidate(raw){
     if(c.imagem&&!packImage(c.imagem))bad();
     return {n:c.n,nome:packText(c.nome,60),imagem:packImage(c.imagem),nota:packText(c.nota,300)}});
   cenas.sort((a,b)=>a.n-b.n);
-  return {id,nome:packText(raw.nome,100),cenas}}
+  // Heróis (opcional): nome e retrato de cada jogador, para a mesa já abrir com eles.
+  const herois=(Array.isArray(raw.herois)?raw.herois:[]).slice(0,6).map(h=>({nome:packText(h&&h.nome,30),retrato:packImage(h&&h.retrato)}));
+  return {id,nome:packText(raw.nome,100),cenas,herois}}
 async function sealKey(phrase,sal,usage){
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(normWord(phrase)),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt:sal,iterations:PBKDF2_ROUNDS,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,usage)}
