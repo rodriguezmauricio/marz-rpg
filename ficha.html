@@ -135,6 +135,8 @@ button.paper:disabled{opacity:.4}
 .drawer .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
 /* Telas de espera */
+.fxh{display:block;font:italic 700 20px Grenze,serif;margin:0 0 2px}.fxp{font:600 15px Grenze,serif;color:#5a4630;margin:2px 0 8px}.fxi{font-style:italic;font-weight:400}
+#fx{margin-bottom:12px}#fx .opt small{display:block}
 .overlay{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:24px;background:#060914ee;color:#f4e8cc;text-align:center}
 .overlay[hidden]{display:none}
 .overlay h1{font:italic 700 34px Grenze,serif;color:var(--goldtx);margin:0 0 6px}
@@ -351,6 +353,20 @@ function openDrawer(kind){drawer=kind;fillDrawer(kind);$('shade').classList.add(
 function closeDrawer(){drawer=null;$('shade').classList.remove('open');$('drawer').classList.remove('open')}
 $('shade').onclick=closeDrawer;$('dClose').onclick=closeDrawer;
 addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+// Ficha pronta (campanha de arquivo): classe, ataque, truques que gastam Mana, equipamento e status.
+function fillFx(p){
+  const box=$('fx');box.replaceChildren();const f=p.ficha;if(!f)return;
+  const t=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=txt;return e};
+  box.append(t('b','fxh',[f.especie,f.classe].filter(Boolean).join(' · ')||'Ficha'));
+  if(f.ataque.nome)box.append(t('p','fxp',`Ataque básico: ${f.ataque.nome} (${f.ataque.attr}) · ${f.ataque.dano}`));
+  f.truques.forEach((tr,n)=>{
+    const b=document.createElement('button');b.className='paper opt';b.type='button';
+    b.append(t('b','',tr.nome),t('small','',`${tr.pm?tr.pm+' Mana':'sem custo'} · ${tr.efeito}`));
+    b.disabled=p.hp<=0||p.mp<tr.pm;
+    b.onclick=()=>{send({t:'trick',n});closeDrawer();busy(`${tr.nome} usado. A mesa atualiza para todos.`)};box.append(b)});
+  if(f.equipamento.length)box.append(t('p','fxp','Equipamento: '+f.equipamento.map(e=>e.item).join(' · ')));
+  if(f.condicoes.length)box.append(t('p','fxp','Status: '+f.condicoes.join(', ')));
+  if(f.motivo)box.append(t('p','fxp fxi',f.motivo))}
 function fillDrawer(kind){
   if(!S)return;const p=P(),body=$('dBody'),ht=lowestOther(S.players,me),other=S.players[ht]||{},group=S.players.length>2;
   if(kind==='vm'){
@@ -368,6 +384,7 @@ function fillDrawer(kind){
   } else if(kind==='ficha'){
     $('dTitle').textContent=p.name||'Sua ficha';
     if(!body.querySelector('#items')){body.replaceChildren();
+      const fxd=el('div');fxd.id='fx';body.append(fxd);
       body.append(el('div','',ATTRS.map(([k,n])=>`<div class="kv"><span>${n}</span><b data-a="${k}"></b></div>`).join('')));
       body.append(el('div','two','<button class="paper opt" id="restB"></button><button class="paper opt" id="editB">Editar ficha<small style="display:block">só para corrigir</small></button>'));
       body.append(el('div','','<b style="font:italic 700 18px Grenze,serif">Itens</b><textarea id="items" maxlength="2000" aria-label="Itens"></textarea><b style="font:italic 700 18px Grenze,serif">Anotações</b><textarea id="notes" maxlength="2000" aria-label="Anotações"></textarea>'));
@@ -375,6 +392,8 @@ function fillDrawer(kind){
       $('editB').onclick=()=>{if(confirm('Destravar os atributos? Use só para corrigir a ficha.')){send({t:'unlock'});closeDrawer()}};
       $('items').oninput=()=>textOut('items',$('items').value);$('notes').oninput=()=>textOut('notes',$('notes').value)}
     body.querySelectorAll('[data-a]').forEach(b=>b.textContent='+'+p.attrs[b.dataset.a]);
+    $('editB').hidden=fichaFixa(p);   // ficha pronta e fixa não destrava
+    fillFx(p);
     $('restB').innerHTML=p.rested?'Já descansou<small style="display:block">volta na próxima sessão</small>':'Descansar<small style="display:block">recupera Vida e Mana</small>';$('restB').disabled=p.rested;
     for(const f of ['items','notes'])if(document.activeElement!==$(f))$(f).value=p[f];
   } else if(kind==='mesa'){

@@ -10,7 +10,7 @@ const { webcrypto } = require('node:crypto');
 
 function load() {
   const ctx = vm.createContext({ console, crypto: webcrypto, TextEncoder, TextDecoder, btoa, atob, Uint8Array });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'campanha-pack.js'), 'utf8') +
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'jogadores.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'campanha-pack.js'), 'utf8') +
     '\n;this.C={packValidate,sealScene,openSealed,sceneView,packNames,sceneNumbers,SCENE_LIMIT,PACK_FORMAT,revealWordOk};', ctx);
   return ctx.C;
 }
@@ -131,7 +131,7 @@ test('herois: nomes e retratos opcionais vêm no arquivo, no máximo 6, só imag
   r.herois = [{ nome: 'Ana', retrato: IMG }, { nome: 'Bia', retrato: 'https://x/y.png' }, { nome: 5, retrato: IMG }, ...Array(10).fill({ nome: 'X', retrato: IMG })];
   const p = C.packValidate(r);
   assert.equal(p.herois.length, 6);
-  assert.deepEqual({ ...p.herois[0] }, { nome: 'Ana', retrato: IMG });
+  assert.equal(p.herois[0].nome, 'Ana'); assert.equal(p.herois[0].retrato, IMG); assert.equal(p.herois[0].ficha, null);
   assert.equal(p.herois[1].retrato, '', 'retrato de fora do arquivo vira vazio');
   assert.equal(p.herois[2].nome, '', 'nome que não é texto vira vazio');
 });

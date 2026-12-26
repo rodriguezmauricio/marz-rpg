@@ -22,7 +22,7 @@ const outcome=r=>{if(!r.diff||!r.faces.length)return '';const k=r.sides===20?9:3
 // Posição inicial do recorte do personagem na tela (%). Os dois primeiros ficam como sempre: 0 à direita, 1 à esquerda.
 // Do terceiro em diante, vão para o meio da tela, espaçados, até o layout de 4 ser desenhado.
 const NEWPOS=i=>({x:i===0?87.5:i===1?12.5:[37.5,62.5,25,75][i-2]??50,y:356,size:1000});
-const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',...NEWPOS(i),flip:true,locked:false,rested:false});
+const freshPlayer=(name,i)=>({name,attrs:{F:0,H:0,R:1,A:0,PdF:0},hp:5,mp:5,items:'',notes:'',png:'',corpo:'',...NEWPOS(i),flip:true,locked:false,rested:false,ficha:null});
 const fresh=(n=2)=>{if(!Number.isInteger(n)||n<MIN_PLAYERS||n>MAX_PLAYERS)throw Error('Número de jogadores inválido');
   return {campaign:'A Academia da Névoa',sceneMax:10,pack:'',scene:1,active:0,attribute:'H',sides:6,count:1,free:false,diff:0,fagulhas:0,extraDie:0,unlocked:false,
   visited:{1:true},enemy:{on:false,preset:'golem',...ENEMIES.golem,hp:ENEMIES.golem.max},notes:{},images:{},players:Array.from({length:n},(_,i)=>freshPlayer(DEFAULT_NAMES[i]||'',i)),history:[]}};
@@ -45,9 +45,9 @@ function validate(raw){
   s.enemy.hp=clamp(e.hp??s.enemy.max,0,s.enemy.max);s.enemy.mpMax=clamp(e.mpMax??(base.mp||0),0,99);s.enemy.mp=clamp(e.mp??s.enemy.mpMax,0,s.enemy.mpMax);
   if(s.diff===-1&&!s.enemy.on)s.diff=0;
   s.players=raw.players.map((p,i)=>{p=p&&typeof p==='object'?p:{};let a={};for(const k in attrs)a[k]=clamp(p.attrs?.[k],0,5);a.R=Math.max(1,a.R);
-    return {name:str(p.name,30),attrs:a,hp:clamp(p.hp,0,a.R*5),mp:clamp(p.mp,0,a.R*5),items:str(p.items,2000),notes:str(p.notes,2000),png:imageURL(p.png),
+    return {name:str(p.name,30),attrs:a,hp:clamp(p.hp,0,a.R*5),mp:clamp(p.mp,0,a.R*5),items:str(p.items,2000),notes:str(p.notes,2000),png:imageURL(p.png),corpo:imageURL(p.corpo),
       ...charPos(p,i),flip:!!p.flip,
-      locked:typeof p.locked==='boolean'?p.locked:sumAttrs(a)===BUDGET,rested:!!p.rested,lv:clamp(p.lv??1,1,99)}});
+      locked:typeof p.locked==='boolean'?p.locked:sumAttrs(a)===BUDGET,rested:!!p.rested,lv:clamp(p.lv??1,1,99),ficha:fichaValida(p.ficha)}});
   s.history=(Array.isArray(raw.history)?raw.history:[]).slice(-50).filter(r=>r&&Array.isArray(r.faces)&&+r.sides>=2&&+r.sides<=100&&Object.hasOwn(attrs,r.attr)).map(r=>{
     let faces=r.faces.slice(0,11).map(v=>clamp(v,1,+r.sides)),bonus=clamp(r.bonus,0,5);
     return {player:clamp(r.player,0,n-1),name:str(r.name,30),attr:r.attr,sides:+r.sides,faces,bonus,total:faces.length?faces.reduce((a,b)=>a+b,bonus):0,diff:clamp(r.diff,0,30),note:str(r.note,80)}});

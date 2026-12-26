@@ -27,7 +27,15 @@ function packValidate(raw){
     return {n:c.n,nome:packText(c.nome,60),imagem:packImage(c.imagem),nota:packText(c.nota,300),inimigo:packEnemy(c.inimigo)}});
   cenas.sort((a,b)=>a.n-b.n);
   // Heróis (opcional): nome e retrato de cada jogador, para a mesa já abrir com eles.
-  const herois=(Array.isArray(raw.herois)?raw.herois:[]).slice(0,6).map(h=>({nome:packText(h&&h.nome,30),retrato:packImage(h&&h.retrato)}));
+  // Se o herói vem completo (atributos, truques...), a mesa nasce com a ficha pronta e fixa.
+  const herois=(Array.isArray(raw.herois)?raw.herois:[]).slice(0,6).map(h=>{
+    h=h&&typeof h==='object'?h:{};
+    const out={nome:packText(h.nome,30),retrato:packImage(h.retrato),corpo:packImage(h.corpo),ficha:null,attrs:null,hp:0,mp:0,lv:1};
+    if(h.atributos&&typeof h.atributos==='object'){
+      const a={};for(const k of ['F','H','R','A','PdF'])a[k]=packNum(h.atributos[k],0,5);a.R=Math.max(1,a.R);
+      const max=a.R*5,cur=o=>o&&typeof o==='object'&&o.atual!==undefined?Math.min(max,packNum(o.atual,0,99)):max;
+      Object.assign(out,{attrs:a,hp:cur(h.pv),mp:cur(h.pm),lv:packNum(h.nivel??1,1,99),ficha:fichaValida(h)})}
+    return out});
   return {id,nome:packText(raw.nome,100),cenas,herois}}
 async function sealKey(phrase,sal,usage){
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(normWord(phrase)),'PBKDF2',false,['deriveKey']);
@@ -55,3 +63,14 @@ const packNames=(pack,revealed)=>{
   const max=Math.max(...sceneNumbers(pack)),out=Array(max).fill('');
   for(const c of pack.cenas){const v=sceneView(pack,revealed,c.n);out[c.n-1]=v.locked?'Cena selada':v.nome}
   return out};
+
+// Põe o herói do arquivo na mesa. Herói completo: nome, atributos, Vida, Mana e ficha, tudo travado (sem criar personagem).
+// Herói só com nome e retrato: como antes (o nome só entra se estiver vazio). O retrato só entra se pedido.
+function aplicarHeroi(p,h,comRetrato){
+  if(!h)return;
+  if(h.attrs){
+    p.name=h.nome||p.name;p.attrs={...h.attrs};p.hp=h.hp;p.mp=h.mp;p.lv=h.lv;p.locked=true;
+    p.ficha=h.ficha}
+  else if(h.nome&&!p.name)p.name=h.nome;
+  if(comRetrato&&h.retrato&&!p.png)p.png=h.retrato;
+  if(h.corpo&&!p.corpo)p.corpo=h.corpo}
