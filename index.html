@@ -760,7 +760,7 @@ function renderSheets(){
     R.card.classList.toggle('locked',p.locked);R.card.classList.toggle('down',down);R.card.classList.toggle('active',i===state.active);
     for(let k in attrs){R.inputs[k].readOnly=p.locked;if(document.activeElement!==R.inputs[k])R.inputs[k].value=p.attrs[k];
       let [mi,pl]=R.steps[k];mi.disabled=p.attrs[k]<=(k==='R'?1:0);pl.disabled=p.attrs[k]>=5||left<=0}
-    R.ptsWrap.hidden=R.btnDone.hidden=p.locked;R.btnRest.hidden=R.btnEdit.hidden=!p.locked;
+    R.ptsWrap.hidden=R.btnDone.hidden=p.locked;R.btnRest.hidden=!p.locked;R.btnEdit.hidden=!p.locked||fichaFixa(p);
     R.pts.textContent=left;R.ptsWrap.classList.toggle('over',left<0);
     R.btnDone.disabled=left!==0;
     R.btnDone.title=left===0?'Trava os atributos e começa o jogo':left>0?`Faltam ${left} pontos`:`Tire ${-left} pontos`;
@@ -781,6 +781,11 @@ function renderActive(){
   renderChips();renderTips();
 }
 function setActive(i){if(state.active===i)return;state.active=i;renderSheets();save()}
+// Truque da ficha pronta: gasta a Mana dele e conta no histórico.
+function useTrick(i,n){
+  const p=state.players[i],r=usarTruque(p,n);
+  if(!r){notice(p&&p.hp<=0?nm(i)+' está desmaiado.':'Sem Mana para esse truque.');return false}
+  logNote(i,`usou ${r.nome}${r.pm?` (−${r.pm} Mana)`:''}`);renderSheets();save();return true}
 function rest(i){
   let p=state.players[i],m=maxOf(p),h=Math.floor(m/2);if(p.rested)return;
   let gv=Math.min(m,p.hp+h)-p.hp,gm=Math.min(m,p.mp+h)-p.mp;p.hp+=gv;p.mp+=gm;p.rested=true;
@@ -1324,7 +1329,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
       active:state.active,attribute:state.attribute,count:state.count,free:state.free,sides:state.sides,die:RULES.die,diff:effDiff(),diffMode:state.diff,
       fagulhas:state.fagulhas,extraDie:state.extraDie,budget:BUDGET,
       enemy:{on:state.enemy.on,name:state.enemy.name,hp:state.enemy.hp,max:state.enemy.max,def:state.enemy.def},
-      players:state.players.map(p=>({name:p.name,attrs:{...p.attrs},hp:p.hp,mp:p.mp,max:maxOf(p),items:p.items,notes:p.notes,locked:p.locked,rested:p.rested})),
+      players:state.players.map(p=>({name:p.name,attrs:{...p.attrs},hp:p.hp,mp:p.mp,max:maxOf(p),items:p.items,notes:p.notes,locked:p.locked,rested:p.rested,ficha:p.ficha})),
       history:h.map(r=>({player:r.player,name:r.name,attr:r.attr,sides:r.sides,faces:r.faces,bonus:r.bonus,total:r.total,diff:r.diff,note:r.note||'',out:outcome(r)}))}
   }
   function push(){clearTimeout(timer);timer=setTimeout(()=>net&&net.send('state',pub()),120)}
@@ -1351,7 +1356,8 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     switch(a.t){
       case 'attr':if(Object.hasOwn(attrs,a.k))applyAttr(i,a.k,+a.v);break;
       case 'lock':if(!p.locked&&sumAttrs(p.attrs)===BUDGET){p.locked=true;p.hp=Math.min(p.hp,maxOf(p));p.mp=Math.min(p.mp,maxOf(p));notice('Ficha de '+nm(i)+' pronta.')}break;
-      case 'unlock':p.locked=false;break;
+      case 'unlock':if(!fichaFixa(p))p.locked=false;break;   // ficha pronta e fixa não destrava
+      case 'trick':useTrick(i,+a.n);break;
       case 'res':if(a.k==='hp'||a.k==='mp')p[a.k]=clamp(p[a.k]+clamp(a.d,-99,99),0,maxOf(p));break;
       case 'text':if(a.f==='name'){p.name=str(a.v,30);renderActive();history()}else if(a.f==='items'||a.f==='notes')p[a.f]=str(a.v,2000);syncSheetText(i);break;
       case 'rest':rest(i);break;
@@ -2080,16 +2086,28 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
     const bars=el('div','bs-bars');
     [['Vida',p.hp,'hp'],['Mana',p.mp,'mp']].forEach(([l,v,k])=>{const b=el('div','bs-bar '+k);b.append(el('span','',l),el('b','',`${v}/${m}`));const t=el('i');t.style.width=(m?v/m*100:0)+'%';b.append(t);bars.append(b)});
     w.append(bars);
-    const at=el('div','bs-attrs');
+    const at=el('div','bs-attrs'+(p.ficha?' tight':''));
     Object.keys(attrs).forEach(k=>{const r=el('div','bs-attr');const im=document.createElement('img');im.src=`img/icon-${k}.png`;im.alt='';
       const tx=el('div','');tx.append(el('b','',attrs[k]),el('small','',DESC[k]));r.append(im,tx,el('strong','',String(p.attrs[k])));at.append(r)});
     w.append(at);
+    if(p.ficha){const f=p.ficha,fb=el('div','bs-ficha');
+      fb.append(el('h4','',[f.especie,f.classe].filter(Boolean).join(' · ')||'Ficha'));
+      if(f.ataque.nome)fb.append(el('p','bs-atk',`Ataque básico: ${f.ataque.nome} (${f.ataque.tipo}, ${f.ataque.attr}) · ${f.ataque.dano}`));
+      const ul=el('div','bs-tricks');f.truques.forEach((t,n)=>{const b=el('button','bs-trick');b.type='button';
+        b.append(el('b','',t.nome),el('small','',`${t.pm?t.pm+' Mana':'sem custo'} · ${t.efeito}`));
+        b.disabled=p.hp<=0||p.mp<t.pm;b.title=b.disabled?'Sem Mana':'Usar: gasta '+t.pm+' de Mana';
+        b.onclick=()=>{if(useTrick(i,n)){$('modal').close();window.openSheet(i)}};ul.append(b)});
+      fb.append(ul);
+      if(f.equipamento.length){const eq=el('p','bs-eq');eq.append(el('b','','Equipamento: '));f.equipamento.forEach((e,k)=>{const sp=el('span','',e.item);if(e.nota)sp.title=e.nota;eq.append(sp);if(k<f.equipamento.length-1)eq.append(' · ')});fb.append(eq)}
+      if(f.condicoes.length)fb.append(el('p','bs-cond','Status: '+f.condicoes.join(', ')));
+      if(f.motivo)fb.append(el('p','bs-why',f.motivo));
+      w.append(fb)}
     const cols=el('div','bs-cols');
     [['Itens',p.items],['Anotações',p.notes]].forEach(([l,v])=>{const c=el('div','bs-col');c.append(el('h4','',l),el('p','',v||'—'));cols.append(c)});
     w.append(cols);
     const rolls=state.history.filter(r=>r.player===i&&r.faces.length).slice(-5).reverse();
     if(rolls.length){const h=el('div','bs-rolls');h.append(el('h4','','Últimas rolagens'));rolls.forEach(r=>{const o=outcome(r);h.append(el('div','',`${ABR[r.attr]} ${r.faces.length}d${r.sides} = ${r.total}${o?' · '+WORD[o]:''}`))});w.append(h)}
-    w.append(el('p','bs-note','A ficha se edita no celular. Esta é só a visão grande.'));
+    w.append(el('p','bs-note',p.ficha?'Ficha pronta: só o nome pode mudar. Os truques gastam Mana aqui ou no celular.':'A ficha se edita no celular. Esta é só a visão grande.'));
     modal(w);
   };
   document.addEventListener('click',e=>{const s=e.target.closest('.hud .slots');if(!s||$('app').classList.contains('editing'))return;e.stopPropagation();e.preventDefault();
@@ -2128,6 +2146,18 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   .bs-col h4,.bs-rolls h4{font:700 17px Grenze,serif;margin:0 0 4px}.bs-col p{white-space:pre-wrap;font-size:17px;margin:0}
   .bs-rolls{margin-top:12px;font-size:17px}
   .bs-note{font:italic 15px Grenze,serif;color:var(--ink2);margin:14px 0 0}
+  .bs-ficha{margin:0 0 12px;padding:10px 14px 12px;border-radius:14px 4px 14px 4px;background:#8a6a3a1c;box-shadow:inset 0 0 0 1px #8a6a3a66}
+  .bs-ficha h4{font:700 19px Grenze,serif;margin:0 0 2px}
+  .bs-attrs.tight{grid-template-columns:repeat(5,1fr);gap:6px}
+  .bs-attrs.tight .bs-attr{grid-template-columns:1fr;justify-items:center;gap:0;padding:4px 2px;text-align:center}
+  .bs-attrs.tight .bs-attr img{width:40px;height:40px}.bs-attrs.tight .bs-attr small{display:none}
+  .bs-attrs.tight .bs-attr b{font-size:15px}.bs-attrs.tight .bs-attr strong{font-size:30px;line-height:1}
+  .bs-eq{font:400 15px/1.3 Grenze,serif;margin:6px 0 0;color:var(--ink2)}.bs-eq b{font-weight:700}
+  .bs-atk,.bs-cond,.bs-why{font:600 16px Grenze,serif;margin:2px 0 6px;color:var(--ink2)}.bs-why{font-style:italic;font-weight:400;margin:8px 0 0}
+  .bs-tricks{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+  .bs-trick{display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;padding:6px 10px;min-height:48px;border-radius:12px 3px 12px 3px;border:1.5px solid #8a6a3a99;background:#fff6df99;color:#3a2410;cursor:pointer;font:inherit}
+  .bs-trick b{font:700 17px Grenze,serif}.bs-trick small{font:400 14px/1.2 Grenze,serif;color:#5a4630}
+  .bs-trick:hover:not(:disabled){background:#fff6df}.bs-trick:disabled{opacity:.5;cursor:not-allowed}
   .hud .slots{cursor:zoom-in}`;
   document.head.append(css);
 })();
@@ -2582,8 +2612,11 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   cardImg.onerror=()=>{sc.classList.add('nocard')};cardImg.onload=()=>{sc.classList.remove('nocard')};
   function show(i,content){open=i;sc.dataset.i=i;sc.classList.toggle('p0',i===0);sc.classList.toggle('p1',i===1);
     const sh=sc.querySelector('.sc-sheet');sh.replaceChildren(content);
-    cardImg.src=`img/carta-${WHO[i]}.webp`;
-    const p=state.players[i];charImg.src=(p&&p.png)||(typeof found!=='undefined'&&found.actor&&found.actor[i])||`img/personagem-${i+1}-full.png`;
+    const p=state.players[i],fx=!!(p&&p.ficha),arch=sc.querySelector('.sc-arch');
+    // Ficha pronta (campanha de arquivo): sem a carta e o recorte do Academia; o retrato do herói vai dentro do arco.
+    sc.classList.toggle('nochar',fx);arch.style.backgroundImage=fx&&(p.corpo||p.png)?`url("${p.corpo||p.png}")`:'';
+    if(fx){cardImg.removeAttribute('src');sc.classList.add('nocard')}else cardImg.src=`img/carta-${WHO[i]}.webp`;
+    charImg.src=(p&&p.png)||(typeof found!=='undefined'&&found.actor&&found.actor[i])||`img/personagem-${i+1}-full.png`;
     sc.hidden=false;app.classList.add('showcase');requestAnimationFrame(()=>sc.classList.add('in'));
     let m=sc.querySelector('.sc-motes');m.replaceChildren();for(let k=0;k<26;k++){const d=document.createElement('i');d.style.left=((i===0?180:1180)+Math.random()*560)+'px';d.style.top=(120+Math.random()*820)+'px';d.style.animationDelay=(-Math.random()*6)+'s';d.style.animationDuration=(4+Math.random()*5)+'s';m.append(d)}
     window.mpApplyPos&&mpApplyPos()}
@@ -2606,6 +2639,8 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   #showcase.p0 .sc-glow{--gl:#4f7dff}
   #showcase .sc-card{position:absolute;left:1222px;top:70px;width:500px;height:896px;pointer-events:none}
   #showcase .sc-card img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 30px #000c)}
+  #showcase.nochar .sc-char{display:none}
+  #showcase .sc-arch[style*="url"]{background-size:cover!important;background-position:center top!important;border-radius:250px 250px 18px 18px}
   #showcase .sc-arch{display:none}
   #showcase.nocard .sc-card img{display:none}
   #showcase.nocard .sc-arch{display:block;position:absolute;inset:0;border:3px solid #dccaa3;border-radius:250px 250px 18px 18px;

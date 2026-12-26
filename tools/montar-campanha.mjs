@@ -6,6 +6,8 @@
 //     "cenas": [ { "n": 1, "nome": "A ponte", "arquivo": "cena-01.webp", "nota": "texto curto", "inimigo": { "nome": "Sapo", "def": 8, "vida": 10, "dano": 2, "mp": 0 } },
 //                { "n": 10, "nome": "Segredo", "arquivo": "cena-10.webp", "selar": "palavra do mestre" } ],
 //     "herois": [ { "nome": "Ana", "arquivo": "retrato-ana.webp" } ] }   (opcional: nome e retrato de cada jogador)
+// Herói completo (ficha pronta e fixa): acrescente atributos, pv, pm, classe, especie, ataque_basico, truques, equipamento, status.
+// "arquivo_corpo" (opcional): imagem do herói inteiro para a ficha grande. Exemplo e limites: tests/ficha.test.js.
 // "inimigo" é opcional (um por cena): abre o combate quando a mesa chega na cena.
 // Cena com "selar": nome, nota e imagem vão criptografados com aquela palavra (uma palavra por cena).
 // Nada daqui deve ir para o repositório do site, que é público: guarde a pasta e a saída fora dele.
@@ -19,7 +21,7 @@ const [, , dir, out] = process.argv;
 if (!dir || !out) { console.error('Uso: node tools/montar-campanha.mjs <pasta> <saida.json>'); process.exit(2) }
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ctx = vm.createContext({ console, crypto: webcrypto, TextEncoder, TextDecoder, btoa, atob, Uint8Array });
-vm.runInContext(fs.readFileSync(path.join(root, 'campanha-pack.js'), 'utf8') + '\n;this.C={packValidate,sealScene,PACK_FORMAT};', ctx);
+vm.runInContext(fs.readFileSync(path.join(root, 'jogadores.js'), 'utf8') + fs.readFileSync(path.join(root, 'campanha-pack.js'), 'utf8') + '\n;this.C={packValidate,sealScene,PACK_FORMAT};', ctx);
 const C = ctx.C;
 const MIME = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png' };
 const spec = JSON.parse(fs.readFileSync(path.join(dir, 'campanha.json'), 'utf8'));
@@ -35,7 +37,8 @@ for (const c of spec.cenas) {
     ? { n: c.n, selada: await C.sealScene({ nome: c.nome, imagem, nota: c.nota, inimigo: c.inimigo }, c.selar) }
     : { n: c.n, nome: c.nome, imagem, nota: c.nota, inimigo: c.inimigo });
 }
-const herois = (spec.herois || []).map(h => ({ nome: h.nome, retrato: h.arquivo ? `data:${MIME[path.extname(h.arquivo).toLowerCase()]};base64,` + fs.readFileSync(path.join(dir, h.arquivo)).toString('base64') : '' }));
+const dataUrl = f => f ? `data:${MIME[path.extname(f).toLowerCase()]};base64,` + fs.readFileSync(path.join(dir, f)).toString('base64') : '';
+const herois = (spec.herois || []).map(h => ({ ...h, arquivo: undefined, arquivo_corpo: undefined, corpo: dataUrl(h.arquivo_corpo), retrato: h.arquivo ? `data:${MIME[path.extname(h.arquivo).toLowerCase()]};base64,` + fs.readFileSync(path.join(dir, h.arquivo)).toString('base64') : '' }));
 const pack = { formato: C.PACK_FORMAT, v: 1, id: spec.id, nome: spec.nome, cenas, herois };
 C.packValidate(pack);   // confere antes de gravar
 fs.writeFileSync(out, JSON.stringify(pack));

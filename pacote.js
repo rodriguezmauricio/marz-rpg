@@ -114,12 +114,14 @@
         const revealed = old && old.revealed ? old.revealed : {};
         try { await dbPut(pack.id, { pack, revealed }) } catch (e) { notice('O navegador não deixou guardar a campanha.'); return }
         PK = { pack, revealed };
+        const novo = state.pack !== pack.id;
         state.pack = pack.id; state.sceneMax = Math.max(10, ...sceneNumbers(pack));
         if (!state.campaign || /Academia|Nova campanha/.test(state.campaign)) { state.campaign = pack.nome || state.campaign; $('campaign').value = state.campaign }
         const first = sceneNumbers(pack).find(n => !sceneView(pack, revealed, n).locked) || 1;
-        // Heróis do arquivo: só com 3 ou mais jogadores (com 2 o retrato viraria o personagem grande da tela).
-        if (state.players.length > 2 && pack.herois.length) {
-          state.players.forEach((p, i) => { const h = pack.herois[i]; if (!h) return; if (h.nome && !p.name) p.name = h.nome; if (h.retrato && !p.png) p.png = h.retrato });
+        // Heróis do arquivo: ficha completa nasce pronta e fixa (só na primeira vez da campanha, para não zerar Vida e Mana);
+        // só nome e retrato: como antes, e o retrato só com 3 ou mais jogadores (com 2 ele viraria o personagem grande da tela).
+        if (pack.herois.length && (state.players.length > 2 || pack.herois.some(h => h.attrs))) {
+          state.players.forEach((p, i) => { const h = pack.herois[i]; if (h && (!h.attrs || novo)) aplicarHeroi(p, h, state.players.length > 2) });
           buildSheets(); renderActors();
         }
         apply(); state.scene = first; state.visited[first] = true; renderScene(); save();
