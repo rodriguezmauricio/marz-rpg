@@ -41,7 +41,7 @@ function validate(raw){
   for(let n=1;n<=s.sceneMax;n++){s.notes[n]=str(raw.notes?.[n],300);s.images[n]=imageURL(raw.images?.[n]);s.visited[n]=!!raw.visited?.[n]}
   s.visited[s.scene]=true;
   let e=raw.enemy&&typeof raw.enemy==='object'?raw.enemy:{},preset=Object.hasOwn(ENEMIES,e.preset)?e.preset:'golem',base=ENEMIES[preset];
-  s.enemy={on:!!e.on,preset,name:str(e.name,30)||base.name,def:clamp(e.def??base.def,0,30),max:clamp(e.max??base.max,1,99),dmg:clamp(e.dmg??base.dmg,0,30)};
+  s.enemy={on:!!e.on,preset,name:str(e.name,30)||base.name,def:clamp(e.def??base.def,0,30),max:clamp(e.max??base.max,1,99),dmg:clamp(e.dmg??base.dmg,0,30),desvio:clamp(e.desvio??8,0,30)};
   s.enemy.hp=clamp(e.hp??s.enemy.max,0,s.enemy.max);s.enemy.mpMax=clamp(e.mpMax??(base.mp||0),0,99);s.enemy.mp=clamp(e.mp??s.enemy.mpMax,0,s.enemy.mpMax);
   if(s.diff===-1&&!s.enemy.on)s.diff=0;
   s.players=raw.players.map((p,i)=>{p=p&&typeof p==='object'?p:{};let a={};for(const k in attrs)a[k]=clamp(p.attrs?.[k],0,5);a.R=Math.max(1,a.R);
@@ -57,9 +57,10 @@ function charPos(p,i){let x=+p.x,y=+p.y,size=+p.size;if(!Number.isFinite(x)||!Nu
   x=Math.max(0,Math.min(100,x));y=clamp(Number.isFinite(y)?y:0,0,500);size=clamp(size,100,1000);
   if((x===(i?76:25)&&y===0&&size===(i?760:800))||(x===(i?77:25)&&size===960)||(x===(i?85:15)&&size===930)||(x===(i?75:25)&&size===900)||(x===(i?68:32)&&size===730))return NEWPOS(i);
   return {x,y,size}}
-function makeRoll(s,player,attr,sides,n,diff,note=''){
+// `dados` (opcional): números que o jogador leu no dado físico ou no celular; valem só se forem n inteiros de 1 até os lados.
+function makeRoll(s,player,attr,sides,n,diff,note='',dados=null){
   const d20=RULES.die===20&&sides===6;if(d20)sides=20;
-  let p=s.players[player],faces=Array.from({length:n},()=>1+Math.floor(Math.random()*sides)),bonus=p.attrs[attr]*(d20?3:1);
+  let p=s.players[player],faces=Array.isArray(dados)&&dados.length===n&&dados.every(v=>Number.isInteger(v)&&v>=1&&v<=sides)?dados.slice():Array.from({length:n},()=>1+Math.floor(Math.random()*sides)),bonus=p.attrs[attr]*(d20?3:1);
   // d20: mais dados = vantagem (fica o maior), não soma
   const base=d20?Math.max(...faces):faces.reduce((a,b)=>a+b,0);
   return {player,name:p.name,attr,sides,faces,bonus,total:base+bonus,diff,note,...(d20&&n>1?{keep:'max'}:{})}}

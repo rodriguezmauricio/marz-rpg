@@ -36,7 +36,13 @@ function packValidate(raw){
       const max=a.R*5,cur=o=>o&&typeof o==='object'&&o.atual!==undefined?Math.min(max,packNum(o.atual,0,99)):max;
       Object.assign(out,{attrs:a,hp:cur(h.pv),mp:cur(h.pm),lv:packNum(h.nivel??1,1,99),ficha:fichaValida(h)})}
     return out});
-  return {id,nome:packText(raw.nome,100),cenas,herois}}
+  // Roteiro do livro-jogo (opcional): só entra selado, com uma palavra da sessão. Às claras o arquivo é recusado.
+  let livro=null;
+  if(raw.livro!==undefined&&raw.livro!==null){
+    const s=raw.livro&&raw.livro.selado;
+    if(!s||typeof s!=='object'||![s.sal,s.iv,s.dados].every(x=>typeof x==='string'&&x.length>0&&x.length<12e6&&B64.test(x)))bad();
+    livro={selado:{sal:s.sal,iv:s.iv,dados:s.dados}}}
+  return {id,nome:packText(raw.nome,100),cenas,herois,livro}}
 async function sealKey(phrase,sal,usage){
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(normWord(phrase)),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt:sal,iterations:PBKDF2_ROUNDS,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,usage)}
@@ -50,6 +56,16 @@ async function openSealed(sel,phrase){
     const dec=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64dec(sel.iv)},await sealKey(phrase,b64dec(sel.sal),['decrypt']),b64dec(sel.dados));
     const o=JSON.parse(new TextDecoder().decode(dec));
     return {nome:packText(o.nome,60),imagem:packImage(o.imagem),nota:packText(o.nota,300),inimigo:packEnemy(o.inimigo)}
+  }catch(e){return null}}
+// Roteiro do livro-jogo selado inteiro com uma palavra da sessão. Depende de livro.js (lvValido).
+async function sealLivro(roteiro,phrase){
+  const sal=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const enc=await crypto.subtle.encrypt({name:'AES-GCM',iv},await sealKey(phrase,sal,['encrypt']),new TextEncoder().encode(JSON.stringify(roteiro)));
+  return {sal:b64enc(sal),iv:b64enc(iv),dados:b64enc(new Uint8Array(enc))}}
+async function openLivro(sel,phrase){
+  try{
+    const dec=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64dec(sel.iv)},await sealKey(phrase,b64dec(sel.sal),['decrypt']),b64dec(sel.dados));
+    return lvValido(JSON.parse(new TextDecoder().decode(dec)))
   }catch(e){return null}}
 // O que a tela pode mostrar de uma cena. Selada e ainda fechada: só o número.
 function sceneView(pack,revealed,n){

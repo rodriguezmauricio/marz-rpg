@@ -8,6 +8,7 @@
 //     "herois": [ { "nome": "Ana", "arquivo": "retrato-ana.webp" } ] }   (opcional: nome e retrato de cada jogador)
 // Herói completo (ficha pronta e fixa): acrescente atributos, pv, pm, classe, especie, ataque_basico, truques, equipamento, status.
 // "arquivo_corpo" (opcional): imagem do herói inteiro para a ficha grande. Exemplo e limites: tests/ficha.test.js.
+// "livro" (opcional): roteiro do livro-jogo (formato marzrpg-livro, ver livro.js), selado com "livro_palavra".
 // "inimigo" é opcional (um por cena): abre o combate quando a mesa chega na cena.
 // Cena com "selar": nome, nota e imagem vão criptografados com aquela palavra (uma palavra por cena).
 // Nada daqui deve ir para o repositório do site, que é público: guarde a pasta e a saída fora dele.
@@ -21,7 +22,7 @@ const [, , dir, out] = process.argv;
 if (!dir || !out) { console.error('Uso: node tools/montar-campanha.mjs <pasta> <saida.json>'); process.exit(2) }
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ctx = vm.createContext({ console, crypto: webcrypto, TextEncoder, TextDecoder, btoa, atob, Uint8Array });
-vm.runInContext(fs.readFileSync(path.join(root, 'jogadores.js'), 'utf8') + fs.readFileSync(path.join(root, 'campanha-pack.js'), 'utf8') + '\n;this.C={packValidate,sealScene,PACK_FORMAT};', ctx);
+vm.runInContext(fs.readFileSync(path.join(root, 'jogadores.js'), 'utf8') + fs.readFileSync(path.join(root, 'livro.js'), 'utf8') + fs.readFileSync(path.join(root, 'campanha-pack.js'), 'utf8') + '\n;this.C={packValidate,sealScene,sealLivro,lvValido,PACK_FORMAT};', ctx);
 const C = ctx.C;
 const MIME = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png' };
 const spec = JSON.parse(fs.readFileSync(path.join(dir, 'campanha.json'), 'utf8'));
@@ -39,7 +40,15 @@ for (const c of spec.cenas) {
 }
 const dataUrl = f => f ? `data:${MIME[path.extname(f).toLowerCase()]};base64,` + fs.readFileSync(path.join(dir, f)).toString('base64') : '';
 const herois = (spec.herois || []).map(h => ({ ...h, arquivo: undefined, arquivo_corpo: undefined, corpo: dataUrl(h.arquivo_corpo), retrato: h.arquivo ? `data:${MIME[path.extname(h.arquivo).toLowerCase()]};base64,` + fs.readFileSync(path.join(dir, h.arquivo)).toString('base64') : '' }));
-const pack = { formato: C.PACK_FORMAT, v: 1, id: spec.id, nome: spec.nome, cenas, herois };
+// Livro-jogo (opcional): "livro": "roteiro.json" e "livro_palavra": "palavra da sessão". Vai selado inteiro; às claras não entra no arquivo.
+let livro;
+if (spec.livro) {
+  if (!spec.livro_palavra) throw new Error('livro_palavra é obrigatória: o roteiro só entra selado');
+  const rot = JSON.parse(fs.readFileSync(path.join(dir, spec.livro), 'utf8'));
+  if (!C.lvValido(rot)) throw new Error('Roteiro do livro inválido (formato, ids de cena ou saídas)');
+  livro = { selado: await C.sealLivro(rot, spec.livro_palavra) };
+}
+const pack = { formato: C.PACK_FORMAT, v: 1, id: spec.id, nome: spec.nome, cenas, herois, ...(livro ? { livro } : {}) };
 C.packValidate(pack);   // confere antes de gravar
 fs.writeFileSync(out, JSON.stringify(pack));
 console.log(`Campanha gravada: ${out} (${cenas.length} cenas, ${cenas.filter(c => c.selada).length} seladas, ${(fs.statSync(out).size / 1e6).toFixed(1)} MB)`);
