@@ -307,6 +307,48 @@ function lvmLayout(ancoras, players) {
   }
   return pos.length ? { modo: 'corpo', pos, fora } : { modo: 'fita', pos: [], fora: [] };
 }
+// ───────── Celular ─────────
+// O que o celular de cada herói vê do livro: os momentos que faltam e as ações da cena (só o rótulo, nunca o texto nem os efeitos).
+// ids: ids dos heróis na ordem da mesa; ctx igual ao de lvAcoes ({ herois, pm }). h = índice do herói dono, -1 = qualquer um.
+function lvfPublico(cena, L, ids, ctx = {}) {
+  const mom = [];
+  for (const m of cena.momentos || []) {
+    const h = ids.indexOf(m.heroi); if (h < 0 || (L.mom[cena.id] || {})[m.heroi]) continue;
+    mom.push({ h, heroi: m.heroi, pergunta: m.pergunta, opcoes: m.opcoes.map(o => ({ id: o.id, rotulo: o.rotulo })) });
+  }
+  const feitos = L.feitos[cena.id] || [], acoes = [];
+  for (const a of lvAcoes(cena, L, ctx)) {
+    const h = a.heroi ? ids.indexOf(a.heroi) : -1; if (a.heroi && h < 0) continue;
+    acoes.push({ id: a.id, rotulo: a.rotulo, h, pm: a.custo_pm || 0, teste: !!a.teste, ok: a.disponivel, motivo: a.motivo, feito: feitos.includes(a.id) });
+  }
+  return { mom, acoes };
+}
+// Confere um pedido que veio do celular do herói h e devolve só o que a mesa pode aplicar. Nada de confiar no que veio.
+function lvfFone(cena, ids, h, a) {
+  const no = { ok: false };
+  if (!Number.isInteger(h) || h < 0 || h >= ids.length || !a || typeof a !== 'object') return no;
+  const heroi = ids[h];
+  switch (a.k) {
+    case 'momento': {
+      const m = (cena.momentos || []).find(x => x.heroi === heroi), o = m && m.opcoes.find(x => x.id === a.o);
+      return o ? { ok: true, k: 'momento', heroi, opcao: o.id } : no;
+    }
+    case 'acao': {
+      const x = cena.acoes.find(y => y.id === a.a && y.tipo !== 'ataque' && (y.resultado || y.resultados));
+      return x && (!x.heroi || x.heroi === heroi) ? { ok: true, k: 'acao', acao: x.id, heroi } : no;
+    }
+    case 'atacar': return { ok: true, k: 'atacar', heroi };
+    case 'inimigo': return { ok: true, k: 'inimigo', heroi };
+    case 'truque': {
+      const x = cena.acoes.find(y => y.id === a.a && y.tipo !== 'ataque' && y.efeito);
+      return x && x.heroi === heroi ? { ok: true, k: 'truque', acao: x.id, heroi } : no;
+    }
+    case 'dado': return { ok: true, k: 'dado', v: String(a.v == null ? '' : a.v).trim().slice(0, 12) };
+    case 'extra': return { ok: true, k: 'extra' };
+    case 'cancelar': return { ok: true, k: 'cancelar' };
+    default: return no;
+  }
+}
 // Inimigo do livro no formato do combate da mesa (m = multiplicador da campanha). O desvio vem do roteiro.
 function lvmInimigo(ini, m = 1) {
   return ini ? { on: true, preset: 'custom', name: ini.nome, def: ini.defesa * m, max: ini.vida * m, hp: ini.vida * m, dmg: ini.dano * m, mpMax: 0, mp: 0, desvio: ini.desvio } : null;

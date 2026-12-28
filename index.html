@@ -1330,6 +1330,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
       fagulhas:state.fagulhas,extraDie:state.extraDie,budget:BUDGET,
       enemy:{on:state.enemy.on,name:state.enemy.name,hp:state.enemy.hp,max:state.enemy.max,def:state.enemy.def},
       players:state.players.map(p=>({name:p.name,attrs:{...p.attrs},hp:p.hp,mp:p.mp,max:maxOf(p),items:p.items,notes:p.notes,locked:p.locked,rested:p.rested,ficha:p.ficha})),
+      book:(window.marzLivro&&marzLivro.paraFone)?marzLivro.paraFone():null,
       history:h.map(r=>({player:r.player,name:r.name,attr:r.attr,sides:r.sides,faces:r.faces,bonus:r.bonus,total:r.total,diff:r.diff,note:r.note||'',out:outcome(r)}))}
   }
   function push(){clearTimeout(timer);timer=setTimeout(()=>net&&net.send('state',pub()),120)}
@@ -1363,6 +1364,7 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
       case 'rest':rest(i);break;
       case 'fag':if(['die','heal','reroll'].includes(a.f)){state.active=i;renderSheets();spendFag(a.f)}break;   // Fagulha usada pelo celular: vale para os dois
       case 'revive':{const t=+a.target;if(Number.isInteger(t)&&t>=0&&t<state.players.length&&state.players[t].hp<=0)revive(t,i);break}
+      case 'bk':if(window.marzLivro&&marzLivro.fone)marzLivro.fone(i,a);break;   // livro-jogo: momento, ação ou dado pedido pelo celular
       case 'roll':{
         if(rolling){push();return}
         if(!p.locked){notice('Conclua a ficha de '+nm(i)+' antes de rolar.');break}
