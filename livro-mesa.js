@@ -403,21 +403,24 @@
     });
     return row;
   }
-  function caixaDado() {
-    const c = mk('div', 'lvd');
-    if (pedido.tabela) {
-      c.append(mk('div', 'lvd-t', pedido.rotulo));
-    } else if (pedido.combate) {
+  // Título e linha de apoio do dado que a mesa espera (a tela e o celular mostram o mesmo texto).
+  function descPedido() {
+    if (pedido.tabela) return { t: pedido.rotulo, s: '' };
+    if (pedido.combate) {
       const atq = pedido.combate === 'ataque', b = lvmBonusDano(LV.L, pedido.heroi);
-      c.append(mk('div', 'lvd-t', atq ? (pedido.truque ? pedido.truque.rotulo : 'Atacar') : 'Esquivar do ' + state.enemy.name),
-        mk('div', 'lvd-s', `${atq ? 'Ataque' : 'Esquiva'} de ${ATT[pedido.att]} contra ${atq ? 'Defesa ' : ''}${pedido.dif} · ${nomeDe(pedido.heroi)}${atq && b ? ` · +${b} de dano da Lâmina` : ''}`));
-      const op = mk('div', 'lvd-o');
-      op.append(btn(pedido.n > 1 ? `${pedido.n} dados (−${pedido.n - 1} Mana)` : '+ dado extra (−1 Mana)', () => { pedido.n = pedido.n >= 3 ? 1 : pedido.n + 1; render() }, 'lvc' + (pedido.n > 1 ? ' on' : '')));
-      c.append(op);
-    } else {
-      const a = pedido.a; c.append(mk('div', 'lvd-t', `${a.rotulo}`), mk('div', 'lvd-s', `Teste de ${ATT[pedido.att]} contra ${lvDif(a.teste, LV.L, pedido.ajuda)} · ${nomeDe(pedido.heroi)}`));
-      const op = mk('div', 'lvd-o');
-      if (pedido.extra) op.append(btn(pedido.n > 1 ? `${pedido.n} dados (−${pedido.n - 1} Mana)` : '+ dado extra (−1 Mana)', () => { pedido.n = pedido.n >= 3 ? 1 : pedido.n + 1; render() }, 'lvc' + (pedido.n > 1 ? ' on' : '')));
+      return { t: atq ? (pedido.truque ? pedido.truque.rotulo : 'Atacar') : 'Esquivar do ' + state.enemy.name,
+        s: `${atq ? 'Ataque' : 'Esquiva'} de ${ATT[pedido.att]} contra ${atq ? 'Defesa ' : ''}${pedido.dif} · ${nomeDe(pedido.heroi)}${atq && b ? ` · +${b} de dano da Lâmina` : ''}` };
+    }
+    const a = pedido.a; return { t: `${a.rotulo}`, s: `Teste de ${ATT[pedido.att]} contra ${lvDif(a.teste, LV.L, pedido.ajuda)} · ${nomeDe(pedido.heroi)}` };
+  }
+  function caixaDado() {
+    const c = mk('div', 'lvd'), d = descPedido();
+    c.append(mk('div', 'lvd-t', d.t)); if (d.s) c.append(mk('div', 'lvd-s', d.s));
+    const maisDado = () => btn(pedido.n > 1 ? `${pedido.n} dados (−${pedido.n - 1} Mana)` : '+ dado extra (−1 Mana)', () => { pedido.n = pedido.n >= 3 ? 1 : pedido.n + 1; render() }, 'lvc' + (pedido.n > 1 ? ' on' : ''));
+    if (pedido.combate) { const op = mk('div', 'lvd-o'); op.append(maisDado()); c.append(op) }
+    else if (!pedido.tabela) {
+      const a = pedido.a, op = mk('div', 'lvd-o');
+      if (pedido.extra) op.append(maisDado());
       if (a.teste.ajuda_baixa_degrau) op.append(btn('Com ajuda de outro herói', () => { pedido.ajuda = !pedido.ajuda; render() }, 'lvc' + (pedido.ajuda ? ' on' : '')));
       if (op.children.length) c.append(op);
     }
@@ -427,6 +430,32 @@
     if (msgDado) c.append(mk('p', 'lvd-m', msgDado));
     c.append(btn('Cancelar', () => { pedido = null; msgDado = ''; render() }, 'lvc lvd-x'));
     return c;
+  }
+  // ── Celular: o que cada herói vê do livro e o que ele pode pedir (a mesa confere e aplica) ──
+  function paraFone() {
+    if (!LV || fimDaSessao) return null;
+    const cena = cenaAtual(), ids = state.players.map((p, i) => idDe(i)), b = lvfPublico(cena, LV.L, ids, lvmCtx(state.players));
+    const out = { cena: LV.L.cena, mom: b.mom, acoes: b.acoes, pedido: null, combate: null, res: null };
+    if (pedido) { const d = descPedido(); out.pedido = { h: lvmIndice(state.players, pedido.heroi), t: d.t, s: d.s, n: pedido.n || 1, extra: !!pedido.extra || !!pedido.combate, tabela: !!pedido.tabela } }
+    if (emCombate()) out.combate = { nome: state.enemy.name, hp: state.enemy.hp, max: state.enemy.max, acoes: lvmCombateAcoes(cena, LV.L, state.players).map(o => ({ id: o.id, rotulo: o.rotulo, basico: o.basico, h: o.heroi ? lvmIndice(state.players, o.heroi) : -1, pm: o.custo_pm, ok: o.disponivel, motivo: o.motivo })) };
+    if (resultado && (resultado.nivel || resultado.calc)) out.res = { nivel: resultado.nivel || '', calc: resultado.calc || '' };
+    return out;
+  }
+  function fone(i, a) {
+    if (!LV || fimDaSessao || (typeof rolling !== 'undefined' && rolling)) return;
+    const cena = cenaAtual(), ids = state.players.map((p, k) => idDe(k)), r = lvfFone(cena, ids, i, a);
+    if (!r.ok || state.players[i].hp <= 0) return;
+    const meu = pedido && lvmIndice(state.players, pedido.heroi) === i;
+    switch (r.k) {
+      case 'momento': { const m = cena.momentos.find(x => x.heroi === r.heroi), o = m && m.opcoes.find(x => x.id === r.opcao); if (o && !pedido) momento(r.heroi, o); break }
+      case 'acao': if (!pedido) { quem = r.heroi; if (state.active !== i) setActive(i); escolherAcao({ id: r.acao }) } break;
+      case 'atacar': if (!pedido && emCombate()) { quem = r.heroi; if (state.active !== i) setActive(i); pedirAtaque(r.heroi, lvmArma(state.players[i]), 0, null) } break;
+      case 'inimigo': if (!pedido && emCombate()) { quem = r.heroi; pedirEsquiva(r.heroi) } break;
+      case 'truque': if (!pedido && emCombate()) { const o = lvmCombateAcoes(cena, LV.L, state.players).find(x => x.id === r.acao); if (o && o.disponivel) usarTruqueCombate(o) } break;
+      case 'dado': if (meu) rolar(r.v); break;
+      case 'extra': if (meu && (pedido.extra || pedido.combate)) { pedido.n = pedido.n >= 3 ? 1 : pedido.n + 1; render() } break;
+      case 'cancelar': if (meu) { pedido = null; msgDado = ''; render() } break;
+    }
   }
   function listaFazer(cena) {
     const box = mk('div', 'lvl'); box.append(quemFaz());
@@ -513,6 +542,7 @@
     desenharHistoria(); desenharPainel(); desenharHerois();
     if (LV) { const s = lvSaida(cenaAtual(), LV.L, ctxSaida()); app.classList.toggle('lvAbre', !!s.automatica) }
     else app.classList.remove('lvAbre', 'lvFita');
+    if (window.mpPush) mpPush();   // os celulares veem o livro mudar
   }
 
   // Segue o que já existe: toda vez que as fichas redesenham, os heróis do livro também.
@@ -626,5 +656,5 @@
   .lvs-t em{font:700 24px Grenze,serif;font-style:normal;min-width:32px;text-align:center;border-radius:50%;background:#2f62e0;color:#fff}.lvs-t:disabled{opacity:.5}
   .lvs-full{font:700 26px Grenze,serif;padding:4px 14px;min-height:46px;border-radius:999px;border:1px solid #8a6a3a;background:#fff6df88;color:#2a1a0a;align-self:flex-start}`;
   document.head.append(css);
-  window.marzLivro = { dialogo, current: () => LV, pausar, render };
+  window.marzLivro = { dialogo, current: () => LV, pausar, render, paraFone, fone };
 })();

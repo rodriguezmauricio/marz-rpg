@@ -105,6 +105,13 @@ button.paper:disabled{opacity:.4}
 .pay button:disabled{opacity:.35}
 .bar{display:flex;gap:6px}
 .bar button{flex:1;height:46px;border-radius:12px 4px 12px 4px;border:1px solid #c9a25a77;background:#ffffff08;color:#efe2c4;font:600 15px Grenze,serif}
+.bar button.vez{border-color:#e2bd6a;color:#fff1c8;background:#e2bd6a22}
+#dBody .bk h3{font:italic 700 18px Grenze,serif;margin:12px 0 4px}
+#dBody .bk .pq{margin:0 0 6px;font:600 17px Grenze,serif;color:#3a2c1b}
+#dBody .bk .in{display:flex;gap:6px;margin:6px 0}
+#dBody .bk .in input{flex:1;min-width:0;height:46px;border-radius:10px;border:1px solid #8a6a3a;background:#fffaf0;font:600 20px Grenze,serif;padding:0 12px}
+#dBody .bk .in button{height:46px;padding:0 16px}
+#dBody .bk .ok{font:italic 15px Grenze,serif;color:#5a4630}
 .bar button.alert{border-color:#ff8a7f;color:#ffd9cf;background:#7a1c2455}
 
 /* Criação da ficha (antes de concluir) */
@@ -205,7 +212,7 @@ button.paper:disabled{opacity:.4}
     <div class="bar">
       <button id="fichaBtn">Ficha e itens</button>
       <button id="reviveBtn" class="alert" hidden>Reanimar</button>
-      <button id="mesaBtn">Mesa</button>
+      <button id="livroBtn" hidden>Livro</button><button id="mesaBtn">Mesa</button>
     </div>
   </section>
 </div>
@@ -342,12 +349,56 @@ function render(){
   for(const k of ['hp','mp']){$(k+'N').textContent=p[k]+'/'+p.max;$(k+'Fill').style.height=(p.max?p[k]/p.max*100:0)+'%'}
   $('play').hidden=!p.locked;$('buildBox').hidden=p.locked;
   if(p.locked)renderPlay();else renderBuild(p);
-  renderResult();
+  renderResult();renderLivro();
   reviveT=downPartner(S.players,me);$('reviveBtn').hidden=reviveT<0;if(reviveT>=0)$('reviveBtn').textContent=`Reanimar ${S.players[reviveT].name||'parceiro'}`;
   paintSeat();buildPick();
   if(drawer)fillDrawer(drawer);
 }
 
+// ── Livro-jogo: momento, ações e dado pedidos pelo livro da mesa ──
+let lastPed='';
+const bkMe=()=>S&&S.book?S.book.mom.filter(m=>m.h===me).length+(S.book.pedido&&S.book.pedido.h===me?1:0):0;
+function renderLivro(){
+  const b=S&&S.book,btn=$('livroBtn');btn.hidden=!b;
+  if(!b){if(drawer==='livro')closeDrawer();lastPed='';return}
+  const n=bkMe();btn.textContent=n?`Livro · ${n}`:'Livro';btn.classList.toggle('vez',n>0);
+  const key=b.pedido&&b.pedido.h===me?b.cena+'|'+b.pedido.t:'';
+  if(key&&key!==lastPed&&drawer!=='livro')openDrawer('livro');
+  lastPed=key;
+}
+function fillLivro(){
+  const b=S.book,body=$('dBody'),p=P(),old=body.querySelector('#bkIn'),keep=old?old.value:'',foco=old&&document.activeElement===old;
+  $('dTitle').textContent='Livro da sessão';body.replaceChildren();
+  const root=el('div','bk');body.append(root);
+  const t=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=txt;return e};
+  const opt=(titulo,sub,fn,off)=>{const x=document.createElement('button');x.className='paper opt';x.type='button';x.append(t('b','',titulo));if(sub)x.append(t('small','',sub));x.disabled=!!off;x.onclick=fn;return x};
+  if(!b){root.append(t('p','ok','O livro está fechado na mesa.'));return}
+  const pd=b.pedido;
+  if(pd&&pd.h===me){
+    root.append(t('h3','',pd.t));if(pd.s)root.append(t('p','pq',pd.s));
+    root.append(opt('Rolar na tela',p.hp<=0?'':'a mesa sorteia o dado',()=>send({t:'bk',k:'dado',v:''}),S.rolling));
+    const row=el('div','in'),inp=document.createElement('input');inp.id='bkIn';inp.type='text';inp.inputMode='numeric';inp.autocomplete='off';inp.maxLength=12;
+    inp.placeholder=pd.tabela||pd.n===1?'Número do dado':'Números dos dados';inp.setAttribute('aria-label','Número do dado que você rolou');inp.value=keep;
+    const go=document.createElement('button');go.className='paper';go.type='button';go.textContent='Usar';
+    const usar=()=>{send({t:'bk',k:'dado',v:inp.value});inp.value=''};go.onclick=usar;inp.onkeydown=e=>{if(e.key==='Enter')usar()};
+    row.append(inp,go);root.append(row);if(foco)setTimeout(()=>inp.focus(),0);
+    if(pd.extra)root.append(opt(pd.n>1?`${pd.n} dados (−${pd.n-1} Mana)`:'+ dado extra (−1 Mana)','muda o número de dados',()=>send({t:'bk',k:'extra'})));
+    root.append(opt('Cancelar','',()=>send({t:'bk',k:'cancelar'})));
+    return;
+  }
+  if(pd){root.append(t('p','ok',`A mesa espera o dado de ${S.players[pd.h]?S.players[pd.h].name:'outro herói'}.`));return}
+  if(b.res)root.append(t('p','ok',(b.res.nivel?({brilhante:'Brilhante',sucesso:'Sucesso',falha:'Falha',falha_feia:'Falha feia'}[b.res.nivel]||b.res.nivel)+' · ':'')+b.res.calc));
+  const meus=b.mom.filter(m=>m.h===me);
+  meus.forEach(m=>{root.append(t('h3','','Seu momento'));root.append(t('p','pq',m.pergunta));m.opcoes.forEach(o=>root.append(opt(o.rotulo,'',()=>send({t:'bk',k:'momento',o:o.id}),p.hp<=0)))});
+  if(b.combate){
+    root.append(t('h3','',`${b.combate.nome} · ${b.combate.hp}/${b.combate.max}`));
+    b.combate.acoes.filter(a=>a.h===-1||a.h===me).forEach(a=>root.append(opt(a.rotulo,a.ok?(a.pm?a.pm+' Mana':''):a.motivo,()=>send({t:'bk',k:a.basico?'atacar':'truque',a:a.id}),!a.ok||p.hp<=0)));
+    root.append(opt(`${b.combate.nome} ataca você`,'esquive rolando o dado',()=>send({t:'bk',k:'inimigo'}),p.hp<=0));
+  }
+  const ac=b.acoes.filter(a=>a.h===-1||a.h===me);
+  if(ac.length){root.append(t('h3','','O que você pode fazer'));ac.forEach(a=>root.append(opt(a.rotulo,a.ok?[a.h===me?'seu truque':'',a.pm?a.pm+' Mana':'',a.teste?'rola um dado':'',a.feito?'já feito':''].filter(Boolean).join(' · '):a.motivo,()=>send({t:'bk',k:'acao',a:a.id}),!a.ok||p.hp<=0)))}
+  if(!meus.length&&!b.combate&&!ac.length)root.append(t('p','ok','Nada para você agora. Olhe a tela da mesa.'));
+}
 // ── Gavetas ──
 function openDrawer(kind){drawer=kind;fillDrawer(kind);$('shade').classList.add('open');$('drawer').classList.add('open')}
 function closeDrawer(){drawer=null;$('shade').classList.remove('open');$('drawer').classList.remove('open')}
@@ -396,6 +447,7 @@ function fillDrawer(kind){
     fillFx(p);
     $('restB').innerHTML=p.rested?'Já descansou<small style="display:block">volta na próxima sessão</small>':'Descansar<small style="display:block">recupera Vida e Mana</small>';$('restB').disabled=p.rested;
     for(const f of ['items','notes'])if(document.activeElement!==$(f))$(f).value=p[f];
+  } else if(kind==='livro'){fillLivro()
   } else if(kind==='mesa'){
     $('dTitle').textContent='Na mesa';
     body.innerHTML=`<div class="kv"><span>Cena</span><b>${S.sceneName?S.scene+'. '+S.sceneName:S.scene}</b></div>
@@ -406,7 +458,7 @@ function fillDrawer(kind){
       <div style="margin-top:10px"><b style="font:italic 700 18px Grenze,serif">Últimas jogadas</b>${S.history.slice(-5).reverse().map(r=>`<div class="kv"><span>${r.name||''}${r.faces.length?' · '+(NAME[r.attr]||r.attr):''}</span><b>${r.faces.length?r.total+' '+(outWord(r.out)||''):r.note}</b></div>`).join('')||'<p style="font-size:14px;color:#5a4630">Ninguém rolou ainda.</p>'}</div>`;
   }
 }
-$('vmBtn').onclick=()=>openDrawer('vm');$('fichaBtn').onclick=()=>openDrawer('ficha');$('mesaBtn').onclick=()=>openDrawer('mesa');
+$('vmBtn').onclick=()=>openDrawer('vm');$('fichaBtn').onclick=()=>openDrawer('ficha');$('mesaBtn').onclick=()=>openDrawer('mesa');$('livroBtn').onclick=()=>openDrawer('livro');
 
 // ── Eventos ──
 document.querySelectorAll('#diffSeg button').forEach(b=>b.onclick=()=>{diff=+b.dataset.d;renderPlay()});
