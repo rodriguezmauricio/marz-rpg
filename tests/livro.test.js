@@ -199,3 +199,8 @@ test('estado salvo volta limpo: lixo some, outro roteiro começa do zero', () =>
   assert.equal(lixo.cena, 'c1'); eq(lixo.marcas, ['ok']); eq(lixo.mh.ana, []); eq(lixo.uma, {});
   assert.equal(X.lvLimpo(null, rot).cena, 'c1');
 });
+test('truque só de combate (efeito, sem resultado) não vira botão: o combate cuida dele', () => {
+  const { rot, L } = mk();
+  rot.cenas[1].acoes.push({ id: 'lamina', rotulo: 'Lâmina', heroi: 'ana', truque: 'Lâmina', custo_pm: 2, requer: null, teste: null, tipo: '', efeito: { bonus_dano: 2, duracao: 'cena' } });
+  assert.equal(X.lvAcoes(rot.cenas[1], L, ctx4).some(a => a.id === 'lamina'), false);
+});

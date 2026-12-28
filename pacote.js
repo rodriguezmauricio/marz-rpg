@@ -126,12 +126,14 @@
         }
         apply(); state.scene = first; state.visited[first] = true; renderScene(); save();
         notice('Campanha aberta: ' + (pack.nome || 'sem nome') + '.');
+        window.marzPacote && window.marzPacote.onOpen && window.marzPacote.onOpen();
       });
     });
   }
   function close() {
     PK = null; state.pack = ''; state.sceneMax = 10; state.scene = Math.min(state.scene, 10);
     apply(); save(); notice('Voltou para a Academia.');
+    window.marzPacote && window.marzPacote.onOpen && window.marzPacote.onOpen();
   }
 
   // ── Menu e dock ──
@@ -166,10 +168,11 @@
 
   // Ao abrir a mesa: se esta campanha usa um pacote, carrega dele.
   refreshDock();
-  if (state.pack) dbGet(state.pack).then(rec => {
+  const ready = state.pack ? dbGet(state.pack).then(rec => {
     if (!rec) { notice('A campanha de arquivo não está neste navegador. Menu > Campanha de arquivo.'); return }
     try { PK = { pack: packValidate(Object.assign({ formato: PACK_FORMAT, v: 1 }, rec.pack)), revealed: rec.revealed || {} } } catch (e) { return }
     apply();
-  }).catch(() => {});
-  window.marzPacote = { open: openFile, picker, current: () => PK };
+  }).catch(() => {}) : Promise.resolve();
+  // O livro-jogo (livro-mesa.js) usa o mesmo guarda do navegador e espera a campanha abrir.
+  window.marzPacote = { open: openFile, picker, current: () => PK, ready, dbGet, dbPut, onOpen: null };
 })();

@@ -299,3 +299,12 @@ test('inimigo guarda o desvio (dificuldade para esquivar); sem desvio vale a reg
   assert.equal(R.validate(clone(s)).enemy.desvio, 5);
   s.enemy.desvio = 99; assert.equal(R.validate(clone(s)).enemy.desvio, 30);
 });
+test('estado do livro-jogo sobrevive ao salvar e recarregar; lixo ou gigante some', () => {
+  const s = R.fresh(4);
+  assert.equal(R.validate(clone(s)).livro, null);
+  s.livro = { id: 's1', cena: 'c2', marcas: ['a'] };
+  assert.deepEqual(JSON.parse(JSON.stringify(R.validate(clone(s)).livro)), { id: 's1', cena: 'c2', marcas: ['a'] });
+  s.livro = ['x']; assert.equal(R.validate(clone(s)).livro, null);
+  s.livro = 'texto'; assert.equal(R.validate(clone(s)).livro, null);
+  s.livro = { id: 's1', marcas: ['x'.repeat(80000)] }; assert.equal(R.validate(clone(s)).livro, null);
+});

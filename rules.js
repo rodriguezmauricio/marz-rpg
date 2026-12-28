@@ -40,6 +40,8 @@ function validate(raw){
   s.fagulhas=clamp(raw.fagulhas,0,3);s.extraDie=clamp(raw.extraDie,0,1);s.unlocked=!!raw.unlocked;
   for(let n=1;n<=s.sceneMax;n++){s.notes[n]=str(raw.notes?.[n],300);s.images[n]=imageURL(raw.images?.[n]);s.visited[n]=!!raw.visited?.[n]}
   s.visited[s.scene]=true;
+  // Livro-jogo (opcional): o andamento fica aqui; livro.js limpa e confere contra o roteiro quando abre.
+  s.livro=raw.livro&&typeof raw.livro==='object'&&!Array.isArray(raw.livro)&&JSON.stringify(raw.livro).length<40000?JSON.parse(JSON.stringify(raw.livro)):null;
   let e=raw.enemy&&typeof raw.enemy==='object'?raw.enemy:{},preset=Object.hasOwn(ENEMIES,e.preset)?e.preset:'golem',base=ENEMIES[preset];
   s.enemy={on:!!e.on,preset,name:str(e.name,30)||base.name,def:clamp(e.def??base.def,0,30),max:clamp(e.max??base.max,1,99),dmg:clamp(e.dmg??base.dmg,0,30),desvio:clamp(e.desvio??8,0,30)};
   s.enemy.hp=clamp(e.hp??s.enemy.max,0,s.enemy.max);s.enemy.mpMax=clamp(e.mpMax??(base.mp||0),0,99);s.enemy.mp=clamp(e.mp??s.enemy.mpMax,0,s.enemy.mpMax);

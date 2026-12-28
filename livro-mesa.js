@@ -1,0 +1,457 @@
+// MarzRPG · Livro-jogo na mesa. O roteiro da sessão (selado dentro do arquivo da campanha) vira tela:
+// texto da cena sobre a imagem, "Escolhas" em pergaminho (Fazer / Conversar / Olhar), heróis como barras de luz
+// no corpo de cada personagem, e uma caixa de dado: a mesa rola ou o jogador digita o número do dado dele.
+// A lógica é pura e testada em livro.js (lv*, lvm*); aqui só tem tela. Testes: tests/livro-mesa.test.js e tests/livro.smoke.js.
+(function () {
+  if (typeof lvValido !== 'function' || !window.marzPacote) return;
+  const $ = id => document.getElementById(id);
+  const app = $('app'), PKG = window.marzPacote, chaveLivro = id => 'livro:' + id;
+  let LV = null;                 // { rot, L } do livro aberto
+  let quem = '';                 // herói que faz a ação (id do roteiro)
+  let aberto = false;            // pergaminho de escolhas aberto
+  let aba = 'fazer';
+  let pedido = null;             // teste esperando o dado: { a, heroi, att, dif, extra, n, ajuda } ou { tabela, heroi }
+  let resultado = null;          // último resultado mostrado: { nivel, calc, texto, linhas, falas }
+  let ficha = -1;                // herói com a ficha pequena aberta
+  let troca = false;             // pergaminho no lado de lá (para não cobrir quem está do lado dele)
+  let msgDado = '', foeLivro = '', timerSaida = 0, fimDaSessao = false;
+  const NIVEL = { brilhante: 'Brilhante', sucesso: 'Sucesso', falha: 'Falha', falha_feia: 'Falha feia, mas a história segue' };
+  const ATT = { F: 'Força', H: 'Habilidade', R: 'Resistência', A: 'Armadura', PdF: 'Poder de Fogo' };
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e };
+  const btn = (txt, fn, cls) => { const b = mk('button', cls || '', txt); b.type = 'button'; b.onclick = fn; return b };
+  const pkAtual = () => PKG.current();
+  const idDe = i => lvHeroiId(state.players[i].name);
+  const nomeDe = id => { const i = lvmIndice(state.players, id); return i >= 0 ? state.players[i].name : id };
+  const cor = id => HERO_COLORS[Math.max(0, lvmIndice(state.players, id))] || '#e2bd6a';
+  const cenaAtual = () => lvCena(LV.rot, LV.L.cena);
+  const ctxAgir = () => ({ ...lvmCtx(state.players), heroi: quem });
+  const ctxSaida = () => ({ herois: state.players.map((p, i) => idDe(i)), heroi: quem });
+  // O roteiro guardado no navegador já passou por lvValido ao abrir; aqui só confere o formato do que foi guardado.
+  const rotGuardado = r => r && typeof r === 'object' && typeof r.id === 'string' && Array.isArray(r.cenas) && r.cenas.length && r.fim && r.tabelas ? r : null;
+  const guardar = () => { state.livro = LV.L; save() };
+  const esperaRolagem = () => new Promise(ok => { let t = 0; const f = () => (typeof rolling !== 'undefined' && rolling && t++ < 70) ? setTimeout(f, 120) : ok(); setTimeout(f, 200) });
+
+  // ── Abrir, continuar, fechar ──
+  function iniciar(rot, L) {
+    LV = { rot, L }; quem = idDe(Math.min(state.active, state.players.length - 1)); aberto = false; aba = 'fazer'; pedido = null; resultado = null; ficha = -1; fimDaSessao = L.fim;
+    app.classList.add('lvOn'); entrarCena(); guardar(); render();
+  }
+  function pausar() {
+    if (!LV) return; clearTimeout(timerSaida);
+    state.livro = { ...LV.L, pausado: true }; save(); LV = null; app.classList.remove('lvOn'); render();
+  }
+  async function abrirDoArquivo(rot, novo) {
+    if (state.players.length < 3) { notice('O livro-jogo é para 3 ou mais jogadores.'); return }
+    const salvo = state.livro && !novo ? lvLimpo(state.livro, rot) : lvNovo(rot);
+    iniciar(rot, salvo);
+  }
+  async function retomar() {
+    await PKG.ready; const pk = pkAtual();
+    if (!pk || !pk.pack.livro || !state.livro || state.livro.pausado || state.players.length < 3) return;
+    let rot = null; try { rot = await PKG.dbGet(chaveLivro(pk.pack.id)) } catch (e) {}
+    rot = rotGuardado(rot);
+    if (rot && rot.id === state.livro.id) iniciar(rot, lvLimpo(state.livro, rot));
+  }
+  async function dialogo() {
+    const pk = pkAtual(); if (!pk || !pk.pack.livro) { notice('Esta campanha não tem livro-jogo.'); return }
+    let rot = null; try { rot = await PKG.dbGet(chaveLivro(pk.pack.id)) } catch (e) {}
+    rot = rotGuardado(rot);
+    const box = mk('div', 'pkBox');
+    box.append(mk('h3', '', 'Livro da sessão'));
+    const fechar = () => $('modal').close();
+    if (rot) {
+      const andou = state.livro && state.livro.id === rot.id;
+      box.append(mk('p', '', LV ? 'O livro está aberto na mesa.' : andou ? 'O livro guardou onde vocês pararam.' : 'O livro está pronto.'));
+      const row = mk('div', 'btns');
+      if (LV) row.append(btn('Pausar o livro', () => { fechar(); pausar() }, 'pkGo'));
+      else row.append(btn(andou ? 'Continuar' : 'Começar', () => { fechar(); abrirDoArquivo(rot, false) }, 'pkGo'));
+      if (andou || LV) row.append(btn('Recomeçar do início', () => { fechar(); if (LV) pausar(); state.livro = null; abrirDoArquivo(rot, true) }));
+      box.append(row);
+    } else {
+      box.append(mk('p', '', 'O mestre diz a palavra da sessão para abrir o livro.'));
+      const inp = mk('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.autocapitalize = 'off'; inp.spellcheck = false;
+      inp.placeholder = 'Palavra da sessão'; inp.setAttribute('aria-label', 'Palavra da sessão');
+      const msg = mk('p', 'pkMsg'); msg.setAttribute('role', 'status');
+      const go = btn('Abrir', async () => {
+        if (!revealWordOk(inp.value)) { msg.textContent = 'Escreva a palavra.'; return }
+        go.disabled = true; msg.textContent = 'Abrindo…';
+        const aberta = await openLivro(pk.pack.livro.selado, inp.value); go.disabled = false;
+        if (!aberta) { msg.textContent = 'Palavra errada.'; inp.select(); return }
+        try { await PKG.dbPut(chaveLivro(pk.pack.id), aberta) } catch (e) { notice('O navegador não deixou guardar o livro; ele fecha ao recarregar.') }
+        fechar(); abrirDoArquivo(aberta, false);
+      }, 'pkGo');
+      inp.onkeydown = e => { if (e.key === 'Enter') go.click() };
+      const row = mk('div', 'btns'); row.append(go);
+      box.append(inp, msg, row); setTimeout(() => inp.focus(), 50);
+    }
+    modal(box);
+  }
+
+  // ── Cena: imagem, inimigo ──
+  function entrarCena() {
+    const cena = cenaAtual(), n = lvImagemN(cena), pk = pkAtual();
+    clearTimeout(timerSaida); fimDaSessao = LV.L.fim;
+    if (n && pk && pk.pack.cenas.some(c => c.n === n) && state.scene !== n) setScene(n);
+    const e = state.enemy;
+    if (cena.inimigo && !LV.L.combateFim) {
+      Object.assign(e, lvmInimigo(cena.inimigo, RM())); foeLivro = e.name; pending = null; renderEnemy();
+      notice('Combate: ' + e.name + '.');
+    } else if (foeLivro && e.on && e.name === foeLivro) { e.on = false; pending = null; foeLivro = ''; renderEnemy() }
+    save();
+  }
+  function ancorasDaCena() {
+    const pk = pkAtual(), n = lvImagemN(cenaAtual()) || state.scene;
+    return pk ? sceneView(pk.pack, pk.revealed, n).ancoras || {} : {};
+  }
+  function vitoria() {
+    const cena = cenaAtual(); if (!cena.inimigo || LV.L.combateFim) return;
+    const e = state.enemy; if (!(e.on && e.name === cena.inimigo.nome && e.hp <= 0)) return;
+    LV.L.combateFim = true;
+    const r = lvVitoria(LV.rot, LV.L, cena.id);
+    if (r.ok) mostrar({ texto: r.texto, linhas: aplicar(r.eventos) });
+    guardar(); render(); agendarSaida();
+  }
+
+  // ── Efeitos e resultados ──
+  function aplicar(ev) {
+    const r = lvmEventos(state.players, ev, maxOf), linhas = r.linhas.slice();
+    for (const i of ev.itens) linhas.push(`${nomeDe(i.heroi)} recebeu: ${i.item}`);
+    for (const i of ev.itensGastos) linhas.push(`${nomeDe(i.heroi)} usou: ${i.item}`);
+    if (ev.fimCombate) { const e = state.enemy; if (foeLivro && e.on && e.name === foeLivro) { e.on = false; foeLivro = ''; renderEnemy() } }
+    for (const t of r.tabelas) { if (!pedido) pedido = { tabela: t, heroi: quem, rotulo: 'Role um dado: ' + t.replace(/_/g, ' ') } }
+    renderSheets(); return linhas;
+  }
+  function mostrar(r) { resultado = r; aberto = aberto || r.abrir === true }
+  function checarQuem() {
+    const i = lvmIndice(state.players, quem);
+    if (i < 0 || state.players[i].hp <= 0) { const v = state.players.findIndex(p => p.hp > 0); quem = v >= 0 ? idDe(v) : quem }
+  }
+
+  // ── Ações ──
+  function escolherAcao(a) {
+    checarQuem();
+    const r = lvResolver(LV.rot, LV.L, LV.L.cena, a.id, ctxAgir());
+    if (!r.ok) { mostrar({ texto: r.erro, linhas: [] }); render(); return }
+    if (r.pedeDado) { pedido = { a: lvCena(LV.rot, LV.L.cena).acoes.find(x => x.id === a.id), heroi: r.pedeDado.heroi, att: r.pedeDado.atributo, dif: r.pedeDado.dif, extra: r.pedeDado.extra, n: 1, ajuda: false }; msgDado = ''; resultado = null; render(); return }
+    terminarAcao(r, null);
+  }
+  function terminarAcao(r, calc) {
+    if (r.custoPm) lvmPm(state.players, r.heroi, r.custoPm);
+    const linhas = aplicar(r.eventos);
+    mostrar({ nivel: r.nivel, calc, texto: r.texto, linhas });
+    guardar(); renderSheets(); render(); agendarSaida();
+  }
+  async function rolar(digitado) {
+    if (!pedido || (typeof rolling !== 'undefined' && rolling)) return;
+    const pd = pedido;
+    if (pd.tabela) return rolarTabela(digitado);
+    const i = lvmIndice(state.players, pd.heroi), p = state.players[i], custo = pd.a.custo_pm + (pd.n - 1);
+    if (p.mp < custo) { msgDado = 'Sem Mana para isso.'; render(); return }
+    let faces = null;
+    if (digitado && digitado.trim()) { faces = lvFaces(digitado, pd.n); if (!faces || faces.length !== pd.n) { msgDado = `Digite ${pd.n === 1 ? 'o número do dado' : pd.n + ' números'}, de 1 a 6.`; render(); return } }
+    p.mp -= pd.n - 1;
+    const dif = lvDif(pd.a.teste, LV.L, pd.ajuda);
+    const r = makeRoll(state, i, pd.att, 6, pd.n, dif, pd.a.rotulo.slice(0, 70), faces);
+    pedido = null; msgDado = ''; render();
+    commitRoll(r); await esperaRolagem();
+    const res = lvResolver(LV.rot, LV.L, LV.L.cena, pd.a.id, { ...ctxAgir(), heroi: pd.heroi, ajuda: pd.ajuda }, r.total);
+    if (!res.ok) { mostrar({ texto: res.erro, linhas: [] }); render(); return }
+    terminarAcao(res, `${r.faces.join(' + ')}${r.bonus ? ' + ' + r.bonus : ''} = ${r.total} contra ${dif}`);
+  }
+  async function rolarTabela(digitado) {
+    const pd = pedido; let face;
+    if (digitado && digitado.trim()) { const f = lvFaces(digitado, 1); if (!f) { msgDado = 'Digite o número do dado, de 1 a 6.'; render(); return } face = f[0] }
+    else face = 1 + Math.floor(Math.random() * 6);
+    const linha = lvTabela(LV.rot, pd.tabela, face);
+    pedido = null; msgDado = '';
+    mostrar({ calc: 'Dado: ' + face, texto: linha ? `${linha.nome}. ${linha.efeito}` : 'Nada aconteceu.', linhas: [] });
+    guardar(); render();
+  }
+  function tocar(t) { checarQuem(); const r = lvTocar(LV.rot, LV.L, LV.L.cena, t.id, { heroi: quem }); if (!r.ok) return; mostrar({ texto: r.texto, linhas: aplicar(r.eventos) }); guardar(); render(); agendarSaida() }
+  function falar(s) {
+    const r = lvFalar(LV.rot, LV.L, LV.L.cena, s.id, ctxAgir()); if (!r.ok) { mostrar({ texto: r.erro, linhas: [] }); render(); return }
+    mostrar({ falas: r.falas, linhas: aplicar(r.eventos) }); guardar(); render(); agendarSaida();
+  }
+  function momento(heroi, op) {
+    const r = lvEscolher(LV.rot, LV.L, LV.L.cena, heroi, op.id); if (!r.ok) return;
+    mostrar({ texto: r.texto, linhas: aplicar(r.eventos) }); guardar(); render(); agendarSaida();
+  }
+  // ── Sair da cena ──
+  function agendarSaida() {
+    clearTimeout(timerSaida); const cena = cenaAtual(), s = lvSaida(cena, LV.L, ctxSaida());
+    if (s.automatica && s.para) timerSaida = setTimeout(() => { if (LV && LV.L.cena === cena.id && !pedido) seguir() }, 2600);
+  }
+  function seguir() {
+    clearTimeout(timerSaida); const cena = cenaAtual(), s = lvSaida(cena, LV.L, ctxSaida()); if (!s.para) return;
+    const r = lvIr(LV.rot, LV.L, s.para); if (!r.ok) return;
+    resultado = s.texto ? { texto: s.texto, linhas: [] } : null; pedido = null; ficha = -1;
+    if (r.fim) { fimDaSessao = true; foeLivro && (state.enemy.on = false); renderEnemy() } else entrarCena();
+    guardar(); render(); agendarSaida();
+  }
+
+  // ── Desenho ──
+  const pct = (v, m) => m ? Math.max(0, Math.min(1, v / m)) : 0;
+  function barra(tipo, v, m) {
+    const b = mk('div', 'lvb ' + tipo); b.style.setProperty('--f', (pct(v, m) * 100).toFixed(1) + '%');
+    b.append(mk('i'), mk('b', '', String(v))); b.setAttribute('role', 'img'); b.setAttribute('aria-label', `${tipo === 'vida' ? 'Vida' : 'Mana'} ${v} de ${m}`); return b;
+  }
+  function fichaPequena(i, esquerda, topo, porCima) {
+    const p = state.players[i], m = maxOf(p), c = mk('div', 'lvs pp'); c.style.setProperty('--pc', HERO_COLORS[i]);
+    c.style.left = esquerda + 'px'; if (porCima) c.style.bottom = topo + 'px'; else c.style.top = topo + 'px';
+    const cab = mk('div', 'lvs-cab'); cab.append(mk('strong', '', p.name), mk('span', '', (p.ficha && p.ficha.classe) || ''), btn('×', () => { ficha = -1; render() }, 'lvs-x'));
+    cab.lastChild.setAttribute('aria-label', 'Fechar ficha');
+    c.append(cab, linhaBarra('Vida', 'vida', p.hp, m), linhaBarra('Mana', 'mana', p.mp, m));
+    const tr = p.ficha && p.ficha.truques || [];
+    if (tr.length) {
+      const ul = mk('div', 'lvs-tr');
+      tr.forEach((t, n) => { const b = btn('', () => { if (useTrick(i, n)) render() }, 'lvs-t'); b.append(mk('span', '', t.nome), mk('em', '', t.pm ? String(t.pm) : '·')); b.disabled = p.hp <= 0 || p.mp < t.pm; b.title = t.efeito || ''; ul.append(b) });
+      c.append(ul);
+    }
+    c.append(btn('Ficha completa', () => { ficha = -1; render(); openSheet(i) }, 'lvs-full'));
+    return c;
+  }
+  function linhaBarra(nome, tipo, v, m) { const r = mk('div', 'lvs-l ' + tipo); r.append(mk('span', '', nome), mk('b', '', `${v}/${m}`)); const t = mk('div', 'lvs-bar'); t.style.setProperty('--f', (pct(v, m) * 100).toFixed(1) + '%'); t.append(mk('i')); r.append(t); return r }
+  function desenharHerois() {
+    let box = $('lvHerois'); if (!box) { box = mk('div'); box.id = 'lvHerois'; app.append(box) }
+    box.replaceChildren(); if (!LV) { box.remove(); return }
+    const lay = lvmLayout(ancorasDaCena(), state.players);
+    box.className = lay.modo; app.classList.toggle('lvFita', lay.modo === 'fita');
+    const sh = []; const W = 1920, H = 1080;
+    const marca = (el, i, h) => {
+      const p = state.players[i];
+      el.classList.toggle('on', state.active === i); el.classList.toggle('down', p.hp <= 0); el.classList.toggle('low', p.hp > 0 && p.hp <= maxOf(p) * .3);
+      el.style.setProperty('--pc', HERO_COLORS[i]); el.dataset.i = i; return el;
+    };
+    if (lay.modo === 'corpo') {
+      for (const a of lay.pos) {
+        const p = state.players[a.i], m = maxOf(p), h = mk('div', 'lvh'); marca(h, a.i);
+        h.style.left = a.x + '%'; h.style.top = a.y + '%';
+        h.append(barra('vida', p.hp, m), barra('mana', p.mp, m));
+        const nome = btn('', () => { setActive(a.i) }, 'lvn'); nome.append(mk('span', '', p.name), mk('em', '', p.hp <= 0 ? 'Caído' : state.active === a.i ? 'Sua vez' : ''));
+        const mais = btn('+', () => { ficha = ficha === a.i ? -1 : a.i; render() }, 'lvp'); mais.setAttribute('aria-label', 'Abrir a ficha de ' + p.name); mais.setAttribute('aria-expanded', String(ficha === a.i));
+        h.append(mais, nome); box.append(h);
+        if (ficha === a.i) { const xpx = a.x / 100 * W, ypx = a.y / 100 * H; sh.push(fichaPequena(a.i, xpx < W / 2 ? Math.min(W - 420, xpx + 130) : Math.max(20, xpx - 530), Math.max(110, ypx - 470), false)) }
+      }
+    } else {
+      state.players.forEach((p, i) => {
+        const m = maxOf(p), c = mk('div', 'lvf'); marca(c, i);
+        const ring = mk('div', 'lvf-ring'); if (p.png) { const im = mk('img'); im.alt = ''; im.src = p.png; ring.append(im) } else ring.append(mk('span', '', (p.name.trim()[0] || '?').toUpperCase()));
+        const info = mk('div', 'lvf-i'); const nums = mk('div', 'lvf-n'); nums.append(mk('span', 'v', `${p.hp}/${m}`), mk('span', 'm', `${p.mp}/${m}`)); info.append(mk('strong', '', p.name), nums);
+        const b = btn('', () => { if (state.active !== i) setActive(i); ficha = ficha === i ? -1 : i; render() }, 'lvf-b'); b.append(ring, info);
+        b.setAttribute('aria-label', `${p.name}: Vida ${p.hp} de ${m}, Mana ${p.mp} de ${m}. Abrir a ficha.`); c.append(b); box.append(c);
+        if (ficha === i) sh.push(fichaPequena(i, Math.max(20, Math.min(W - 420, 560 + i * 200)), 120, true));
+      });
+    }
+    sh.forEach(s => box.append(s));
+  }
+  function desenharHistoria() {
+    let h = $('lvHist'); if (!h) { h = mk('section'); h.id = 'lvHist'; app.append(h) }
+    h.replaceChildren(); if (!LV) { h.remove(); return }
+    const cena = cenaAtual(), idx = LV.rot.cenas.indexOf(cena) + 1;
+    const txt = fimDaSessao ? 'Fim da sessão ' + LV.rot.sessao + '.' : lvTexto(cena, LV.L, ctxSaida());
+    const kick = mk('div', 'lvk', fimDaSessao ? 'Sessão ' + LV.rot.sessao : `Cena ${idx} · Sessão ${LV.rot.sessao}`);
+    const corpo = mk('div', 'lvt'); String(txt).split(/\n\n+/).forEach(t => corpo.append(mk('p', '', t)));
+    h.append(kick, corpo);
+    if (resultado && !aberto) { const r = mk('div', 'lvr'); r.append(...blocoResultado(resultado)); h.append(r) }
+    const b = btn(aberto ? 'Fechar ◂' : 'Escolhas ▸', () => { aberto = !aberto; render() }, 'lvgo'); b.setAttribute('aria-expanded', String(aberto)); h.append(b);
+    if (fimDaSessao) { b.hidden = true; h.append(btn('Pausar o livro', pausar, 'lvgo')) }
+  }
+  function blocoResultado(r) {
+    const out = [];
+    if (r.nivel) out.push(mk('div', 'lvr-n ' + r.nivel, NIVEL[r.nivel] + (r.calc ? ' · ' + r.calc : '')));
+    else if (r.calc) out.push(mk('div', 'lvr-n', r.calc));
+    if (r.texto) r.texto.split(/\n\n+/).forEach(t => out.push(mk('p', 'lvr-t', t)));
+    for (const f of r.falas || []) { const p = mk('p', 'lvr-f'); p.append(mk('b', '', f.quem + ': '), document.createTextNode(f.texto)); out.push(p) }
+    for (const l of r.linhas || []) out.push(mk('p', 'lvr-l', l));
+    return out;
+  }
+  function quemFaz() {
+    const row = mk('div', 'lvq'); row.append(mk('span', '', 'Quem faz?'));
+    state.players.forEach((p, i) => {
+      const id = idDe(i), b = btn(p.name, () => { quem = id; if (state.active !== i) setActive(i); render() }, 'lvq-b' + (quem === id ? ' on' : ''));
+      b.style.setProperty('--pc', HERO_COLORS[i]); b.disabled = p.hp <= 0; b.setAttribute('aria-pressed', String(quem === id)); row.append(b);
+    });
+    return row;
+  }
+  function caixaDado() {
+    const c = mk('div', 'lvd');
+    if (pedido.tabela) {
+      c.append(mk('div', 'lvd-t', pedido.rotulo));
+    } else {
+      const a = pedido.a; c.append(mk('div', 'lvd-t', `${a.rotulo}`), mk('div', 'lvd-s', `Teste de ${ATT[pedido.att]} contra ${lvDif(a.teste, LV.L, pedido.ajuda)} · ${nomeDe(pedido.heroi)}`));
+      const op = mk('div', 'lvd-o');
+      if (pedido.extra) op.append(btn(pedido.n > 1 ? `${pedido.n} dados (−${pedido.n - 1} Mana)` : '+ dado extra (−1 Mana)', () => { pedido.n = pedido.n >= 3 ? 1 : pedido.n + 1; render() }, 'lvc' + (pedido.n > 1 ? ' on' : '')));
+      if (a.teste.ajuda_baixa_degrau) op.append(btn('Com ajuda de outro herói', () => { pedido.ajuda = !pedido.ajuda; render() }, 'lvc' + (pedido.ajuda ? ' on' : '')));
+      if (op.children.length) c.append(op);
+    }
+    const rolo = mk('div', 'lvd-r'), inp = mk('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.placeholder = pedido.tabela || pedido.n === 1 ? 'Número do dado' : 'Números dos dados'; inp.setAttribute('aria-label', 'Número do dado que você rolou');
+    const usar = btn('Usar', () => rolar(inp.value), 'lvc'); inp.onkeydown = e => { if (e.key === 'Enter') usar.click() };
+    rolo.append(btn('Rolar na tela', () => rolar(''), 'lvgo lvd-go'), inp, usar); c.append(rolo);
+    if (msgDado) c.append(mk('p', 'lvd-m', msgDado));
+    c.append(btn('Cancelar', () => { pedido = null; msgDado = ''; render() }, 'lvc lvd-x'));
+    return c;
+  }
+  function listaFazer(cena) {
+    const box = mk('div', 'lvl'); box.append(quemFaz());
+    if (pedido) { box.append(caixaDado()); return box }
+    const acoes = lvAcoes(cena, LV.L, ctxAgir());
+    if (!acoes.length) box.append(mk('p', 'lvvazio', 'Nada para fazer aqui agora. Olhem em volta ou conversem.'));
+    for (const a of acoes) {
+      const b = btn('', () => escolherAcao(a), 'lvac'); b.disabled = !a.disponivel;
+      const linha = mk('span', 'lvac-r'); if (a.heroi) { const pre = mk('i', 'lvdot'); pre.style.background = cor(a.heroi); linha.append(pre) }
+      linha.append(document.createTextNode(a.rotulo)); b.append(linha);
+      const sub = [a.truque ? 'truque' : '', a.custo_pm ? `Mana ${a.custo_pm}` : '', a.teste ? `${a.teste.atributo} contra ${a.teste.dif}` : ''].filter(Boolean).join(' · ');
+      if (!a.disponivel) b.append(mk('em', 'lvac-s', a.motivo)); else if (sub) b.append(mk('em', 'lvac-s', sub));
+      if ((LV.L.feitos[cena.id] || []).includes(a.id)) b.classList.add('feito');
+      box.append(b);
+    }
+    return box;
+  }
+  function listaConversar(cena) {
+    const box = mk('div', 'lvl'); box.append(quemFaz());
+    const ms = cena.momentos.filter(m => lvmIndice(state.players, m.heroi) >= 0);
+    for (const m of ms) {
+      const fez = (LV.L.mom[cena.id] || {})[m.heroi], c = mk('div', 'lvm'); c.style.setProperty('--pc', cor(m.heroi));
+      c.append(mk('strong', '', nomeDe(m.heroi)));
+      if (fez) { c.append(mk('span', 'lvm-ok', '✓ ' + (m.opcoes.find(o => o.id === fez) || {}).rotulo)); box.append(c); continue }
+      c.append(mk('p', '', m.pergunta));
+      const ops = mk('div', 'lvm-o'); m.opcoes.forEach(o => ops.append(btn(o.rotulo, () => momento(m.heroi, o), 'lvac'))); c.append(ops); box.append(c);
+    }
+    const as = lvAssuntos(cena, LV.L, ctxAgir());
+    if (as.length) box.append(mk('div', 'lvh2', 'Conversar sobre'));
+    for (const s of as) { const b = btn('', () => falar(s), 'lvac' + (s.feito ? ' feito' : '')); b.disabled = !s.disponivel; b.append(mk('span', 'lvac-r', s.rotulo)); if (!s.disponivel) b.append(mk('em', 'lvac-s', 'ainda não')); box.append(b) }
+    if (!ms.length && !as.length) box.append(mk('p', 'lvvazio', 'Ninguém tem o que dizer agora.'));
+    return box;
+  }
+  function listaOlhar(cena) {
+    const box = mk('div', 'lvl');
+    if (!cena.tocaveis.length) box.append(mk('p', 'lvvazio', 'Nada chama atenção aqui.'));
+    for (const t of cena.tocaveis) { const b = btn('', () => tocar(t), 'lvac'); b.append(mk('span', 'lvac-r', t.rotulo)); box.append(b) }
+    return box;
+  }
+  function desenharPainel() {
+    let pn = $('lvPainel'); if (!pn) { pn = mk('aside', 'pp'); pn.id = 'lvPainel'; app.append(pn) }
+    pn.replaceChildren(); if (!LV || !aberto) { pn.hidden = true; return } pn.hidden = false; pn.classList.toggle('troca', troca);
+    const cena = cenaAtual(), tabs = mk('div', 'lvtabs'); tabs.setAttribute('role', 'tablist');
+    for (const [k, t] of [['fazer', 'Fazer'], ['conversar', 'Conversar'], ['olhar', 'Olhar']]) {
+      const b = btn(t, () => { aba = k; render() }, 'lvtab' + (aba === k ? ' on' : '')); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(aba === k)); tabs.append(b);
+    }
+    const lado = btn('⇄', () => { troca = !troca; render() }, 'lvfecha lvlado'); lado.setAttribute('aria-label', 'Trocar o pergaminho de lado'); lado.title = 'Trocar de lado';
+    tabs.append(lado, btn('▸', () => { aberto = false; render() }, 'lvfecha')); tabs.lastChild.setAttribute('aria-label', 'Recolher as escolhas');
+    const corpo = mk('div', 'lvcorpo');
+    if (resultado) { const r = mk('div', 'lvr'); r.append(...blocoResultado(resultado)); corpo.append(r) }
+    corpo.append(aba === 'fazer' ? listaFazer(cena) : aba === 'conversar' ? listaConversar(cena) : listaOlhar(cena));
+    pn.append(tabs, corpo);
+    const s = lvSaida(cena, LV.L, ctxSaida());
+    if (s.para && (s.manual || s.automatica)) { const f = mk('div', 'lvfoot'); f.append(btn(s.automatica ? 'Seguir ▸ (o caminho abriu)' : 'Seguir ▸', seguir, 'lvgo')); pn.append(f) }
+  }
+  function render() {
+    desenharHistoria(); desenharPainel(); desenharHerois();
+    if (LV) { const s = lvSaida(cenaAtual(), LV.L, ctxSaida()); app.classList.toggle('lvAbre', !!s.automatica) }
+    else app.classList.remove('lvAbre', 'lvFita');
+  }
+
+  // Segue o que já existe: toda vez que as fichas redesenham, os heróis do livro também.
+  const baseSheets = renderSheets; renderSheets = function () { baseSheets(); if (LV) desenharHerois() };
+  const baseFoe = renderEnemy; renderEnemy = function () { baseFoe(); if (LV) vitoria() };
+  const baseSug = suggestEnemy; suggestEnemy = function (n) { if (!LV) baseSug(n) };   // com o livro aberto, o inimigo vem do roteiro
+  document.addEventListener('keydown', e => { if (!LV || e.key !== 'Escape') return; if (ficha >= 0) { ficha = -1; render() } else if (aberto && !$('modal').open) { aberto = false; render() } });
+
+  // ── Menu ──
+  const nc = $('newCampaign'), bLivro = document.createElement('button'); bLivro.id = 'livroBtn'; bLivro.textContent = 'Livro da sessão'; bLivro.title = 'Abre o livro-jogo da sessão (a palavra da sessão destrava)'; bLivro.onclick = dialogo;
+  nc ? nc.before(bLivro) : $('menu') && $('menu').append(bLivro);
+  const atualizarMenu = () => { const pk = pkAtual(); bLivro.hidden = !(pk && pk.pack.livro) };
+  atualizarMenu();
+  const antes = PKG.onOpen; PKG.onOpen = () => { if (antes) antes(); if (LV) pausar(); atualizarMenu() };
+  PKG.ready.then(() => { atualizarMenu(); return retomar() });
+
+  const css = document.createElement('style');
+  css.textContent = `
+  #lvHist,#lvHerois,#lvPainel{display:none}
+  #app.lvOn #lvHist{display:block}#app.lvOn #lvHerois{display:block}#app.lvOn #lvPainel:not([hidden]){display:flex}
+  #app.lvOn #heroBar,#app.lvOn #scene{display:none!important}
+  #app.lvOn #heroDock{z-index:9!important;left:26px!important;right:auto!important;transform:none!important;top:150px!important;bottom:auto!important}
+  #lvHist{position:absolute;left:0;right:0;bottom:0;height:330px;z-index:7;pointer-events:none;display:none;flex-direction:column;align-items:center;justify-content:flex-end;
+    padding:0 300px 40px;background:linear-gradient(to top,#050a1cea 0%,#050a1cc4 52%,#050a1c00 100%);box-sizing:border-box;text-align:center}
+  #app.lvOn #lvHist{display:flex}
+  #app.lvOn.lvFita #lvHist{height:420px;padding-bottom:150px}
+  #app.lvOn.lvFita #lvHist>.lvgo{bottom:140px}
+  #app.lvOn.combate #lvHist{top:0;bottom:auto;height:auto;justify-content:flex-start;padding:128px 300px 70px;background:linear-gradient(to bottom,#050a1cd0 0%,#050a1c99 60%,#050a1c00 100%)}
+  #app.lvOn.combate #lvHist .lvt{max-height:130px}#app.lvOn.combate #lvHist .lvt p{font-size:28px}
+  #app.lvOn.combate #lvHist>.lvgo{bottom:auto;top:918px}
+  #lvPainel.troca{right:auto;left:30px}
+  #app.lvOn.combate #lvPainel{right:auto;left:30px;top:160px}
+  #app.lvOn.combate #lvPainel.troca{left:auto;right:30px;top:570px;max-height:460px}
+  #app.lvOn #heroDock .mini{font-size:22px;padding:8px 14px;border-radius:10px}
+  .lvk{font:700 21px Grenze,serif;letter-spacing:.2em;text-transform:uppercase;color:#e2bd6a;text-shadow:0 2px 6px #000,0 0 14px #000}
+  .lvt{max-height:212px;overflow:auto;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#e2bd6a88 transparent}
+  .lvt p{margin:5px 0 0;font:600 30px/1.26 Grenze,serif;color:#fdf3dc;text-shadow:0 2px 8px #000,0 0 18px #000a}
+  .lvgo{pointer-events:auto;font:700 27px Grenze,serif;padding:10px 26px;border-radius:999px;border:1px solid #7a5418;color:#2a1a0a;background:linear-gradient(180deg,#f6dc94,#d9a93f);box-shadow:0 0 0 2px #0b1128,0 6px 16px #000b;min-height:54px}
+  .lvgo:hover:not(:disabled){filter:brightness(1.07)}
+  #lvHist>.lvgo{position:absolute;right:48px;bottom:56px}
+  #lvHist .lvr{pointer-events:auto;margin:8px 0 0;max-width:1100px}
+  .lvr{color:#fdf3dc;text-shadow:0 2px 6px #000}
+  .lvr-n{font:700 26px Grenze,serif;color:#e2bd6a}.lvr-n.brilhante{color:#ffe9a0;text-shadow:0 0 12px #e2bd6a}.lvr-n.falha,.lvr-n.falha_feia{color:#ff9a8f}
+  .lvr-t,.lvr-f{margin:4px 0 0;font:600 28px/1.25 Grenze,serif}.lvr-l{margin:2px 0 0;font:italic 600 26px Grenze,serif;color:#9ad0ff}
+  #lvPainel{position:absolute;right:30px;top:104px;width:660px;max-height:760px;z-index:20;flex-direction:column;padding:16px 20px 16px;box-sizing:border-box;gap:10px;--ink:#2a1a0a}
+  #lvPainel .lvr{color:#2a1a0a;text-shadow:none;border-bottom:1px dashed #8a6a3a;padding-bottom:8px;margin-bottom:6px}
+  #lvPainel .lvr-n{color:#7a4a08}#lvPainel .lvr-n.falha,#lvPainel .lvr-n.falha_feia{color:#8e2a12}#lvPainel .lvr-l{color:#1c4f9a}
+  .lvtabs{display:flex;gap:8px;align-items:center}
+  .lvtab{font:700 28px Grenze,serif;padding:6px 18px;border-radius:12px 4px 12px 4px;border:1px solid #8a6a3a;background:#fff6df88;color:#2a1a0a;min-height:50px}
+  .lvtab.on{background:#e8c98a;box-shadow:0 0 0 2px #b8862e}
+  .lvlado{margin-left:auto}.lvlado+.lvfecha{margin-left:0}
+  .lvfecha{font:700 30px Grenze,serif;width:50px;height:50px;border-radius:50%;border:1px solid #8a6a3a;background:#fff6df88;color:#2a1a0a}
+  .lvcorpo{overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px;scrollbar-width:thin}
+  .lvl{display:flex;flex-direction:column;gap:8px}
+  .lvq{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lvq>span{font:italic 600 26px Grenze,serif;color:#5a3a12}
+  .lvq-b{font:700 26px Grenze,serif;padding:2px 14px;min-height:46px;border-radius:999px;border:2px solid var(--pc);background:#fff6df88;color:#2a1a0a}
+  .lvq-b.on{background:var(--pc);color:#1a0f05;text-shadow:none}.lvq-b:disabled{opacity:.45}
+  .lvac{display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;font:700 28px Grenze,serif;padding:8px 16px;min-height:58px;border-radius:12px 4px 12px 4px;border:1px solid #8a6a3a;background:#fff6df99;color:#2a1a0a}
+  .lvac:hover:not(:disabled){background:#fffaf0}.lvac:disabled{opacity:.55}.lvac.feito{border-style:dashed}
+  .lvac-r{display:flex;align-items:center;gap:10px}.lvdot{width:16px;height:16px;border-radius:50%;display:inline-block;box-shadow:0 0 0 2px #2a1a0a}
+  .lvac-s{font:italic 600 26px Grenze,serif;color:#6a4a1a}
+  .lvh2{font:700 26px Grenze,serif;letter-spacing:.12em;text-transform:uppercase;color:#7a4a08;margin-top:6px}
+  .lvvazio{margin:6px 0;font:italic 600 28px Grenze,serif;color:#5a3a12}
+  .lvm{padding:8px 12px;border-radius:12px 4px 12px 4px;border:2px solid var(--pc);background:#fff6df88;display:flex;flex-direction:column;gap:6px}
+  .lvm strong{font:700 30px Grenze,serif}.lvm p{margin:0;font:600 28px/1.25 Grenze,serif}.lvm-o{display:flex;flex-direction:column;gap:6px}.lvm-ok{font:italic 700 28px Grenze,serif;color:#4a6a1a}
+  .lvd{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px 4px 12px 4px;background:#fff6dfcc;border:2px solid #b8862e}
+  .lvd-t{font:700 30px Grenze,serif}.lvd-s{font:italic 600 27px Grenze,serif;color:#5a3a12}.lvd-o{display:flex;gap:8px;flex-wrap:wrap}
+  .lvd-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lvd-r input{flex:1;min-width:150px;font:600 28px Grenze,serif;padding:6px 12px;border-radius:8px;border:1px solid #8a6a3a;background:#fffaf0;color:#2a1a0a;min-height:50px;box-sizing:border-box}
+  .lvd-m{margin:0;font:italic 700 26px Grenze,serif;color:#8e2a12}
+  .lvc{font:700 26px Grenze,serif;padding:4px 16px;min-height:48px;border-radius:999px;border:1px solid #8a6a3a;background:#fff6df88;color:#2a1a0a}.lvc.on{background:#e8c98a;box-shadow:0 0 0 2px #b8862e}
+  .lvd-go{font-size:28px}.lvd-x{align-self:flex-start}
+  .lvfoot{display:flex;justify-content:flex-end}
+  #app.lvAbre #lvPainel .lvfoot .lvgo{animation:lvpulse 1.4s ease-in-out infinite}@keyframes lvpulse{50%{box-shadow:0 0 0 2px #0b1128,0 0 26px #f6dc94}}
+  #lvHerois{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:8;pointer-events:none}
+  .lvh{position:absolute;width:0;height:0;--pc:#e2bd6a}
+  .lvb{position:absolute;bottom:2px;width:12px;height:170px;border-radius:7px;background:#0b1128b0;box-shadow:0 0 0 1px #000c}
+  .lvb.vida{left:-72px}.lvb.mana{left:60px}
+  .lvb i{position:absolute;left:0;right:0;bottom:0;height:var(--f);border-radius:7px}
+  .lvb.vida i{background:linear-gradient(180deg,#ff6a6a,#c81f2c);box-shadow:0 0 12px #ff3b4acc}
+  .lvb.mana i{background:linear-gradient(180deg,#8cc2ff,#2f62e0);box-shadow:0 0 12px #4a8dffcc}
+  .lvb b{position:absolute;left:50%;top:-34px;transform:translateX(-50%);font:700 26px Grenze,serif;color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000,0 0 14px #000}
+  .lvh.low .lvb.vida i{animation:lvlow 1s ease-in-out infinite}@keyframes lvlow{50%{filter:brightness(1.5)}}
+  .lvh.down{filter:grayscale(1) brightness(.75)}
+  .lvp{pointer-events:auto;position:absolute;left:-22px;top:6px;width:44px;height:44px;border-radius:50%;font:700 32px/1 Grenze,serif;color:#2a1a0a;border:1px solid #7a5418;background:radial-gradient(circle at 35% 30%,#fff1b8,#d9a93f);box-shadow:0 0 0 2px #0b1128,0 4px 10px #000a}
+  .lvn{pointer-events:auto;position:absolute;left:-110px;top:54px;width:220px;display:flex;flex-direction:column;align-items:center;font:700 34px Grenze,serif;color:#fdf3dc;text-shadow:0 2px 6px #000,0 0 12px #000,0 0 16px var(--pc);background:none;border:0;padding:0;cursor:pointer}
+  .lvn em{font:700 17px Grenze,serif;letter-spacing:.16em;text-transform:uppercase;color:var(--pc);font-style:normal;min-height:20px;text-shadow:0 1px 4px #000,0 0 8px #000}
+  .lvh.on .lvn span{text-shadow:0 2px 6px #000,0 0 14px var(--pc),0 0 26px var(--pc)}
+  #app.lvOn #lvHerois.fita{display:flex;justify-content:center;align-items:flex-end;gap:36px;top:auto;bottom:0;height:120px}
+  .lvf{margin-bottom:14px;pointer-events:auto;--pc:#e2bd6a}
+  .lvf-b{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:#fdf3dc;text-shadow:0 2px 6px #000,0 0 12px #000;cursor:pointer;text-align:left}
+  .lvf-ring{width:78px;height:78px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#1a2147;box-shadow:0 0 0 3px var(--pc),0 0 16px var(--pc),0 0 0 5px #0b1128}
+  .lvf-ring img{width:100%;height:100%;object-fit:cover}.lvf-ring span{font:700 40px Grenze,serif;color:var(--pc)}
+  .lvf-i{display:flex;flex-direction:column;line-height:1.05}.lvf-n{display:flex;gap:12px}.lvf-i strong{font:700 30px Grenze,serif}.lvf-i .v{font:700 26px Grenze,serif;color:#ff9a9a}.lvf-i .m{font:700 26px Grenze,serif;color:#9ac4ff}
+  .lvf.on .lvf-ring{box-shadow:0 0 0 3px var(--pc),0 0 26px var(--pc),0 0 0 5px #0b1128}.lvf.down{filter:grayscale(1)}
+  .lvs{position:absolute;max-height:640px;overflow:auto;width:400px;padding:14px 18px;box-sizing:border-box;pointer-events:auto;z-index:25;display:flex;flex-direction:column;gap:8px;--ink:#2a1a0a}
+  .lvs-cab{display:flex;align-items:baseline;gap:10px}.lvs-cab strong{font:700 34px Grenze,serif}.lvs-cab span{font:italic 600 24px Grenze,serif;color:#5a3a12}
+  .lvs-x{margin-left:auto;font:700 30px Grenze,serif;width:44px;height:44px;border-radius:50%;border:1px solid #8a6a3a;background:#fff6df88;color:#2a1a0a}
+  .lvs-l{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}.lvs-l span{font:700 26px Grenze,serif}.lvs-l b{justify-self:end;font:700 26px Grenze,serif}
+  .lvs-bar{grid-column:1/-1;height:12px;border-radius:7px;background:#2a1a0a33;position:relative;overflow:hidden}.lvs-bar i{position:absolute;left:0;top:0;bottom:0;width:var(--f)}
+  .lvs-l.vida i{background:linear-gradient(90deg,#c81f2c,#ff6a6a)}.lvs-l.mana i{background:linear-gradient(90deg,#2f62e0,#8cc2ff)}
+  .lvs-tr{display:flex;flex-direction:column;gap:4px}.lvs-t{display:flex;justify-content:space-between;align-items:center;font:700 26px Grenze,serif;padding:4px 12px;min-height:46px;border-radius:10px 3px 10px 3px;border:1px solid #8a6a3a;background:#fff6df99;color:#2a1a0a;text-align:left}
+  .lvs-t em{font:700 24px Grenze,serif;font-style:normal;min-width:32px;text-align:center;border-radius:50%;background:#2f62e0;color:#fff}.lvs-t:disabled{opacity:.5}
+  .lvs-full{font:700 26px Grenze,serif;padding:4px 14px;min-height:46px;border-radius:999px;border:1px solid #8a6a3a;background:#fff6df88;color:#2a1a0a;align-self:flex-start}`;
+  document.head.append(css);
+  window.marzLivro = { dialogo, current: () => LV, pausar, render };
+})();

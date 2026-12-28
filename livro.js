@@ -189,7 +189,7 @@ function lvEfeitosAplicar(L, efeitos, ctx) {
 const lvMarcarFeito = (L, cenaId, acaoId) => { const l = L.feitos[cenaId] = L.feitos[cenaId] || []; if (!l.includes(acaoId)) l.push(acaoId) };
 // Lista o que o grupo pode fazer agora, com o motivo quando algo está desligado (falta item, marca, truque ou Mana).
 function lvAcoes(cena, L, ctx = {}) {
-  return cena.acoes.filter(a => a.tipo !== 'ataque').map(a => {
+  return cena.acoes.filter(a => a.tipo !== 'ataque' && (a.resultado || a.resultados)).map(a => {
     const c = { ...ctx, heroi: a.heroi || ctx.heroi };
     let ok = true, motivo = '';
     if (a.requer && !lvCond(a.requer, L, c, cena)) { ok = false; motivo = 'falta algo' }
@@ -266,3 +266,45 @@ function lvIr(rot, L, para) {
 const lvImagemN = cena => { const m = /(\d+)$/.exec(cena.imagem || ''); return m ? +m[1] : 0 };
 // Nome do herói no roteiro (sem acento, minúsculo) para achar o jogador da mesa.
 const lvHeroiId = nome => String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+// ───────── Mesa: o livro falando com os jogadores ─────────
+// Tudo aqui é lógica pura sobre a lista de jogadores da mesa (nome, hp, mp, attrs). A tela fica em livro-mesa.js.
+const lvmIndice = (players, heroi) => players.findIndex(p => lvHeroiId(p.name) === heroi);
+// Quem pode agir (de pé) e a Mana de cada um, no formato que lvAcoes e lvResolver pedem.
+function lvmCtx(players) {
+  const herois = [], pm = {};
+  for (const p of players) { const id = lvHeroiId(p.name); pm[id] = p.mp; if (p.hp > 0) herois.push(id) }
+  return { herois, pm };
+}
+// Aplica no grupo o que o livro mandou (vida, descanso). Devolve as linhas do histórico e as tabelas que a tela deve rolar.
+function lvmEventos(players, ev, maxOf) {
+  const linhas = [];
+  for (const e of ev.pv) {
+    const i = lvmIndice(players, e.heroi); if (i < 0) continue;
+    const p = players[i], antes = p.hp; p.hp = Math.max(0, Math.min(maxOf(p), p.hp + e.delta));
+    const d = p.hp - antes; if (d) linhas.push(`${p.name} ${d < 0 ? 'perdeu ' + -d : 'ganhou ' + d} de Vida`);
+  }
+  if (ev.descanso) for (const p of players) if (p.hp > 0) {
+    const m = maxOf(p), h = Math.floor(m / 2), v = Math.min(m, p.hp + h) - p.hp, n = Math.min(m, p.mp + h) - p.mp;
+    p.hp += v; p.mp += n; linhas.push(`${p.name} descansou (+${v} Vida, +${n} Mana)`);
+  }
+  return { linhas, tabelas: ev.tabelas.slice() };
+}
+// Gasta a Mana do truque. false = não tinha.
+function lvmPm(players, heroi, custo) {
+  const i = lvmIndice(players, heroi); if (i < 0 || players[i].mp < custo) return false;
+  players[i].mp -= custo; return true;
+}
+// Barras no corpo precisam do ponto de cada herói; faltou um, a cena usa a fita da borda.
+function lvmLayout(ancoras, players) {
+  const pos = [];
+  for (let i = 0; i < players.length; i++) {
+    const a = ancoras && ancoras[lvHeroiId(players[i].name)]; if (!a) return { modo: 'fita', pos: [] };
+    pos.push({ i, x: a.x, y: a.y });
+  }
+  return { modo: 'corpo', pos };
+}
+// Inimigo do livro no formato do combate da mesa (m = multiplicador da campanha). O desvio vem do roteiro.
+function lvmInimigo(ini, m = 1) {
+  return ini ? { on: true, preset: 'custom', name: ini.nome, def: ini.defesa * m, max: ini.vida * m, hp: ini.vida * m, dmg: ini.dano * m, mpMax: 0, mp: 0, desvio: ini.desvio } : null;
+}

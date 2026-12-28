@@ -10,6 +10,7 @@
 // "arquivo_corpo" (opcional): imagem do herói inteiro para a ficha grande. Exemplo e limites: tests/ficha.test.js.
 // "livro" (opcional): roteiro do livro-jogo (formato marzrpg-livro, ver livro.js), selado com "livro_palavra".
 // "inimigo" é opcional (um por cena): abre o combate quando a mesa chega na cena.
+// "ancoras" é opcional: { "marz": [x, y] ... } em % da imagem (y = pés). Com os pontos de todos os heróis, o livro desenha as barras no corpo; sem eles, na fita da borda.
 // Cena com "selar": nome, nota e imagem vão criptografados com aquela palavra (uma palavra por cena).
 // Nada daqui deve ir para o repositório do site, que é público: guarde a pasta e a saída fora dele.
 import fs from 'node:fs';
@@ -35,8 +36,8 @@ for (const c of spec.cenas) {
     imagem = `data:${mime};base64,` + fs.readFileSync(path.join(dir, c.arquivo)).toString('base64');
   }
   cenas.push(c.selar
-    ? { n: c.n, selada: await C.sealScene({ nome: c.nome, imagem, nota: c.nota, inimigo: c.inimigo }, c.selar) }
-    : { n: c.n, nome: c.nome, imagem, nota: c.nota, inimigo: c.inimigo });
+    ? { n: c.n, selada: await C.sealScene({ nome: c.nome, imagem, nota: c.nota, inimigo: c.inimigo, ancoras: c.ancoras }, c.selar) }
+    : { n: c.n, nome: c.nome, imagem, nota: c.nota, inimigo: c.inimigo, ancoras: c.ancoras });
 }
 const dataUrl = f => f ? `data:${MIME[path.extname(f).toLowerCase()]};base64,` + fs.readFileSync(path.join(dir, f)).toString('base64') : '';
 const herois = (spec.herois || []).map(h => ({ ...h, arquivo: undefined, arquivo_corpo: undefined, corpo: dataUrl(h.arquivo_corpo), retrato: h.arquivo ? `data:${MIME[path.extname(h.arquivo).toLowerCase()]};base64,` + fs.readFileSync(path.join(dir, h.arquivo)).toString('base64') : '' }));
