@@ -297,14 +297,15 @@ function lvmPm(players, heroi, custo) {
   const i = lvmIndice(players, heroi); if (i < 0 || players[i].mp < custo) return false;
   players[i].mp -= custo; return true;
 }
-// Barras no corpo precisam do ponto de cada herói; faltou um, a cena usa a fita da borda.
+// Barras no corpo: cada herói que aparece na imagem tem o seu ponto (os pés). Quem não aparece (sem ponto) fica em `fora`, num cantinho da cena.
+// Nenhum ponto na cena = a fita da borda.
 function lvmLayout(ancoras, players) {
-  const pos = [];
+  const pos = [], fora = [];
   for (let i = 0; i < players.length; i++) {
-    const a = ancoras && ancoras[lvHeroiId(players[i].name)]; if (!a) return { modo: 'fita', pos: [] };
-    pos.push({ i, x: a.x, y: a.y });
+    const a = ancoras && ancoras[lvHeroiId(players[i].name)];
+    if (a) pos.push({ i, x: a.x, y: a.y }); else fora.push(i);
   }
-  return { modo: 'corpo', pos };
+  return pos.length ? { modo: 'corpo', pos, fora } : { modo: 'fita', pos: [], fora: [] };
 }
 // Inimigo do livro no formato do combate da mesa (m = multiplicador da campanha). O desvio vem do roteiro.
 function lvmInimigo(ini, m = 1) {
