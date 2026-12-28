@@ -331,6 +331,15 @@
       el.classList.toggle('on', state.active === i); el.classList.toggle('down', p.hp <= 0); el.classList.toggle('low', p.hp > 0 && p.hp <= maxOf(p) * .3);
       el.style.setProperty('--pc', HERO_COLORS[i]); el.dataset.i = i; return el;
     };
+    const cartao = (i, cls) => {
+      const p = state.players[i], m = maxOf(p), c = mk('div', cls); marca(c, i);
+      const ring = mk('div', 'lvf-ring'); if (p.png) { const im = mk('img'); im.alt = ''; im.src = p.png; ring.append(im) } else ring.append(mk('span', '', (p.name.trim()[0] || '?').toUpperCase()));
+      const info = mk('div', 'lvf-i'); const nums = mk('div', 'lvf-n'); nums.append(mk('span', 'v', `${p.hp}/${m}`), mk('span', 'm', `${p.mp}/${m}`)); info.append(mk('strong', '', p.name), nums);
+      const b = btn('', () => { if (state.active !== i) setActive(i); ficha = ficha === i ? -1 : i; render() }, 'lvf-b'); b.append(ring, info);
+      b.setAttribute('aria-label', `${p.name}: Vida ${p.hp} de ${m}, Mana ${p.mp} de ${m}. Abrir a ficha.`); c.append(b);
+      if (ficha === i) sh.push(fichaPequena(i, Math.max(20, Math.min(W - 420, cls === 'lvf' ? 560 + i * 200 : 1380)), 120, cls === 'lvf'));
+      return c;
+    };
     if (lay.modo === 'corpo') {
       for (const a of lay.pos) {
         const p = state.players[a.i], m = maxOf(p), h = mk('div', 'lvh'); marca(h, a.i);
@@ -341,15 +350,14 @@
         h.append(mais, nome); box.append(h);
         if (ficha === a.i) { const xpx = a.x / 100 * W, ypx = a.y / 100 * H; sh.push(fichaPequena(a.i, xpx < W / 2 ? Math.min(W - 420, xpx + 130) : Math.max(20, xpx - 530), Math.max(110, ypx - 470), false)) }
       }
+      if (lay.fora.length) {
+        // Quem não aparece na imagem fica num cantinho de cima, com o mesmo cartão da fita.
+        const fora = mk('div', 'lvfora'); fora.setAttribute('aria-label', 'Fora da cena');
+        for (const i of lay.fora) fora.append(cartao(i, 'lvf mini'));
+        box.append(fora);
+      }
     } else {
-      state.players.forEach((p, i) => {
-        const m = maxOf(p), c = mk('div', 'lvf'); marca(c, i);
-        const ring = mk('div', 'lvf-ring'); if (p.png) { const im = mk('img'); im.alt = ''; im.src = p.png; ring.append(im) } else ring.append(mk('span', '', (p.name.trim()[0] || '?').toUpperCase()));
-        const info = mk('div', 'lvf-i'); const nums = mk('div', 'lvf-n'); nums.append(mk('span', 'v', `${p.hp}/${m}`), mk('span', 'm', `${p.mp}/${m}`)); info.append(mk('strong', '', p.name), nums);
-        const b = btn('', () => { if (state.active !== i) setActive(i); ficha = ficha === i ? -1 : i; render() }, 'lvf-b'); b.append(ring, info);
-        b.setAttribute('aria-label', `${p.name}: Vida ${p.hp} de ${m}, Mana ${p.mp} de ${m}. Abrir a ficha.`); c.append(b); box.append(c);
-        if (ficha === i) sh.push(fichaPequena(i, Math.max(20, Math.min(W - 420, 560 + i * 200)), 120, true));
-      });
+      state.players.forEach((p, i) => box.append(cartao(i, 'lvf')));
     }
     sh.forEach(s => box.append(s));
   }
@@ -600,6 +608,8 @@
   .lvn em{font:700 17px Grenze,serif;letter-spacing:.16em;text-transform:uppercase;color:var(--pc);font-style:normal;min-height:20px;text-shadow:0 1px 4px #000,0 0 8px #000}
   .lvh.on .lvn span{text-shadow:0 2px 6px #000,0 0 14px var(--pc),0 0 26px var(--pc)}
   #app.lvOn #lvHerois.fita{display:flex;justify-content:center;align-items:flex-end;gap:36px;top:auto;bottom:0;height:120px}
+  .lvfora{position:absolute;right:240px;top:22px;display:flex;gap:22px;pointer-events:none}
+  .lvf.mini{margin:0}.lvf.mini .lvf-ring{width:60px;height:60px}.lvf.mini .lvf-i strong{font-size:24px}.lvf.mini .lvf-i .v,.lvf.mini .lvf-i .m{font-size:21px}
   .lvf{margin-bottom:14px;pointer-events:auto;--pc:#e2bd6a}
   .lvf-b{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:#fdf3dc;text-shadow:0 2px 6px #000,0 0 12px #000;cursor:pointer;text-align:left}
   .lvf-ring{width:78px;height:78px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#1a2147;box-shadow:0 0 0 3px var(--pc),0 0 16px var(--pc),0 0 0 5px #0b1128}

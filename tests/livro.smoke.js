@@ -29,14 +29,14 @@ const roteiro = {
         { id: 'atacar', rotulo: 'Atacar', tipo: 'ataque', heroi: null, custo_pm: 0 },
         { id: 'lamina', rotulo: 'Lâmina de mentira', heroi: 'ana', truque: 'Lâmina', custo_pm: 2, efeito: { bonus_dano: 2, duracao: 'cena' } }],
       sai_se: { combate_encerrado: true }, regra_de_saida: { vai_para: 'c3' } },
-    { id: 'c3', titulo: 'Fim', imagem: 'cena-02', texto: 'Acabou a cena de mentira.', acoes: [], seguir_manual: true, regra_de_saida: { vai_para: 'fim_s1' } },
+    { id: 'c3', titulo: 'Fim', imagem: 'cena-03', texto: 'Acabou a cena de mentira.', acoes: [], seguir_manual: true, regra_de_saida: { vai_para: 'fim_s1' } },
   ],
   fim_da_sessao: { id: 'fim_s1', resumo_para_proxima_vez: 'resumo secreto ZZ' }, tabelas: {},
 };
 (async () => {
   const selado = await ctxC.C.sealLivro(JSON.parse(JSON.stringify(roteiro)), FRASE);
   const pack = { formato: ctxC.C.PACK_FORMAT, v: 1, id: 'mentira-livro', nome: 'Campanha de mentira',
-    cenas: [{ n: 1, nome: 'Um', imagem: PNG, ancoras: { ana: [15, 78], bia: [38, 80], caio: [62, 78], dani: [85, 80] } }, { n: 2, nome: 'Dois', imagem: PNG }],
+    cenas: [{ n: 1, nome: 'Um', imagem: PNG, ancoras: { ana: [15, 78], bia: [38, 80], caio: [62, 78], dani: [85, 80] } }, { n: 2, nome: 'Dois', imagem: PNG, ancoras: { ana: [20, 70], caio: [60, 70] } }, { n: 3, nome: 'Tres', imagem: PNG }],
     herois: [], livro: { selado } };
   const file = path.join(os.tmpdir(), 'campanha-livro-mentira.json'); fs.writeFileSync(file, JSON.stringify(pack));
   const bruto = fs.readFileSync(file, 'utf8');
@@ -110,7 +110,9 @@ const roteiro = {
   await pg.waitForTimeout(3600);
   ok(await pg.evaluate(() => marzLivro.current().L.cena) === 'c2', 'a saída vale sozinha (porta aberta) e leva para a cena 2');
   ok(await pg.evaluate(() => state.scene) === 2, 'a imagem da cena 2 vem do arquivo');
-  ok(await pg.locator('#lvHerois.fita').count() === 1 && await pg.locator('.lvf').count() === 4, 'cena sem pontos cai na fita da borda com os 4 heróis');
+  ok(await pg.locator('.lvh').count() === 2 && await pg.locator('#lvHerois.corpo .lvfora .lvf.mini').count() === 2 && await pg.locator('#lvHerois.fita').count() === 0, 'só Ana e Caio aparecem na imagem: barras no corpo para eles, Bia e Dani num cantinho fora da cena');
+  ok((await pg.locator('.lvfora .lvf strong').allTextContents()).join() === 'Bia,Dani', 'quem está fora da cena segue a ordem da mesa');
+  const fora = await pg.locator('.lvfora').boundingBox(); ok(fora && fora.y < 60 && fora.x + fora.width <= 1920 && fora.x > 1000 && fora.x + fora.width <= 1700, 'o cantinho fica no alto, à direita, sem cobrir os botões do canto');
   ok(await pg.evaluate(() => { const e = state.enemy; return e.on && e.name === 'Sapo de mentira' && e.def === 6 && e.max === 5 && e.desvio === 4 }), 'o inimigo do livro abre o combate com o desvio dele');
   await pg.screenshot({ path: path.join(os.tmpdir(), 'livro-fita.png') });
   await pg.waitForTimeout(3500); await pg.screenshot({ path: path.join(os.tmpdir(), 'livro-combate.png') });
@@ -141,6 +143,7 @@ const roteiro = {
   ok((await pg.locator('#lvHist, #lvPainel').allTextContents()).join(' ').includes('causou 5 de dano'), 'a vitória leva junto a linha do golpe que derrubou');
   await pg.waitForTimeout(3300);
   ok(await pg.evaluate(() => marzLivro.current().L.cena) === 'c3', 'e a saída leva para a cena 3');
+  ok(await pg.locator('#lvHerois.fita').count() === 1 && await pg.locator('.lvf').count() === 4 && await pg.locator('.lvfora').count() === 0, 'cena sem pontos cai na fita da borda com os 4 heróis');
   ok(await pg.evaluate(() => !state.enemy.on), 'o combate fecha ao sair da cena do inimigo');
 
   // Persistência

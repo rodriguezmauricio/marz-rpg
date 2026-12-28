@@ -76,9 +76,19 @@ test('com os quatro pontos a cena usa as barras no corpo, na ordem da mesa', () 
   assert.equal(l.modo, 'corpo');
   eq(l.pos.map(p => [p.i, p.x, p.y]), [[0, 20, 70], [1, 40, 72], [2, 60, 74], [3, 80, 71]]);
 });
-test('faltou ponto de algum herói: a cena cai na fita da borda', () => {
-  assert.equal(X.lvmLayout({ ana: { x: 20, y: 70 } }, grupo()).modo, 'fita');
-  assert.equal(X.lvmLayout({}, grupo()).modo, 'fita');
+test('só parte do grupo aparece na imagem: quem tem ponto leva a barra no corpo, os outros ficam fora da cena', () => {
+  const l = X.lvmLayout({ bia: { x: 26, y: 78 }, dani: { x: 55, y: 66 } }, grupo());
+  assert.equal(l.modo, 'corpo');
+  eq(l.pos.map(p => [p.i, p.x, p.y]), [[1, 26, 78], [3, 55, 66]]);
+  eq(l.fora, [0, 2]);
+});
+test('com os quatro pontos ninguém fica fora da cena', () => {
+  const anc = { ana: { x: 20, y: 70 }, bia: { x: 40, y: 72 }, caio: { x: 60, y: 74 }, dani: { x: 80, y: 71 } };
+  eq(X.lvmLayout(anc, grupo()).fora, []);
+});
+test('nenhum ponto na cena: a fita da borda, como antes', () => {
+  const l = X.lvmLayout({}, grupo());
+  assert.equal(l.modo, 'fita'); eq(l.fora, []);
   assert.equal(X.lvmLayout(null, grupo()).modo, 'fita');
 });
 

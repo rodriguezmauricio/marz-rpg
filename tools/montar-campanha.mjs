@@ -12,7 +12,7 @@
 // "livro_voz" (opcional): pasta com manifesto.json e os clipes .wav da narração (id, voz, texto, arquivo). Vira mp3 mono (ffmpeg, "livro_voz_kbps", padrão 32),
 //   fica ligado ao texto do roteiro e vai selado com a mesma palavra do livro. O resumo para a próxima vez nunca entra.
 // "inimigo" é opcional (um por cena): abre o combate quando a mesa chega na cena.
-// "ancoras" é opcional: { "marz": [x, y] ... } em % da imagem (y = pés). Com os pontos de todos os heróis, o livro desenha as barras no corpo; sem eles, na fita da borda.
+// "ancoras" é opcional: { "marz": [x, y] ... } em % da imagem (y = pés). Quem aparece na imagem leva as barras no corpo; quem não aparece (sem ponto) fica num cantinho de cima, fora da cena; sem nenhum ponto, a fita da borda.
 // Cena com "selar": nome, nota e imagem vão criptografados com aquela palavra (uma palavra por cena).
 // Nada daqui deve ir para o repositório do site, que é público: guarde a pasta e a saída fora dele.
 import fs from 'node:fs';
