@@ -873,7 +873,7 @@ function enemyAttack(){
   let e=state.enemy;if(!e.on||e.hp<=0||rolling)return;
   let i=state.active,p=state.players[i];
   if(p.hp<=0){notice(nm(i)+' está desmaiado. Destaque o outro jogador.');return}
-  let r=makeRoll(state,i,'H',6,1,8*RM()),ok=r.total>=r.diff,dmg=0;
+  let r=makeRoll(state,i,'H',6,1,(e.desvio??8)*RM()),ok=r.total>=r.diff,dmg=0;
   if(!ok){dmg=Math.max(RM(),e.dmg-p.attrs.A*RM());p.hp=Math.max(0,p.hp-dmg)}
   r.note=ok?`esquivou de ${e.name}`:`levou ${dmg} de dano de ${e.name}`;
   commitRoll(r);
@@ -3260,8 +3260,10 @@ notice('O mestre não vê esta tela. Fale os resultados em voz alta.');
   document.head.append(css)})();
 </script>
 <script src="herois.js"></script>
+<script src="livro.js"></script>
 <script src="campanha-pack.js"></script>
 <script src="pacote.js"></script>
+<script src="livro-mesa.js"></script>
 <script src="campanhas.js"></script>
 </body>
 </html>

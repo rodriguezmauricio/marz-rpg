@@ -26,3 +26,7 @@ Pedido de 25 dez 2026: uma campanha de 4 jogadores na mesma mesa, com o Claude d
 ## O que ainda falta
 
 Inimigos próprios da campanha (hoje só os da Academia ou o inimigo livre) e um mapa por campanha. As imagens e os textos de uma campanha privada nunca entram neste repositório público: vão no arquivo de campanha.
+
+## Livro-jogo (28 dez)
+Passo 1: motor sem tela (`livro.js`), roteiro selado no arquivo, desvio do inimigo e dado informado pelo jogador. Passo 2: a tela (`livro-mesa.js`): texto sobre a imagem, Escolhas, barras no corpo, caixa de dado, saída automática ou "Seguir", inimigo do roteiro no combate, andamento salvo. Falta: combate dentro do pergaminho (atacar, esquivar e truques de combate com dado do jogador), momentos de herói e poções no celular, pontos dos heróis das outras cenas, mapa com pinos.
+

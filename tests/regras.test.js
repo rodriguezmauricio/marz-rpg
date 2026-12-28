@@ -276,3 +276,35 @@ test('validate limita sceneMax a 40 e a no mínimo 10, e o id do pacote a texto 
   const baixo = clone(R.fresh()); baixo.sceneMax = 3; assert.equal(R.validate(baixo).sceneMax, 10);
   const mau = clone(R.fresh()); mau.pack = '<img src=x>'; assert.equal(R.validate(mau).pack, '');
 });
+
+test('makeRoll com dados informados pelo jogador (dado físico) soma esses números, sem sortear', () => {
+  const s = R.fresh(4);
+  const r = R.makeRoll(s, 1, 'H', 6, 2, 8, '', [4, 3]);
+  assert.deepEqual(Array.from(r.faces), [4, 3]);
+  assert.equal(r.total, 7 + s.players[1].attrs.H);
+  const so1 = R.makeRoll(s, 0, 'F', 6, 1, 8, '', [6]);
+  assert.deepEqual(Array.from(so1.faces), [6]);
+});
+test('makeRoll ignora dados informados fora de 1..lados ou em quantidade errada e sorteia', () => {
+  const s = R.fresh(4);
+  for (const ruim of [[0], [7], [2, 2], [1.5], 'x']) {
+    const r = R.makeRoll(s, 0, 'H', 6, 1, 8, '', ruim);
+    assert.equal(r.faces.length, 1); assert.ok(r.faces[0] >= 1 && r.faces[0] <= 6);
+  }
+});
+test('inimigo guarda o desvio (dificuldade para esquivar); sem desvio vale a regra de 8', () => {
+  const s = R.fresh(4);
+  assert.equal(R.validate(clone(s)).enemy.desvio, 8);
+  s.enemy.desvio = 5;
+  assert.equal(R.validate(clone(s)).enemy.desvio, 5);
+  s.enemy.desvio = 99; assert.equal(R.validate(clone(s)).enemy.desvio, 30);
+});
+test('estado do livro-jogo sobrevive ao salvar e recarregar; lixo ou gigante some', () => {
+  const s = R.fresh(4);
+  assert.equal(R.validate(clone(s)).livro, null);
+  s.livro = { id: 's1', cena: 'c2', marcas: ['a'] };
+  assert.deepEqual(JSON.parse(JSON.stringify(R.validate(clone(s)).livro)), { id: 's1', cena: 'c2', marcas: ['a'] });
+  s.livro = ['x']; assert.equal(R.validate(clone(s)).livro, null);
+  s.livro = 'texto'; assert.equal(R.validate(clone(s)).livro, null);
+  s.livro = { id: 's1', marcas: ['x'.repeat(80000)] }; assert.equal(R.validate(clone(s)).livro, null);
+});
