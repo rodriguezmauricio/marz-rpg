@@ -25,7 +25,10 @@ const roteiro = {
       sai_se: { todas: [{ marca: 'porta_aberta' }, { momentos_feitos: true }] }, regra_de_saida: { vai_para: 'c2', texto_ao_abrir: 'A porta se abre.' } },
     { id: 'c2', titulo: 'Outra', imagem: 'cena-02', texto: 'Um sapo de mentira aparece.',
       inimigo: { nome: 'Sapo de mentira', defesa: 6, vida: 5, dano: 2, desvio: 4 }, resultado_do_combate: { vitoria_por_dano: { texto: 'O sapo caiu.', efeitos: [{ fim_combate: true }] } },
-      acoes: [], sai_se: { combate_encerrado: true }, regra_de_saida: { vai_para: 'c3' } },
+      acoes: [
+        { id: 'atacar', rotulo: 'Atacar', tipo: 'ataque', heroi: null, custo_pm: 0 },
+        { id: 'lamina', rotulo: 'Lâmina de mentira', heroi: 'ana', truque: 'Lâmina', custo_pm: 2, efeito: { bonus_dano: 2, duracao: 'cena' } }],
+      sai_se: { combate_encerrado: true }, regra_de_saida: { vai_para: 'c3' } },
     { id: 'c3', titulo: 'Fim', imagem: 'cena-02', texto: 'Acabou a cena de mentira.', acoes: [], seguir_manual: true, regra_de_saida: { vai_para: 'fim_s1' } },
   ],
   fim_da_sessao: { id: 'fim_s1', resumo_para_proxima_vez: 'resumo secreto ZZ' }, tabelas: {},
@@ -111,9 +114,31 @@ const roteiro = {
   ok(await pg.evaluate(() => { const e = state.enemy; return e.on && e.name === 'Sapo de mentira' && e.def === 6 && e.max === 5 && e.desvio === 4 }), 'o inimigo do livro abre o combate com o desvio dele');
   await pg.screenshot({ path: path.join(os.tmpdir(), 'livro-fita.png') });
   await pg.waitForTimeout(3500); await pg.screenshot({ path: path.join(os.tmpdir(), 'livro-combate.png') });
-  // Vitória
-  await pg.evaluate(() => { state.enemy.hp = 0; renderEnemy() }); await pg.waitForTimeout(300);
+  // Combate no pergaminho: o jogador rola (digita o número do dado dele) e o livro conta
+  const parado = () => pg.waitForFunction(() => rolling === false, null, { timeout: 20000 }).then(() => pg.waitForTimeout(400));
+  const usarDado = async n => { await pg.locator('.lvd input').fill(String(n)); await pg.getByRole('button', { name: 'Usar', exact: true }).click(); await parado() };
+  ok((await pg.locator('.lvtab.on').textContent()) === 'Combate' && await pg.locator('#lvPainel:visible').count() === 1, 'o combate abre o pergaminho já na aba Combate');
+  ok((await pg.locator('.lvfoe').textContent()).includes('Sapo de mentira · Vida 5/5 · Defesa 6'), 'a aba mostra o inimigo, a Vida e a Defesa');
+  await pg.locator('.lvq-b', { hasText: 'Bia' }).click();
+  await pg.locator('.lvac', { hasText: 'Sapo de mentira ataca Bia' }).click();
+  ok((await pg.locator('.lvd-s').textContent()).includes('Esquiva de Habilidade contra 4 · Bia'), 'a esquiva pede o dado da Bia contra o desvio do sapo (4)');
+  await usarDado(1);
+  ok(await pg.evaluate(() => state.players[1].hp) === 8, 'dado 1 (1 + H 1 = 2 contra 4): Bia levou 2 de dano');
+  ok((await pg.locator('#lvPainel .lvr-t').textContent()).includes('levou 2 de dano'), 'o resultado conta o que aconteceu');
+  await pg.locator('.lvac', { hasText: 'Sapo de mentira ataca Bia' }).click(); await usarDado(6);
+  ok(await pg.evaluate(() => state.players[1].hp) === 8, 'dado 6: Bia esquivou, sem dano');
+  await pg.locator('.lvq-b', { hasText: 'Ana' }).click();
+  await pg.locator('.lvac', { hasText: 'Atacar (Força)' }).click();
+  ok((await pg.locator('.lvd-s').textContent()).includes('Ataque de Força contra Defesa 6 · Ana'), 'o ataque pede o dado da Ana contra a Defesa');
+  await usarDado(3);
+  ok(await pg.evaluate(() => state.enemy.hp) === 5 && (await pg.locator('#lvPainel .lvr-t').textContent()).includes('errou'), 'dado 3 (3 + F 1 = 4 contra 6): errou, o sapo segue com 5 de Vida');
+  await pg.locator('.lvac', { hasText: 'Lâmina de mentira' }).click(); await pg.waitForTimeout(200);
+  ok(await pg.evaluate(() => state.players[0].mp === 8 && marzLivro.current().L.bonus.ana === 2), 'a Lâmina gasta 2 de Mana e guarda +2 de dano para a Ana');
+  await pg.locator('.lvac', { hasText: 'Atacar (Força)' }).click(); await usarDado(5);
+  await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => state.enemy.hp) === 0, 'dado 5 (5 + 1 = 6 contra 6): acertou, 1 + 2 + 2 da Lâmina = 5 de dano derruba o sapo');
   ok(await pg.evaluate(() => marzLivro.current().L.combateFim), 'inimigo derrotado encerra o combate do livro');
+  ok((await pg.locator('#lvHist, #lvPainel').allTextContents()).join(' ').includes('causou 5 de dano'), 'a vitória leva junto a linha do golpe que derrubou');
   await pg.waitForTimeout(3300);
   ok(await pg.evaluate(() => marzLivro.current().L.cena) === 'c3', 'e a saída leva para a cena 3');
   ok(await pg.evaluate(() => !state.enemy.on), 'o combate fecha ao sair da cena do inimigo');

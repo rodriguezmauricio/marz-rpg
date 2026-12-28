@@ -45,7 +45,10 @@ function packValidate(raw){
   if(raw.livro!==undefined&&raw.livro!==null){
     const s=raw.livro&&raw.livro.selado;
     if(!s||typeof s!=='object'||![s.sal,s.iv,s.dados].every(x=>typeof x==='string'&&x.length>0&&x.length<12e6&&B64.test(x)))bad();
-    livro={selado:{sal:s.sal,iv:s.iv,dados:s.dados}}}
+    const sel=o=>o&&typeof o==='object'&&[o.sal,o.iv,o.dados].every(x=>typeof x==='string'&&x.length>0&&x.length<12e6&&B64.test(x))?{sal:o.sal,iv:o.iv,dados:o.dados}:null;
+    // Narração (opcional): também só selada, com a mesma palavra do livro.
+    let voz=null;if(raw.livro.voz!==undefined&&raw.livro.voz!==null){const v=sel(raw.livro.voz.selado);if(!v)bad();voz={selado:v}}
+    livro={selado:{sal:s.sal,iv:s.iv,dados:s.dados},voz}}
   return {id,nome:packText(raw.nome,100),cenas,herois,livro}}
 async function sealKey(phrase,sal,usage){
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(normWord(phrase)),'PBKDF2',false,['deriveKey']);
@@ -70,6 +73,16 @@ async function openLivro(sel,phrase){
   try{
     const dec=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64dec(sel.iv)},await sealKey(phrase,b64dec(sel.sal),['decrypt']),b64dec(sel.dados));
     return lvValido(JSON.parse(new TextDecoder().decode(dec)))
+  }catch(e){return null}}
+// Narração do livro (voz.js) selada com a mesma palavra da sessão.
+async function sealVoz(voz,phrase){
+  const sal=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const enc=await crypto.subtle.encrypt({name:'AES-GCM',iv},await sealKey(phrase,sal,['encrypt']),new TextEncoder().encode(JSON.stringify(voz)));
+  return {sal:b64enc(sal),iv:b64enc(iv),dados:b64enc(new Uint8Array(enc))}}
+async function openVoz(sel,phrase){
+  try{
+    const dec=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64dec(sel.iv)},await sealKey(phrase,b64dec(sel.sal),['decrypt']),b64dec(sel.dados));
+    return vzValido(JSON.parse(new TextDecoder().decode(dec)))
   }catch(e){return null}}
 // O que a tela pode mostrar de uma cena. Selada e ainda fechada: só o número.
 function sceneView(pack,revealed,n){

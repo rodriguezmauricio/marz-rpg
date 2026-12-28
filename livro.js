@@ -51,7 +51,8 @@ function lvAcaoNorm(a) {
   const out = {
     id: a.id, rotulo: lvTxt(a.rotulo, 80), heroi: lvId(a.heroi) || null, truque: lvTxt(a.truque, 60) || null,
     custo_pm: lvInt(a.custo_pm, 0, 9, 0), requer: lvCondNorm(a.requer), teste: lvTesteNorm(a.teste),
-    tipo: a.tipo === 'ataque' ? 'ataque' : '', efeito: lvObj(a.efeito) ? { bonus_dano: lvInt(a.efeito.bonus_dano, 0, 9, 0), duracao: lvTxt(a.efeito.duracao, 20) } : null,
+    tipo: a.tipo === 'ataque' ? 'ataque' : '', efeito: lvObj(a.efeito) ? { bonus_dano: lvInt(a.efeito.bonus_dano, 0, 9, 0), duracao: lvTxt(a.efeito.duracao, 20), ataque_em_todos: a.efeito.ataque_em_todos === true,
+      ataque_pdf: a.efeito.ataque_pdf === true, uma_vez_por_combate: a.efeito.uma_vez_por_combate === true, tabela: lvId(a.efeito.tabela) } : null,
   };
   if (lvObj(a.resultados)) out.resultados = { brilhante: lvResultado(a.resultados.brilhante), sucesso: lvResultado(a.resultados.sucesso), falha: lvResultado(a.resultados.falha) };
   if (lvObj(a.resultado)) out.resultado = lvResultado(a.resultado);
@@ -99,7 +100,7 @@ function lvValido(raw) {
 // ───────── Estado ─────────
 // marcas: do grupo; mh: marcas por herói {heroi:[marca]}; inv: itens {heroi:[item]}; uma: efeitos "uma vez" já usados;
 // feitos: ações resolvidas por cena; mom: escolhas dos momentos por cena; combateFim: o combate desta cena acabou.
-const lvNovo = rot => ({ id: rot.id, cena: rot.cenas[0].id, marcas: rot.marcas_iniciais.slice(), mh: {}, inv: {}, uma: {}, feitos: {}, mom: {}, combateFim: false, fim: false });
+const lvNovo = rot => ({ id: rot.id, cena: rot.cenas[0].id, marcas: rot.marcas_iniciais.slice(), mh: {}, inv: {}, uma: {}, feitos: {}, mom: {}, bonus: {}, combateFim: false, fim: false });
 function lvLimpo(raw, rot) {
   if (!lvObj(raw) || raw.id !== rot.id) return lvNovo(rot);
   const L = lvNovo(rot), strs = (v, n = 80) => (Array.isArray(v) ? v : []).slice(0, 200).filter(x => typeof x === 'string').map(x => x.slice(0, n));
@@ -108,6 +109,7 @@ function lvLimpo(raw, rot) {
   for (const k of Object.keys(lvObj(raw.mh) ? raw.mh : {}).slice(0, 8)) if (lvId(k)) L.mh[k] = strs(raw.mh[k], 60);
   for (const k of Object.keys(lvObj(raw.inv) ? raw.inv : {}).slice(0, 8)) if (lvId(k)) L.inv[k] = strs(raw.inv[k], 60);
   for (const k of Object.keys(lvObj(raw.uma) ? raw.uma : {}).slice(0, 100)) if (raw.uma[k] === true) L.uma[lvTxt(k, 120)] = true;
+  for (const k of Object.keys(lvObj(raw.bonus) ? raw.bonus : {}).slice(0, 8)) if (lvId(k) && typeof raw.bonus[k] === 'number') L.bonus[k] = lvInt(raw.bonus[k], 0, 9, 0);
   for (const k of Object.keys(lvObj(raw.feitos) ? raw.feitos : {}).slice(0, 60)) if (lvId(k)) L.feitos[k] = strs(raw.feitos[k], 40);
   for (const k of Object.keys(lvObj(raw.mom) ? raw.mom : {}).slice(0, 60)) if (lvId(k) && lvObj(raw.mom[k])) {
     L.mom[k] = {}; for (const h of Object.keys(raw.mom[k]).slice(0, 8)) if (lvId(h) && typeof raw.mom[k][h] === 'string') L.mom[k][h] = raw.mom[k][h].slice(0, 40) }
@@ -260,7 +262,7 @@ function lvSaida(cena, L, ctx = {}) {
 function lvIr(rot, L, para) {
   if (para === rot.fim.id) { L.fim = true; return { ok: true, fim: true } }
   if (!lvCena(rot, para)) return { ok: false, erro: 'Cena desconhecida' };
-  L.cena = para; L.combateFim = false; return { ok: true, fim: false };
+  L.cena = para; L.combateFim = false; L.bonus = {}; return { ok: true, fim: false };
 }
 // Vê qual cena do livro mostra qual imagem do arquivo: "cena-05" -> cena 5 do arquivo da campanha.
 const lvImagemN = cena => { const m = /(\d+)$/.exec(cena.imagem || ''); return m ? +m[1] : 0 };
@@ -307,4 +309,46 @@ function lvmLayout(ancoras, players) {
 // Inimigo do livro no formato do combate da mesa (m = multiplicador da campanha). O desvio vem do roteiro.
 function lvmInimigo(ini, m = 1) {
   return ini ? { on: true, preset: 'custom', name: ini.nome, def: ini.defesa * m, max: ini.vida * m, hp: ini.vida * m, dmg: ini.dano * m, mpMax: 0, mp: 0, desvio: ini.desvio } : null;
+}
+
+// ───────── Combate no pergaminho ─────────
+// O jogador rola (na tela ou o número do dado dele); estas funções só dizem o que o resultado vale.
+// Arma do herói: a da ficha (F ou PdF); sem ficha, o maior entre Força e Poder de Fogo (empate fica com Força).
+function lvmArma(p) {
+  const a = p && p.ficha && p.ficha.ataque_basico && p.ficha.ataque_basico.atributo;
+  if (a === 'F' || a === 'PdF') return a;
+  const at = (p && p.attrs) || {}; return (at.PdF || 0) > (at.F || 0) ? 'PdF' : 'F';
+}
+// Dano de um ataque: acertou (total >= Defesa) = atributo + 2 (dobrado na campanha em dobro) + bônus de truque; errou = 0.
+const lvmDano = ({ total, def, attr, mult = 1, bonus = 0 }) => total >= def ? attr + 2 * mult + bonus : 0;
+// Esquiva do herói contra o inimigo: total >= desvio escapa; senão leva o dano do inimigo menos a Armadura, no mínimo 1 (dobrado na campanha em dobro).
+function lvmEsquiva({ total, desvio, dmg, armadura, mult = 1 }) {
+  if (total >= desvio * mult) return { esquivou: true, dano: 0 };
+  return { esquivou: false, dano: Math.max(mult, dmg - armadura * mult) };
+}
+const lvmBonusDano = (L, heroi) => (L.bonus && L.bonus[heroi]) || 0;
+// O que o grupo pode fazer no combate: o ataque básico (de quem estiver escolhido) e os truques de combate da cena.
+function lvmCombateAcoes(cena, L, players) {
+  const ataque = cena.acoes.find(a => a.tipo === 'ataque');
+  const out = [{ id: ataque ? ataque.id : 'atacar', rotulo: (ataque && ataque.rotulo) || 'Atacar', basico: true, heroi: null, custo_pm: 0, efeito: null, disponivel: true, motivo: '' }];
+  for (const a of cena.acoes) {
+    if (a.tipo === 'ataque' || !a.efeito) continue;
+    const i = a.heroi ? lvmIndice(players, a.heroi) : -1;
+    let motivo = '';
+    if (i < 0 || players[i].hp <= 0) motivo = 'herói ausente';
+    else if (a.efeito.uma_vez_por_combate && L.uma[`${cena.id}/${a.id}/combate`]) motivo = 'já usou neste combate';
+    else if (players[i].mp < a.custo_pm) motivo = 'sem Mana';
+    out.push({ id: a.id, rotulo: a.rotulo, basico: false, heroi: a.heroi, truque: a.truque, custo_pm: a.custo_pm, efeito: a.efeito, disponivel: !motivo, motivo });
+  }
+  return out;
+}
+// Usa o truque de combate (a Mana quem gasta é a tela). Devolve o que vem a seguir: bônus de dano já guardado,
+// ataque que o jogador vai rolar (atributo null = a arma do herói), ou tabela a rolar.
+function lvmTruqueUsar(L, cenaId, acao) {
+  const e = acao.efeito, heroi = acao.heroi; if (!e || !heroi) return null;
+  if (e.uma_vez_por_combate) L.uma[`${cenaId}/${acao.id}/combate`] = true;
+  if (e.bonus_dano) { L.bonus = L.bonus || {}; L.bonus[heroi] = e.bonus_dano; return { tipo: 'bonus', heroi, bonus: e.bonus_dano } }
+  if (e.ataque_pdf || e.ataque_em_todos) return { tipo: 'ataque', heroi, atributo: e.ataque_pdf ? 'PdF' : null, todos: e.ataque_em_todos };
+  if (e.tabela) return { tipo: 'tabela', heroi, tabela: e.tabela };
+  return null;
 }
