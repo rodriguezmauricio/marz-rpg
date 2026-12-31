@@ -14,7 +14,10 @@ function vzChave(texto) {
 function vzTextos(rot) {
   const o = {}, put = (id, t) => { if (typeof t === 'string' && t.trim()) o[id] = t };
   for (const c of rot.cenas) {
+    put(`${c.id}.partida`, c.partida);
+    put(`${c.id}.chegada`, c.chegada);
     put(`${c.id}.texto`, c.texto);
+    if (c.sair) put(`${c.id}.antes_de_sair`, c.sair.pergunta);
     c.texto_se.forEach((t, n) => put(`${c.id}.texto_se.${n}`, t.texto));
     c.tocaveis.forEach(t => put(`${c.id}.tocavel.${t.id}`, t.texto));
     c.assuntos.forEach(s => s.falas.forEach((f, n) => put(`${c.id}.assunto.${s.id}.${n}`, f.texto)));

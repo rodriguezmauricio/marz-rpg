@@ -15,6 +15,10 @@
   let ficha = -1;                // herói com a ficha pequena aberta
   let troca = false;             // pergaminho no lado de lá (para não cobrir quem está do lado dele)
   let msgDado = '', foeLivro = '', timerSaida = 0, fimDaSessao = false;
+  let ideiaAberta = false;       // caixa da "outra ideia" aberta na pergunta antes de sair
+  let perguntaRecusada = '';     // cena em que o grupo escolheu ficar: a saída aberta não pergunta de novo sozinha
+  let msgIdeia = '';
+  const inicios = new Map();     // quando cada texto apareceu pela primeira vez (a revelação lenta continua de onde estava a cada redesenho)
   // Narração: clipes de voz do livro (selados no arquivo, guardados no navegador depois da palavra). Cada texto mostrado toca o clipe dele.
   let linhaCombate = '';         // o que o ataque do jogador fez, para entrar junto da vitória se o golpe derrubar o inimigo
   let voz = null, vozPack = '', vozAntes = [], vozGen = 0, vozTocando = false;
@@ -54,6 +58,10 @@
   }
   const textosDoResultado = r => r.falas ? r.falas.map(f => f.texto) : r.texto ? [r.texto] : [];
   const partesDaCena = () => vzPartesCena(cenaAtual(), LV.L, ctxSaida());
+  // O que está na tela agora e deve ser narrado: a batida de viagem, a pergunta antes de sair ou a cena.
+  const falasDaTela = () => { const c = cenaAtual(), e = lvEtapa(c, LV.L); return e ? [e.texto] : LV.L.pergunta && c.sair ? [c.sair.pergunta] : partesDaCena() };
+  // A mesa espera: viagem em andamento, pergunta aberta ou coisa marcada esperando a reação do grupo.
+  const travado = () => !!(LV && (LV.L.etapa || LV.L.pergunta || lvImportante(LV.rot, LV.L)));
   async function carregarVoz(pk) {
     if (!pk || !pk.pack.livro || !pk.pack.livro.voz) { voz = null; vozPack = ''; return }
     if (vozPack === pk.pack.id && voz) return;
@@ -64,9 +72,9 @@
 
   // ── Abrir, continuar, fechar ──
   function iniciar(rot, L) {
-    LV = { rot, L }; quem = idDe(Math.min(state.active, state.players.length - 1)); aberto = false; aba = 'fazer'; pedido = null; resultado = null; ficha = -1; fimDaSessao = L.fim;
+    LV = { rot, L }; quem = idDe(Math.min(state.active, state.players.length - 1)); aberto = !!L.pergunta; aba = 'fazer'; pedido = null; resultado = null; ficha = -1; fimDaSessao = L.fim; ideiaAberta = false; perguntaRecusada = ''; msgIdeia = ''; inicios.clear();
     app.classList.add('lvOn'); entrarCena(); guardar(); render();
-    if (!voz) carregarVoz(pkAtual()).then(() => { if (voz && LV && LV.L === L) { falarVoz(fimDaSessao ? [] : partesDaCena()); render() } });
+    if (!voz) carregarVoz(pkAtual()).then(() => { if (voz && LV && LV.L === L) { falarVoz(fimDaSessao ? [] : falasDaTela()); render() } });
   }
   function pausar() {
     if (!LV) return; clearTimeout(timerSaida); pararVoz();
@@ -110,7 +118,7 @@
           const v = await openVoz(pk.pack.livro.voz.selado, i2.value); g2.disabled = false;
           if (!v) { m2.textContent = 'Palavra errada.'; i2.select(); return }
           try { await PKG.dbPut(chaveVoz(pk.pack.id), v) } catch (e) { notice('O navegador não deixou guardar a narração; ela fecha ao recarregar.') }
-          voz = v; vozPack = pk.pack.id; fechar(); notice('Narração ligada.'); if (LV) { falarVoz(partesDaCena()); render() }
+          voz = v; vozPack = pk.pack.id; fechar(); notice('Narração ligada.'); if (LV) { falarVoz(falasDaTela()); render() }
         }, 'pkGo');
         i2.onkeydown = e => { if (e.key === 'Enter') g2.click() };
         const r2 = mk('div', 'btns'); r2.append(g2); box.append(i2, m2, r2);
@@ -142,8 +150,8 @@
   // ── Cena: imagem, inimigo ──
   function entrarCena() {
     const cena = cenaAtual(), n = lvImagemN(cena), pk = pkAtual();
-    clearTimeout(timerSaida); fimDaSessao = LV.L.fim;
-    { const antes = vozAntes; vozAntes = []; falarVoz([...antes, ...(fimDaSessao ? [] : partesDaCena())]) }
+    clearTimeout(timerSaida); fimDaSessao = LV.L.fim; perguntaRecusada = ''; ideiaAberta = false; msgIdeia = '';
+    { const antes = vozAntes; vozAntes = []; falarVoz([...antes, ...(fimDaSessao ? [] : falasDaTela())]) }
     if (n && pk && pk.pack.cenas.some(c => c.n === n) && state.scene !== n) setScene(n);
     const e = state.enemy;
     if (cena.inimigo && !LV.L.combateFim) {
@@ -283,18 +291,53 @@
     mostrar({ texto: r.texto, linhas: aplicar(r.eventos) }); guardar(); render(); agendarSaida();
   }
   // ── Sair da cena ──
+  // Cena com "antes_de_sair": a saída (aberta sozinha ou pelo botão Seguir) primeiro faz a pergunta; só a opção que segue muda de lugar.
   function agendarSaida() {
     clearTimeout(timerSaida); const cena = cenaAtual(), s = lvSaida(cena, LV.L, ctxSaida());
     if (s.automatica && s.para) {
-      const tentar = () => { if (!LV || LV.L.cena !== cena.id || pedido) return; if (vozTocando) { timerSaida = setTimeout(tentar, 500); return } seguir() };
+      const tentar = () => {
+        if (!LV || LV.L.cena !== cena.id || pedido || travado()) return;
+        if (cena.sair && perguntaRecusada === cena.id) return;
+        if (vozTocando) { timerSaida = setTimeout(tentar, 500); return }
+        seguir();
+      };
       timerSaida = setTimeout(tentar, 2600);
     }
   }
+  function perguntar(cena, s) {
+    if (!lvAbrirPergunta(LV.rot, LV.L).ok) return;
+    const marca = 'saida_' + cena.id, falas = [];
+    if (s.texto && !lvTemMarca(LV.L, marca)) { LV.L.marcas.push(marca); mostrar({ texto: s.texto, linhas: [] }); falas.push(s.texto) }
+    falas.push(cena.sair.pergunta); aberto = true; ideiaAberta = false; msgIdeia = ''; pedido = null; ficha = -1; falarVoz(falas); guardar(); render();
+  }
+  const ABA_DA_OPCAO = id => /olhar|tocar|exam/.test(id) ? 'olhar' : /pip|pergunt|falar|conversa|assunt/.test(id) ? 'conversar' : 'fazer';
+  function escolherSaida(o) {
+    const r = lvSairEscolher(LV.rot, LV.L, o.id); if (!r.ok) return;
+    if (r.acao === 'ideia') { ideiaAberta = true; msgIdeia = ''; render(); return }
+    ideiaAberta = false; msgIdeia = ''; resultado = null; pedido = null; ficha = -1;
+    if (r.acao === 'ficar') { perguntaRecusada = LV.L.cena; aba = ABA_DA_OPCAO(o.id); aberto = true; pararVoz(); guardar(); render(); return }
+    perguntaRecusada = ''; aberto = false;
+    if (r.fim) { fimDaSessao = true; foeLivro && (state.enemy.on = false); renderEnemy(); pararVoz() } else entrarCena();
+    guardar(); render(); agendarSaida();
+  }
+  function anotarIdeia(texto) {
+    if (!lvIdeia(LV.L, LV.L.cena, texto).ok) { msgIdeia = 'Escreva a ideia.'; render(); return }
+    ideiaAberta = false; msgIdeia = 'Anotado para o mestre.'; guardar(); render();
+  }
   function seguir() {
-    clearTimeout(timerSaida); const cena = cenaAtual(), s = lvSaida(cena, LV.L, ctxSaida()); if (!s.para) return;
+    clearTimeout(timerSaida); const cena = cenaAtual(), s = lvSaida(cena, LV.L, ctxSaida()); if (!s.para && !cena.sair) return;
+    if (cena.sair) { perguntar(cena, s); return }
     const r = lvIr(LV.rot, LV.L, s.para); if (!r.ok) return;
     resultado = s.texto ? { texto: s.texto, linhas: [] } : null; pedido = null; ficha = -1; vozAntes = s.texto ? [s.texto] : [];
     if (r.fim) { fimDaSessao = true; foeLivro && (state.enemy.on = false); renderEnemy(); const a = vozAntes; vozAntes = []; falarVoz(a) } else entrarCena();
+    guardar(); render(); agendarSaida();
+  }
+  // Batida de viagem (partida, depois chegada, depois a cena) e a reação do grupo à coisa marcada da noite.
+  function continuarViagem() {
+    lvAvancar(LV.rot, LV.L); falarVoz(falasDaTela()); guardar(); render(); agendarSaida();
+  }
+  function reagiram() {
+    const i = lvImportante(LV.rot, LV.L); if (!i || !lvReagir(LV.rot, LV.L, i.id).ok) return;
     guardar(); render(); agendarSaida();
   }
 
@@ -361,29 +404,65 @@
     }
     sh.forEach(s => box.append(s));
   }
+  // Texto da cena com as palavras de ênfase em negrito. Revelação lenta (palavra por palavra) quando "lento"; senão só a ênfase aparece devagar.
+  // O relógio de cada texto fica guardado: um redesenho no meio da revelação continua de onde estava em vez de recomeçar.
+  const PASSO_LENTO = 190, ENFASE_ATRASO = 1100;
+  function pintarTexto(alvo, texto, enfase, lento, chave) {
+    if (!inicios.has(chave)) inicios.set(chave, Date.now());
+    const dec = Date.now() - inicios.get(chave); let n = 0;
+    String(texto).split(/\n\n+/).forEach(par => {
+      const p = mk('p');
+      for (const seg of lvEnfase(par, enfase)) {
+        const partes = lento ? seg.t.split(/(\s+)/) : [seg.t];
+        for (const w of partes) {
+          if (!w) continue;
+          if (!lento && !seg.e) { p.append(document.createTextNode(w)); continue }
+          if (/^\s+$/.test(w)) { p.append(document.createTextNode(w)); continue }
+          const sp = mk('span', (lento ? 'lvw' : '') + (seg.e ? ' lvE' : ''), w);
+          const atraso = lento ? n++ * PASSO_LENTO : ENFASE_ATRASO;
+          sp.style.animationDelay = (atraso - dec) + 'ms'; p.append(sp);
+        }
+      }
+      alvo.append(p);
+    });
+  }
   function desenharHistoria() {
     let h = $('lvHist'); if (!h) { h = mk('section'); h.id = 'lvHist'; app.append(h) }
-    h.replaceChildren(); if (!LV) { h.remove(); return }
-    const cena = cenaAtual(), idx = LV.rot.cenas.indexOf(cena) + 1;
-    const txt = fimDaSessao ? 'Fim da sessão ' + LV.rot.sessao + '.' : lvTexto(cena, LV.L, ctxSaida());
-    const kick = mk('div', 'lvk', fimDaSessao ? 'Sessão ' + LV.rot.sessao : `Cena ${idx} · Sessão ${LV.rot.sessao}`);
-    const corpo = mk('div', 'lvt'); String(txt).split(/\n\n+/).forEach(t => corpo.append(mk('p', '', t)));
-    h.append(kick, corpo);
-    if (resultado && !aberto) { const r = mk('div', 'lvr'); r.append(...blocoResultado(resultado)); h.append(r) }
-    const b = btn(aberto ? 'Fechar ◂' : 'Escolhas ▸', () => { aberto = !aberto; render() }, 'lvgo'); b.setAttribute('aria-expanded', String(aberto)); h.append(b);
-    if (fimDaSessao) { b.hidden = true; h.append(btn('Pausar o livro', pausar, 'lvgo')) }
+    h.replaceChildren(); h.classList.remove('longo'); if (!LV) { h.remove(); return }
+    const cena = cenaAtual(), idx = LV.rot.cenas.indexOf(cena) + 1, et = fimDaSessao ? null : lvEtapa(cena, LV.L), imp = fimDaSessao || et ? null : lvImportante(LV.rot, LV.L);
+    const corpo = mk('div', 'lvt');
+    let kick;
+    if (fimDaSessao) { kick = 'Sessão ' + LV.rot.sessao; String('Fim da sessão ' + LV.rot.sessao + '.').split(/\n\n+/).forEach(t => corpo.append(mk('p', '', t))) }
+    else if (et) {
+      kick = et.tipo === 'partida' ? 'A caminho' : (cena.lugar || cena.titulo);
+      corpo.classList.add('viagem'); pintarTexto(corpo, et.texto, [], false, `${cena.id}:${et.tipo}`);
+    } else {
+      kick = cena.lugar ? `${cena.lugar} · Sessão ${LV.rot.sessao}` : `Cena ${idx} · Sessão ${LV.rot.sessao}`;
+      const txt = lvTexto(cena, LV.L, ctxSaida()); pintarTexto(corpo, txt, cena.enfase, !!imp, `${cena.id}:texto`);
+      if (imp) corpo.classList.add('lento');
+      if (String(txt).length > 430) h.classList.add('longo');
+    }
+    h.append(mk('div', 'lvk', kick), corpo);
+    if (resultado && !aberto && !et && !imp) { const r = mk('div', 'lvr'); r.append(...blocoResultado(resultado)); h.append(r) }
+    if (et) h.append(btn('Continuar ▸', continuarViagem, 'lvgo lvviajar'));
+    else if (imp) { h.append(btn('Reagiram ▸', reagiram, 'lvgo lvreagir')); h.append(mk('div', 'lvdica', 'Esperem o grupo reagir antes de abrir as escolhas.')) }
+    else if (!fimDaSessao && LV.L.pergunta) { /* a pergunta fica aberta no pergaminho */ }
+    else {
+      const b = btn(aberto ? 'Fechar ◂' : 'Escolhas ▸', () => { aberto = !aberto; render() }, 'lvgo'); b.setAttribute('aria-expanded', String(aberto)); h.append(b);
+      if (fimDaSessao) { b.hidden = true; h.append(btn('Pausar o livro', pausar, 'lvgo')) }
+    }
     if (voz) h.append(controlesVoz());
   }
   function controlesVoz() {
     const g = mk('div', 'lvvoz'), t = btn('', () => {
       vozLigada = !vozLigada; try { localStorage.setItem('marzrpg.voz', vozLigada ? '1' : '0') } catch (e) {}
-      if (vozLigada) falarVoz(fimDaSessao ? [] : partesDaCena()); else pararVoz(); render();
+      if (vozLigada) falarVoz(fimDaSessao ? [] : falasDaTela()); else pararVoz(); render();
     }, 'lvvb');
     const ns = 'http://www.w3.org/2000/svg', sv = document.createElementNS(ns, 'svg'), us = document.createElementNS(ns, 'use');
     sv.setAttribute('class', 'ic'); sv.setAttribute('aria-hidden', 'true'); us.setAttribute('href', vozLigada ? '#i-sound' : '#i-mute'); sv.append(us); t.append(sv);
     t.setAttribute('aria-pressed', String(vozLigada)); t.setAttribute('aria-label', vozLigada ? 'Narração ligada. Tocar para desligar.' : 'Narração desligada. Tocar para ligar.'); t.title = 'Narração: ' + (vozLigada ? 'ligada' : 'desligada');
     g.append(t);
-    if (vozLigada && !fimDaSessao) g.append(btn('Ouvir de novo', () => falarVoz(resultado && !aberto ? textosDoResultado(resultado) : partesDaCena()), 'lvvb lvvt'));
+    if (vozLigada && !fimDaSessao) g.append(btn('Ouvir de novo', () => falarVoz(resultado && !aberto ? textosDoResultado(resultado) : falasDaTela()), 'lvvb lvvt'));
     return g;
   }
   function blocoResultado(r) {
@@ -435,14 +514,14 @@
   function paraFone() {
     if (!LV || fimDaSessao) return null;
     const cena = cenaAtual(), ids = state.players.map((p, i) => idDe(i)), b = lvfPublico(cena, LV.L, ids, lvmCtx(state.players));
-    const out = { cena: LV.L.cena, mom: b.mom, acoes: b.acoes, pedido: null, combate: null, res: null };
+    const preso = travado(), out = { cena: LV.L.cena, mom: preso ? [] : b.mom, acoes: preso ? [] : b.acoes, pedido: null, combate: null, res: null };
     if (pedido) { const d = descPedido(); out.pedido = { h: lvmIndice(state.players, pedido.heroi), t: d.t, s: d.s, n: pedido.n || 1, extra: !!pedido.extra || !!pedido.combate, tabela: !!pedido.tabela } }
     if (emCombate()) out.combate = { nome: state.enemy.name, hp: state.enemy.hp, max: state.enemy.max, acoes: lvmCombateAcoes(cena, LV.L, state.players).map(o => ({ id: o.id, rotulo: o.rotulo, basico: o.basico, h: o.heroi ? lvmIndice(state.players, o.heroi) : -1, pm: o.custo_pm, ok: o.disponivel, motivo: o.motivo })) };
     if (resultado && (resultado.nivel || resultado.calc)) out.res = { nivel: resultado.nivel || '', calc: resultado.calc || '' };
     return out;
   }
   function fone(i, a) {
-    if (!LV || fimDaSessao || (typeof rolling !== 'undefined' && rolling)) return;
+    if (!LV || fimDaSessao || travado() || (typeof rolling !== 'undefined' && rolling)) return;
     const cena = cenaAtual(), ids = state.players.map((p, k) => idDe(k)), r = lvfFone(cena, ids, i, a);
     if (!r.ok || state.players[i].hp <= 0) return;
     const meu = pedido && lvmIndice(state.players, pedido.heroi) === i;
@@ -521,10 +600,30 @@
     }
     return padrao !== troca;
   }
+  // A pergunta antes de sair do lugar: só a opção que segue muda o grupo de cena; as outras ficam; "outra ideia" abre uma caixa e a anota.
+  function perguntaAntesDeSair(cena) {
+    const box = mk('div', 'lvcorpo lvsair');
+    const topo = mk('div', 'lvtabs'), lado = btn('⇄', () => { troca = !troca; render() }, 'lvfecha lvlado'); lado.setAttribute('aria-label', 'Trocar o pergaminho de lado'); lado.title = 'Trocar de lado';
+    topo.append(mk('div', 'lvsair-k', 'Antes de sair'), lado);
+    if (resultado) { const r = mk('div', 'lvr'); r.append(...blocoResultado(resultado)); box.append(r) }   // ex.: "a porta se abriu", dito uma vez antes da pergunta
+    box.append(topo, mk('p', 'lvsair-p', cena.sair.pergunta));
+    const lista = mk('div', 'lvl');
+    for (const o of cena.sair.opcoes) { const b = btn('', () => escolherSaida(o), 'lvac' + (o.vai_para ? ' lvsegue' : '')); b.append(mk('span', 'lvac-r', o.rotulo)); lista.append(b) }
+    box.append(lista);
+    if (ideiaAberta) {
+      const caixa = mk('div', 'lvideia'), t = mk('textarea'); t.rows = 3; t.maxLength = 300; t.placeholder = 'A ideia do grupo, em poucas palavras'; t.setAttribute('aria-label', 'Outra ideia, para o mestre');
+      const ok = btn('Anotar para o mestre', () => anotarIdeia(t.value), 'lvgo'), nao = btn('Voltar', () => { ideiaAberta = false; render() }, 'lvc');
+      const row = mk('div', 'btns'); row.append(ok, nao); caixa.append(t, row); box.append(caixa); setTimeout(() => t.focus(), 30);
+    }
+    if (msgIdeia) box.append(mk('p', 'lvdica', msgIdeia));
+    return box;
+  }
   function desenharPainel() {
     let pn = $('lvPainel'); if (!pn) { pn = mk('aside', 'pp'); pn.id = 'lvPainel'; app.append(pn) }
-    pn.replaceChildren(); if (!LV || !aberto) { pn.hidden = true; app.classList.remove('lvPainelDir'); return } pn.hidden = false; pn.classList.toggle('troca', troca); const esq = painelEsq(); pn.classList.toggle('pl', esq); app.classList.toggle('lvPainelDir', !esq);
-    const cena = cenaAtual(), tabs = mk('div', 'lvtabs'); tabs.setAttribute('role', 'tablist');
+    pn.replaceChildren(); if (!LV || !(aberto || LV.L.pergunta) || LV.L.etapa || (!LV.L.pergunta && lvImportante(LV.rot, LV.L))) { pn.hidden = true; app.classList.remove('lvPainelDir'); return } pn.hidden = false; pn.classList.toggle('troca', troca); const esq = painelEsq(); pn.classList.toggle('pl', esq); app.classList.toggle('lvPainelDir', !esq);
+    const cena = cenaAtual();
+    if (LV.L.pergunta && cena.sair) { pn.append(perguntaAntesDeSair(cena)); return }
+    const tabs = mk('div', 'lvtabs'); tabs.setAttribute('role', 'tablist');
     if (aba === 'combate' && !emCombate()) aba = 'fazer';
     for (const [k, t] of [...(emCombate() ? [['combate', 'Combate']] : []), ['fazer', 'Fazer'], ['conversar', 'Conversar'], ['olhar', 'Olhar']]) {
       const b = btn(t, () => { aba = k; render() }, 'lvtab' + (aba === k ? ' on' : '')); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(aba === k)); tabs.append(b);
@@ -549,7 +648,7 @@
   const baseSheets = renderSheets; renderSheets = function () { baseSheets(); if (LV) desenharHerois() };
   const baseFoe = renderEnemy; renderEnemy = function () { baseFoe(); if (LV) vitoria() };
   const baseSug = suggestEnemy; suggestEnemy = function (n) { if (!LV) baseSug(n) };   // com o livro aberto, o inimigo vem do roteiro
-  document.addEventListener('keydown', e => { if (!LV || e.key !== 'Escape') return; if (ficha >= 0) { ficha = -1; render() } else if (aberto && !$('modal').open) { aberto = false; render() } });
+  document.addEventListener('keydown', e => { if (!LV || e.key !== 'Escape') return; if (ficha >= 0) { ficha = -1; render() } else if (aberto && !$('modal').open && !LV.L.pergunta) { aberto = false; render() } });
 
   // ── Menu ──
   const nc = $('newCampaign'), bLivro = document.createElement('button'); bLivro.id = 'livroBtn'; bLivro.textContent = 'Livro da sessão'; bLivro.title = 'Abre o livro-jogo da sessão (a palavra da sessão destrava)'; bLivro.onclick = dialogo;
@@ -582,6 +681,21 @@
   .lvt p{margin:5px 0 0;font:600 30px/1.26 Grenze,serif;color:#fdf3dc;text-shadow:0 2px 8px #000,0 0 18px #000a}
   .lvgo{pointer-events:auto;font:700 27px Grenze,serif;padding:10px 26px;border-radius:999px;border:1px solid #7a5418;color:#2a1a0a;background:linear-gradient(180deg,#f6dc94,#d9a93f);box-shadow:0 0 0 2px #0b1128,0 6px 16px #000b;min-height:54px}
   .lvgo:hover:not(:disabled){filter:brightness(1.07)}
+  #app.lvOn #lvHist.longo{height:auto;min-height:330px;padding-left:300px;padding-right:300px}#lvHist.longo .lvt{max-height:270px}#lvHist.longo .lvt p{font-size:26px;line-height:1.24}
+  #app.lvOn.lvFita #lvHist.longo{height:auto;min-height:420px}
+  .lvt.viagem p{font:italic 600 36px/1.3 Grenze,serif}
+  .lvt p{padding-bottom:4px}   /* as palavras em span passam 3px da linha; sem isso a caixa ganha barra de rolagem à toa */
+  .lvw{opacity:0;animation:lvw .9s ease-out both}@keyframes lvw{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
+  .lvE{font-weight:800;color:#ffe9a0;text-shadow:0 2px 8px #000,0 0 16px #e2bd6acc;animation:lvE 2.2s ease-out both}
+  .lvt:not(.lento) .lvE{animation-name:lvEin}
+  @keyframes lvE{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
+  @keyframes lvEin{from{font-weight:600;color:#fdf3dc;text-shadow:0 2px 8px #000}}
+  @media (prefers-reduced-motion:reduce){.lvw,.lvE{animation:none!important;opacity:1!important;filter:none!important}}
+  .lvdica{position:absolute;right:48px;bottom:16px;font:italic 600 21px Grenze,serif;color:#e2bd6a;text-shadow:0 2px 6px #000;pointer-events:none}
+  .lvsair-k{font:700 20px Grenze,serif;letter-spacing:.2em;text-transform:uppercase;color:#7a4a08}
+  .lvsair-p{margin:6px 0 12px;font:700 28px/1.25 Grenze,serif;color:#2a1a0a}
+  .lvsegue .lvac-r{font-weight:800}
+  .lvideia{margin-top:12px}.lvideia textarea{width:100%;box-sizing:border-box;font:600 24px/1.25 Grenze,serif;padding:8px 12px;border-radius:10px;border:1px solid #8a6a3a;background:#fff8e6;color:#2a1a0a;resize:none}
   #lvHist>.lvgo{position:absolute;right:48px;bottom:56px}
   #lvHist .lvr{pointer-events:auto;margin:8px 0 0;max-width:1100px}
   .lvr{color:#fdf3dc;text-shadow:0 2px 6px #000}
