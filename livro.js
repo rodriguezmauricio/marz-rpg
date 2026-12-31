@@ -3,6 +3,7 @@
 // Os dados são sempre rolados por quem joga (botão na tela, ou o número do dado físico) e entram aqui como número.
 // O roteiro vem selado dentro do arquivo da campanha (campanha-pack.js) e nunca fica legível no repositório.
 const LV_LIMITES = { cenas: 40, texto: 3000, lista: 40 };
+const LV_IDEIAS = 30;
 const LV_ATTRS = ['F', 'H', 'R', 'A', 'PdF'];
 const lvTxt = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 const lvInt = (v, a, b, d = a) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d };
@@ -58,6 +59,12 @@ function lvAcaoNorm(a) {
   if (lvObj(a.resultado)) out.resultado = lvResultado(a.resultado);
   return out;
 }
+// Pergunta antes de sair do lugar: só a opção com vai_para muda o grupo de cena; as outras ficam na cena; "ideia" abre o campo livre.
+function lvSairNorm(a) {
+  if (!lvObj(a)) return null;
+  const opcoes = lvArr(a.opcoes, o => lvObj(o) && lvId(o.id) ? { id: o.id, rotulo: lvTxt(o.rotulo, 100), vai_para: lvId(o.vai_para), ideia: o.ideia === true || o.id === 'ideia' } : null);
+  return opcoes.length ? { pergunta: lvTxt(a.pergunta, 400), opcoes } : null;
+}
 function lvCenaNorm(c) {
   if (!lvObj(c) || !lvId(c.id)) return null;
   const sai = lvObj(c.regra_de_saida) ? c.regra_de_saida : lvObj(c.saida) ? c.saida : {};
@@ -68,6 +75,8 @@ function lvCenaNorm(c) {
   const rc = lvObj(c.resultado_do_combate) && lvObj(c.resultado_do_combate.vitoria_por_dano) ? lvResultado(c.resultado_do_combate.vitoria_por_dano) : null;
   return {
     id: c.id, titulo: lvTxt(c.titulo, 80), imagem: lvTxt(c.imagem, 40), texto: lvTxt(c.texto, LV_LIMITES.texto),
+    lugar: lvTxt(c.lugar, 80), partida: lvTxt(c.partida, 600), chegada: lvTxt(c.chegada, 600), enfase: lvArr(c.enfase, e => typeof e === 'string' && e.trim() ? lvTxt(e, 200) : null),
+    sair: lvSairNorm(c.antes_de_sair),
     texto_se: lvArr(c.texto_se, t => lvObj(t) && lvCondNorm(t.se) ? { se: lvCondNorm(t.se), texto: lvTxt(t.texto, LV_LIMITES.texto) } : null),
     tocaveis: lvArr(c.tocaveis, t => lvObj(t) && lvId(t.id) ? { id: t.id, rotulo: lvTxt(t.rotulo, 80), texto: lvTxt(t.texto, LV_LIMITES.texto), efeitos: lvEfeitos(t.efeitos) } : null),
     assuntos: lvArr(c.assuntos, s => lvObj(s) && lvId(s.id) ? {
@@ -91,21 +100,34 @@ function lvValido(raw) {
   if (ids.size !== cenas.length) return null;
   const fim = lvObj(raw.fim_da_sessao) ? { id: lvId(raw.fim_da_sessao.id) || 'fim', resumo: lvTxt(raw.fim_da_sessao.resumo_para_proxima_vez, 1500), proxima: lvId(raw.fim_da_sessao.proxima) } : { id: 'fim', resumo: '', proxima: '' };
   if (cenas.some(c => c.vai_para && !ids.has(c.vai_para) && c.vai_para !== fim.id)) return null;
+  if (cenas.some(c => c.sair && c.sair.opcoes.some(o => o.vai_para && !ids.has(o.vai_para) && o.vai_para !== fim.id))) return null;
+  // Coisas marcadas da noite: "descricao_longa" pode apontar para o texto de uma cena ("c1.texto") ou ser o próprio texto.
+  const importantes = lvArr(raw.importantes_da_noite, i => {
+    if (!lvObj(i) || !lvId(i.id) || !ids.has(i.onde)) return null;
+    const ponteiro = /^([\w-]{1,40})\.texto$/.exec(typeof i.descricao_longa === 'string' ? i.descricao_longa : ''), alvo = ponteiro && cenas.find(c => c.id === ponteiro[1]);
+    const texto = alvo ? alvo.texto : lvTxt(i.descricao_longa, LV_LIMITES.texto);
+    return texto ? { id: i.id, tipo: lvTxt(i.tipo, 20), onde: i.onde, texto, volta_depois: lvTxt(i.volta_depois, 300) } : null;
+  });
   const tabelas = {};
   if (lvObj(raw.tabelas)) for (const k of Object.keys(raw.tabelas).slice(0, 8)) if (lvId(k) && Array.isArray(raw.tabelas[k]))
     tabelas[k] = raw.tabelas[k].slice(0, 20).map(r => lvObj(r) ? { dado: lvInt(r.dado, 1, 20), nome: lvTxt(r.nome, 40), efeito: lvTxt(r.efeito, 300) } : null).filter(Boolean);
-  return { id: lvId(raw.id) || 'sessao', titulo: lvTxt(raw.titulo, 80), sessao: lvInt(raw.sessao, 1, 99, 1), marcas_iniciais: lvArr(raw.marcas_iniciais, m => typeof m === 'string' ? lvTxt(m, 60) : null), cenas, fim, tabelas };
+  return { id: lvId(raw.id) || 'sessao', titulo: lvTxt(raw.titulo, 80), sessao: lvInt(raw.sessao, 1, 99, 1), marcas_iniciais: lvArr(raw.marcas_iniciais, m => typeof m === 'string' ? lvTxt(m, 60) : null), cenas, fim, tabelas, importantes };
 }
 
 // ───────── Estado ─────────
 // marcas: do grupo; mh: marcas por herói {heroi:[marca]}; inv: itens {heroi:[item]}; uma: efeitos "uma vez" já usados;
 // feitos: ações resolvidas por cena; mom: escolhas dos momentos por cena; combateFim: o combate desta cena acabou.
-const lvNovo = rot => ({ id: rot.id, cena: rot.cenas[0].id, marcas: rot.marcas_iniciais.slice(), mh: {}, inv: {}, uma: {}, feitos: {}, mom: {}, bonus: {}, combateFim: false, fim: false });
+const lvNovo = rot => ({ id: rot.id, cena: rot.cenas[0].id, marcas: rot.marcas_iniciais.slice(), mh: {}, inv: {}, uma: {}, feitos: {}, mom: {}, bonus: {}, combateFim: false, fim: false, etapa: '', pergunta: false, imp: {}, ideias: [] });
 function lvLimpo(raw, rot) {
   if (!lvObj(raw) || raw.id !== rot.id) return lvNovo(rot);
   const L = lvNovo(rot), strs = (v, n = 80) => (Array.isArray(v) ? v : []).slice(0, 200).filter(x => typeof x === 'string').map(x => x.slice(0, n));
   if (rot.cenas.some(c => c.id === raw.cena)) L.cena = raw.cena;
   L.marcas = strs(raw.marcas, 60); L.fim = raw.fim === true; L.combateFim = raw.combateFim === true;
+  const ce = lvCena(rot, L.cena);   // a batida e a pergunta só valem se a cena tem mesmo o que mostrar
+  L.etapa = (raw.etapa === 'partida' && ce.partida) || (raw.etapa === 'chegada' && ce.chegada) ? raw.etapa : '';
+  L.pergunta = raw.pergunta === true && !!ce.sair && !L.fim;
+  for (const k of Object.keys(lvObj(raw.imp) ? raw.imp : {}).slice(0, 20)) if (lvId(k) && raw.imp[k] === true) L.imp[k] = true;
+  L.ideias = (Array.isArray(raw.ideias) ? raw.ideias : []).slice(-LV_IDEIAS).map(i => lvObj(i) && lvId(i.cena) && typeof i.texto === 'string' && i.texto.trim() ? { cena: i.cena, texto: i.texto.trim().slice(0, 300) } : null).filter(Boolean);
   for (const k of Object.keys(lvObj(raw.mh) ? raw.mh : {}).slice(0, 8)) if (lvId(k)) L.mh[k] = strs(raw.mh[k], 60);
   for (const k of Object.keys(lvObj(raw.inv) ? raw.inv : {}).slice(0, 8)) if (lvId(k)) L.inv[k] = strs(raw.inv[k], 60);
   for (const k of Object.keys(lvObj(raw.uma) ? raw.uma : {}).slice(0, 100)) if (raw.uma[k] === true) L.uma[lvTxt(k, 120)] = true;
@@ -262,7 +284,57 @@ function lvSaida(cena, L, ctx = {}) {
 function lvIr(rot, L, para) {
   if (para === rot.fim.id) { L.fim = true; return { ok: true, fim: true } }
   if (!lvCena(rot, para)) return { ok: false, erro: 'Cena desconhecida' };
-  L.cena = para; L.combateFim = false; L.bonus = {}; return { ok: true, fim: false };
+  const nova = lvCena(rot, para);
+  L.cena = para; L.combateFim = false; L.bonus = {}; L.pergunta = false; L.etapa = nova.partida ? 'partida' : nova.chegada ? 'chegada' : ''; return { ok: true, fim: false };
+}
+// ── Batidas do livro v2: viagem, ênfase, coisas marcadas e a pergunta antes de sair ──
+// Trechos de ênfase dentro do texto, na ordem. Cada vez que aparece, marca. Um trecho dentro de outro não parte o texto.
+function lvEnfase(texto, lista) {
+  const t = typeof texto === 'string' ? texto : ''; if (!t) return [];
+  const ach = [];
+  for (const e of Array.isArray(lista) ? lista : []) if (typeof e === 'string' && e) for (let i = t.indexOf(e); i >= 0; i = t.indexOf(e, i + e.length)) ach.push([i, i + e.length]);
+  ach.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const ok = []; let fimAnt = 0;
+  for (const [a, b] of ach) if (a >= fimAnt) { ok.push([a, b]); fimAnt = b }
+  const out = []; let pos = 0;
+  for (const [a, b] of ok) { if (a > pos) out.push({ t: t.slice(pos, a) }); out.push({ t: t.slice(a, b), e: true }); pos = b }
+  if (pos < t.length) out.push({ t: t.slice(pos) });
+  return out;
+}
+// A batida de viagem que está na tela: "partida" (vocês saem de...) e depois "chegada" (vocês chegaram em...).
+function lvEtapa(cena, L) {
+  if (L.etapa === 'partida' && cena.partida) return { tipo: 'partida', texto: cena.partida };
+  if (L.etapa === 'chegada' && cena.chegada) return { tipo: 'chegada', texto: cena.chegada };
+  return null;
+}
+function lvAvancar(rot, L) {
+  const cena = lvCena(rot, L.cena);
+  L.etapa = L.etapa === 'partida' && cena && cena.chegada ? 'chegada' : '';
+  return L.etapa;
+}
+// Coisa marcada da noite que chegou nesta cena e ainda espera a reação do grupo (só depois da viagem).
+const lvImportante = (rot, L) => L.etapa ? null : rot.importantes.find(i => i.onde === L.cena && !L.imp[i.id]) || null;
+function lvReagir(rot, L, id) {
+  const i = lvImportante(rot, L); if (!i || i.id !== id) return { ok: false, erro: 'Nada marcado esperando' };
+  L.imp[id] = true; if (!L.marcas.includes('importante_' + id)) L.marcas.push('importante_' + id);
+  return { ok: true };
+}
+const lvPergunta = cena => cena && cena.sair || null;
+function lvAbrirPergunta(rot, L) {
+  const cena = lvCena(rot, L.cena); if (!cena || !cena.sair || L.fim) return { ok: false, erro: 'Esta cena não tem pergunta' };
+  L.pergunta = true; return { ok: true };
+}
+function lvSairEscolher(rot, L, opcaoId) {
+  const cena = lvCena(rot, L.cena), o = L.pergunta && cena && cena.sair && cena.sair.opcoes.find(x => x.id === opcaoId);
+  if (!o) return { ok: false, erro: 'Opção desconhecida' };
+  if (o.ideia) return { ok: true, acao: 'ideia' };
+  if (o.vai_para) { const r = lvIr(rot, L, o.vai_para); return r.ok ? { ok: true, acao: 'ir', fim: r.fim } : r }
+  L.pergunta = false; return { ok: true, acao: 'ficar', id: o.id };
+}
+// Ideia livre do grupo para o mestre: guardada na mesa até existir o canal com o mestre.
+function lvIdeia(L, cenaId, texto) {
+  const t = typeof texto === 'string' ? texto.trim().slice(0, 300) : ''; if (!t || !lvId(cenaId)) return { ok: false };
+  L.ideias.push({ cena: cenaId, texto: t }); while (L.ideias.length > LV_IDEIAS) L.ideias.shift(); return { ok: true };
 }
 // Vê qual cena do livro mostra qual imagem do arquivo: "cena-05" -> cena 5 do arquivo da campanha.
 const lvImagemN = cena => { const m = /(\d+)$/.exec(cena.imagem || ''); return m ? +m[1] : 0 };
