@@ -417,6 +417,15 @@ function lvmLayout(ancoras, players) {
   }
   return pos.length ? { modo: 'corpo', pos, fora } : { modo: 'fita', pos: [], fora: [] };
 }
+// Livros da campanha (uma sessão por livro): o "livro" do arquivo é a sessão 1 e "livros" são as outras. Cada um tem a chave dele no navegador
+// (a sessão 1 mantém a chave antiga) e, se tiver, a narração selada. Recebe o arquivo já validado.
+function lvmLivros(pack) {
+  if (!pack || typeof pack !== 'object') return [];
+  const out = [], item = (n, l, sufixo) => ({ n, selado: l.selado, vozSel: l.voz ? l.voz.selado : null, chL: 'livro:' + pack.id + sufixo, chV: 'voz:' + pack.id + sufixo });
+  if (pack.livro) out.push(item(1, pack.livro, ''));
+  for (const l of Array.isArray(pack.livros) ? pack.livros : []) out.push(item(l.sessao, l, ':' + l.sessao));
+  return out;
+}
 // ───────── Celular ─────────
 // O que o celular de cada herói vê do livro: os momentos que faltam e as ações da cena (só o rótulo, nunca o texto nem os efeitos).
 // ids: ids dos heróis na ordem da mesa; ctx igual ao de lvAcoes ({ herois, pm }). h = índice do herói dono, -1 = qualquer um.

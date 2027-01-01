@@ -41,15 +41,22 @@ function packValidate(raw){
       Object.assign(out,{attrs:a,hp:cur(h.pv),mp:cur(h.pm),lv:packNum(h.nivel??1,1,99),ficha:fichaValida(h)})}
     return out});
   // Roteiro do livro-jogo (opcional): só entra selado, com uma palavra da sessão. Às claras o arquivo é recusado.
-  let livro=null;
-  if(raw.livro!==undefined&&raw.livro!==null){
-    const s=raw.livro&&raw.livro.selado;
-    if(!s||typeof s!=='object'||![s.sal,s.iv,s.dados].every(x=>typeof x==='string'&&x.length>0&&x.length<12e6&&B64.test(x)))bad();
-    const sel=o=>o&&typeof o==='object'&&[o.sal,o.iv,o.dados].every(x=>typeof x==='string'&&x.length>0&&x.length<12e6&&B64.test(x))?{sal:o.sal,iv:o.iv,dados:o.dados}:null;
+  const sel=o=>o&&typeof o==='object'&&[o.sal,o.iv,o.dados].every(x=>typeof x==='string'&&x.length>0&&x.length<12e6&&B64.test(x))?{sal:o.sal,iv:o.iv,dados:o.dados}:null;
+  const umLivro=l=>{
+    const s=sel(l&&l.selado);if(!s)bad();
     // Narração (opcional): também só selada, com a mesma palavra do livro.
-    let voz=null;if(raw.livro.voz!==undefined&&raw.livro.voz!==null){const v=sel(raw.livro.voz.selado);if(!v)bad();voz={selado:v}}
-    livro={selado:{sal:s.sal,iv:s.iv,dados:s.dados},voz}}
-  return {id,nome:packText(raw.nome,100),cenas,herois,livro}}
+    let voz=null;if(l.voz!==undefined&&l.voz!==null){const v=sel(l.voz.selado);if(!v)bad();voz={selado:v}}
+    return {selado:s,voz}};
+  let livro=null;
+  if(raw.livro!==undefined&&raw.livro!==null)livro=umLivro(raw.livro);
+  // Outras sessões (2 em diante), cada uma selada com a sua própria palavra. A sessão 1 é o "livro".
+  const livros=[];
+  if(raw.livros!==undefined&&raw.livros!==null){
+    if(!Array.isArray(raw.livros)||raw.livros.length>8)bad();
+    for(const l of raw.livros){
+      const n=l&&l.sessao;if(!Number.isInteger(n)||n<2||n>99||livros.some(x=>x.sessao===n))bad();
+      livros.push({sessao:n,...umLivro(l)})}}
+  return {id,nome:packText(raw.nome,100),cenas,herois,livro,livros}}
 async function sealKey(phrase,sal,usage){
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(normWord(phrase)),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt:sal,iterations:PBKDF2_ROUNDS,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,usage)}
