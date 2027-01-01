@@ -75,6 +75,7 @@ function lvCenaNorm(c) {
   const rc = lvObj(c.resultado_do_combate) && lvObj(c.resultado_do_combate.vitoria_por_dano) ? lvResultado(c.resultado_do_combate.vitoria_por_dano) : null;
   return {
     id: c.id, titulo: lvTxt(c.titulo, 80), imagem: lvTxt(c.imagem, 40), texto: lvTxt(c.texto, LV_LIMITES.texto),
+    objetivo: lvTxt(c.objetivo, 200), fatos: lvArr(c.fatos, f => typeof f === 'string' && f.trim() ? lvTxt(f.trim(), 160) : null).slice(0, 12),
     lugar: lvTxt(c.lugar, 80), partida: lvTxt(c.partida, 600), chegada: lvTxt(c.chegada, 600), enfase: lvArr(c.enfase, e => typeof e === 'string' && e.trim() ? lvTxt(e, 200) : null),
     sair: lvSairNorm(c.antes_de_sair),
     texto_se: lvArr(c.texto_se, t => lvObj(t) && lvCondNorm(t.se) ? { se: lvCondNorm(t.se), texto: lvTxt(t.texto, LV_LIMITES.texto) } : null),
@@ -111,18 +112,20 @@ function lvValido(raw) {
   const tabelas = {};
   if (lvObj(raw.tabelas)) for (const k of Object.keys(raw.tabelas).slice(0, 8)) if (lvId(k) && Array.isArray(raw.tabelas[k]))
     tabelas[k] = raw.tabelas[k].slice(0, 20).map(r => lvObj(r) ? { dado: lvInt(r.dado, 1, 20), nome: lvTxt(r.nome, 40), efeito: lvTxt(r.efeito, 300) } : null).filter(Boolean);
-  return { id: lvId(raw.id) || 'sessao', titulo: lvTxt(raw.titulo, 80), sessao: lvInt(raw.sessao, 1, 99, 1), marcas_iniciais: lvArr(raw.marcas_iniciais, m => typeof m === 'string' ? lvTxt(m, 60) : null), cenas, fim, tabelas, importantes };
+  return { id: lvId(raw.id) || 'sessao', titulo: lvTxt(raw.titulo, 80), sessao: lvInt(raw.sessao, 1, 99, 1), objetivo: lvTxt(raw.objetivo, 200), marcas_iniciais: lvArr(raw.marcas_iniciais, m => typeof m === 'string' ? lvTxt(m, 60) : null), cenas, fim, tabelas, importantes };
 }
 
 // ───────── Estado ─────────
 // marcas: do grupo; mh: marcas por herói {heroi:[marca]}; inv: itens {heroi:[item]}; uma: efeitos "uma vez" já usados;
 // feitos: ações resolvidas por cena; mom: escolhas dos momentos por cena; combateFim: o combate desta cena acabou.
-const lvNovo = rot => ({ id: rot.id, cena: rot.cenas[0].id, marcas: rot.marcas_iniciais.slice(), mh: {}, inv: {}, uma: {}, feitos: {}, mom: {}, bonus: {}, combateFim: false, fim: false, etapa: '', pergunta: false, imp: {}, ideias: [] });
+const lvNovo = rot => ({ id: rot.id, cena: rot.cenas[0].id, marcas: rot.marcas_iniciais.slice(), mh: {}, inv: {}, uma: {}, feitos: {}, mom: {}, bonus: {}, combateFim: false, fim: false, etapa: '', pergunta: false, imp: {}, ideias: [], vistas: [rot.cenas[0].id] });
 function lvLimpo(raw, rot) {
   if (!lvObj(raw) || raw.id !== rot.id) return lvNovo(rot);
   const L = lvNovo(rot), strs = (v, n = 80) => (Array.isArray(v) ? v : []).slice(0, 200).filter(x => typeof x === 'string').map(x => x.slice(0, n));
   if (rot.cenas.some(c => c.id === raw.cena)) L.cena = raw.cena;
   L.marcas = strs(raw.marcas, 60); L.fim = raw.fim === true; L.combateFim = raw.combateFim === true;
+  L.vistas = [rot.cenas[0].id]; if (L.cena !== rot.cenas[0].id) L.vistas.push(L.cena);
+  for (const v of Array.isArray(raw.vistas) ? raw.vistas.slice(0, LV_LIMITES.cenas) : []) if (typeof v === 'string' && lvCena(rot, v) && !L.vistas.includes(v)) L.vistas.push(v);
   const ce = lvCena(rot, L.cena);   // a batida e a pergunta só valem se a cena tem mesmo o que mostrar
   L.etapa = (raw.etapa === 'partida' && ce.partida) || (raw.etapa === 'chegada' && ce.chegada) ? raw.etapa : '';
   L.pergunta = raw.pergunta === true && !!ce.sair && !L.fim;
@@ -138,6 +141,18 @@ function lvLimpo(raw, rot) {
   return L;
 }
 const lvCena = (rot, id) => rot.cenas.find(c => c.id === id) || null;
+// Objetivo sempre na tela (regra de 31 dez): o da sessao, ate uma cena ja vista trocar; vale o da ultima cena vista que trocou. Sem objetivo no roteiro = vazio.
+function lvObjetivo(rot, L) {
+  let o = rot.objetivo || '';
+  for (const id of (L && L.vistas) || []) { const c = lvCena(rot, id); if (c && c.objetivo) o = c.objetivo }
+  return o;
+}
+// Fatos que os jogadores podem abrir: so os das cenas ja vistas, na ordem, sem repetir. Nunca de uma cena que ainda nao veio.
+function lvFatos(rot, L) {
+  const out = [];
+  for (const id of (L && L.vistas) || []) { const c = lvCena(rot, id); if (c) for (const f of c.fatos) if (!out.includes(f)) out.push(f) }
+  return out;
+}
 const lvTemMarca = (L, m) => L.marcas.includes(m);
 const lvTemMH = (L, heroi, m) => (L.mh[heroi] || []).includes(m);
 const lvTemItem = (L, item, heroi) => heroi ? (L.inv[heroi] || []).includes(item) : Object.values(L.inv).some(l => l.includes(item));
@@ -285,6 +300,8 @@ function lvIr(rot, L, para) {
   if (para === rot.fim.id) { L.fim = true; return { ok: true, fim: true } }
   if (!lvCena(rot, para)) return { ok: false, erro: 'Cena desconhecida' };
   const nova = lvCena(rot, para);
+  if (!Array.isArray(L.vistas)) L.vistas = [rot.cenas[0].id];
+  if (!L.vistas.includes(para)) L.vistas.push(para);
   L.cena = para; L.combateFim = false; L.bonus = {}; L.pergunta = false; L.etapa = nova.partida ? 'partida' : nova.chegada ? 'chegada' : ''; return { ok: true, fim: false };
 }
 // ── Batidas do livro v2: viagem, ênfase, coisas marcadas e a pergunta antes de sair ──

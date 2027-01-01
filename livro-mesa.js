@@ -9,6 +9,7 @@
   let LV = null;                 // { rot, L } do livro aberto
   let quem = '';                 // herói que faz a ação (id do roteiro)
   let aberto = false;            // pergaminho de escolhas aberto
+  let fatosAberto = false;       // lista de fatos aberta (so o que ja e verdade)
   let aba = 'fazer';
   let pedido = null;             // teste esperando o dado: { a, heroi, att, dif, extra, n, ajuda } ou { tabela, heroi }
   let resultado = null;          // último resultado mostrado: { nivel, calc, texto, linhas, falas }
@@ -316,7 +317,7 @@
     if (r.acao === 'ideia') { ideiaAberta = true; msgIdeia = ''; render(); return }
     ideiaAberta = false; msgIdeia = ''; resultado = null; pedido = null; ficha = -1;
     if (r.acao === 'ficar') { perguntaRecusada = LV.L.cena; aba = ABA_DA_OPCAO(o.id); aberto = true; pararVoz(); guardar(); render(); return }
-    perguntaRecusada = ''; aberto = false;
+    perguntaRecusada = ''; aberto = false; fatosAberto = false;
     if (r.fim) { fimDaSessao = true; foeLivro && (state.enemy.on = false); renderEnemy(); pararVoz() } else entrarCena();
     guardar(); render(); agendarSaida();
   }
@@ -442,6 +443,8 @@
       if (imp) corpo.classList.add('lento');
       if (String(txt).length > 430) h.classList.add('longo');
     }
+    const obj = fimDaSessao ? '' : lvObjetivo(LV.rot, LV.L);   // objetivo sempre no mesmo lugar, ate o fim (regra de 31 dez)
+    if (obj) h.append(mk('div', 'lvobj', 'Objetivo: ' + obj));
     h.append(mk('div', 'lvk', kick), corpo);
     if (resultado && !aberto && !et && !imp) { const r = mk('div', 'lvr'); r.append(...blocoResultado(resultado)); h.append(r) }
     if (et) h.append(btn('Continuar ▸', continuarViagem, 'lvgo lvviajar'));
@@ -451,6 +454,9 @@
       const b = btn(aberto ? 'Fechar ◂' : 'Escolhas ▸', () => { aberto = !aberto; render() }, 'lvgo'); b.setAttribute('aria-expanded', String(aberto)); h.append(b);
       if (fimDaSessao) { b.hidden = true; h.append(btn('Pausar o livro', pausar, 'lvgo')) }
     }
+    const fatos = lvFatos(LV.rot, LV.L);
+    if (fatos.length && !fimDaSessao) { const fb = btn(fatosAberto ? 'Fatos ◂' : 'Fatos ▸', () => { fatosAberto = !fatosAberto; render() }, 'lvfatosb'); fb.setAttribute('aria-expanded', String(fatosAberto)); h.append(fb) }
+    if (fatosAberto && fatos.length && !fimDaSessao) { const lp = mk('aside', 'lvfatos'); lp.setAttribute('aria-label', 'Fatos'); lp.append(mk('div', 'lvk', 'O que é verdade até agora')); const ul = mk('ul'); fatos.forEach(f => ul.append(mk('li', '', f))); lp.append(ul); h.append(lp) }
     if (voz) h.append(controlesVoz());
   }
   function controlesVoz() {
@@ -676,6 +682,10 @@
   #app.lvOn.combate.lvPainelDir #histBox{visibility:hidden}   /* o pergaminho já mostra o resultado; os Rolamentos seguem no menu */
   #app.lvOn.combate #lvPainel{top:270px;max-height:780px}
   #app.lvOn #heroDock .mini{font-size:22px;padding:8px 14px;border-radius:10px}
+  .lvobj{position:fixed;top:102px;left:50%;transform:translateX(-50%);z-index:9;width:min(760px,42vw);box-sizing:border-box;font:700 24px/1.2 Grenze,serif;color:#f3e7c4;background:#050a1cd9;border-left:4px solid #e2bd6a;padding:8px 16px;text-shadow:0 2px 6px #000;pointer-events:none}
+  #lvHist>.lvfatosb{position:fixed;top:104px;right:calc(50% + min(380px,21vw) + 12px);z-index:9;pointer-events:auto;font:700 22px Grenze,serif;padding:8px 18px;border-radius:999px;border:1px solid #7a5418;color:#2a1a0a;background:linear-gradient(180deg,#f6dc94,#d9a93f)}
+  .lvfatos{position:fixed;top:170px;left:50%;transform:translateX(-50%);z-index:9;width:min(760px,60vw);max-height:420px;overflow:auto;box-sizing:border-box;text-align:left;background:#050a1cf0;border:1px solid #e2bd6a88;padding:14px 22px;pointer-events:auto}
+  .lvfatos ul{margin:8px 0 0;padding-left:20px}.lvfatos li{font:600 22px/1.3 Grenze,serif;color:#f3e7c4;margin:4px 0}
   .lvk{font:700 21px Grenze,serif;letter-spacing:.2em;text-transform:uppercase;color:#e2bd6a;text-shadow:0 2px 6px #000,0 0 14px #000}
   .lvt{max-height:212px;overflow:auto;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#e2bd6a88 transparent}
   .lvt p{margin:5px 0 0;font:600 30px/1.26 Grenze,serif;color:#fdf3dc;text-shadow:0 2px 8px #000,0 0 18px #000a}
