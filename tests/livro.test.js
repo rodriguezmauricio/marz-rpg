@@ -191,7 +191,7 @@ test('vitória por dano encerra o combate e libera a saída; ir para outra cena 
 });
 test('estado salvo volta limpo: lixo some, outro roteiro começa do zero', () => {
   const { rot, L } = mk();
-  X.lvEscolher(rot, L, 'c1', 'ana', 'ousada'); L.marcas.push('x'); L.cena = 'c2';
+  X.lvEscolher(rot, L, 'c1', 'ana', 'ousada'); L.marcas.push('x'); L.cena = 'c2'; L.vistas = ['c1', 'c2'];   // o estado agora guarda as cenas vistas (objetivo e fatos)
   const volta = X.lvLimpo(j(L), rot);
   eq(volta, j(L));
   assert.equal(X.lvLimpo({ ...j(L), id: 'outra' }, rot).cena, 'c1');
