@@ -40,6 +40,15 @@ O arquivo também pode trazer a voz do livro: um clipe mp3 para cada texto do ro
 #### Roteiro versão 2: lugar, viagem e pergunta antes de sair
 O roteiro pode trazer, por cena: `lugar` (um nome só, mostrado na tela), `partida` e `chegada` (mudar de lugar é uma batida própria: "vocês saem de...", depois "vocês chegaram em...", depois o texto da cena), `enfase` (trechos do texto que aparecem devagar, em negrito), `antes_de_sair` (a pergunta que a mesa faz ANTES de mudar de lugar: só a opção com `vai_para` leva o grupo; as outras ficam na cena; a opção `ideia` abre uma caixa e a anota no estado da mesa) e, no topo do roteiro, `importantes_da_noite` (coisas marcadas: quando uma chega, o texto vem devagar e a mesa espera o grupo reagir antes de abrir as escolhas; `descricao_longa` pode apontar para o texto de uma cena, como `"c1.texto"`). Roteiro sem esses campos funciona como antes. A narração ganha os clipes `<cena>.partida`, `<cena>.chegada` e `<cena>.antes_de_sair`. Lógica pura em `livro.js` (`lvEnfase`, `lvEtapa`, `lvAvancar`, `lvImportante`, `lvReagir`, `lvAbrirPergunta`, `lvSairEscolher`, `lvIdeia`; `tests/livro-v2.test.js`); tela em `livro-mesa.js` (`tests/livro-v2.smoke.js`). Enquanto a mesa espera (viagem, pergunta ou reação), o celular não mostra ações. A "outra ideia" ainda não chega ao mestre: fica guardada na mesa até existir o canal com o mestre.
 
+#### Várias sessões no mesmo arquivo, enigma, luta só se escolherem lutar
+- **Uma palavra por sessão.** No arquivo, `livro` é a sessão 1 e `livros` guarda as outras (`{ sessao, selado, voz }`), cada uma selada com a sua palavra. O diálogo "Livro da sessão" lista as sessões abertas e abre outra pela palavra dela; a mesa retoma sozinha a sessão que estava aberta. Montar: `"livros": [{ "sessao": 2, "livro": "roteiro2.json", "livro_palavra": "...", "livro_voz": "pasta" }]` em `tools/montar-campanha.mjs`.
+- **Cena selada.** Se a sessão usa uma cena selada do arquivo, o montador põe a palavra dela dentro do livro selado (`liberar_cenas`) e a mesa abre a cena só quando o grupo chega nela, sem o aviso de cena selada.
+- **Enigma.** `quebra_cabeca: { pistas, em_jogo, solucao }`: todas as pistas e a linha do que está em jogo ficam na tela antes da escolha; a solução nunca entra no roteiro limpo.
+- **Olhar antes.** `requer: { pistas_vistas: [ids de coisas da cena] }` liga a ação só depois de olhar todas elas.
+- **Luta só se escolherem lutar.** `inimigo.so_se_marca`: a luta só abre quando o grupo tem a marca, mesmo no meio da cena. A ação de ataque da cena vira a escolha de lutar enquanto a luta não abriu.
+- **Final por escolha** (`texto_se` com marca), **fatos do começo** (`fatos_iniciais`), id próprio por sessão (`sessao2`...) e saída pela pergunta "antes de sair" quando a cena não tem `regra_de_saida`.
+- Testes: `tests/livro-sessoes.test.js`, `tests/livro-pack.test.js`, e as fumaças `tests/livro-sessoes.smoke.js`, `tests/livro-sessoes-pack.smoke.js`, `tests/livro-selada.smoke.js`.
+
 ## Histórico
 Cada commit é uma versão da tela, do HTML original (v0) até a v8. O diário completo está em `docs/serie-diario-marzrpg.md`.
 

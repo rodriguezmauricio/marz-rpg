@@ -85,6 +85,17 @@
     box.append(inp, msg, row); modal(box); setTimeout(() => inp.focus(), 50);
   }
 
+  // O livro da sessão traz a palavra das cenas seladas que usa e abre cada uma quando o grupo chega nela. Devolve quantas abriu.
+  async function liberar(lista) {
+    if (!PK) return 0; let q = 0;
+    for (const e of lista || []) {
+      const c = PK.pack.cenas.find(x => x.n === e.n); if (!c || !c.selada || PK.revealed[e.n]) continue;
+      const o = await openSealed(c.selada, e.palavra); if (o) { PK.revealed[e.n] = o; q++ }
+    }
+    if (q) { try { await dbPut(PK.pack.id, { pack: PK.pack, revealed: PK.revealed }) } catch (e) {} apply() }
+    return q;
+  }
+
   // ── Lista de cenas ──
   function picker() {
     if (!PK) { notice('Abra uma campanha de arquivo primeiro.'); return }
@@ -174,5 +185,5 @@
     apply();
   }).catch(() => {}) : Promise.resolve();
   // O livro-jogo (livro-mesa.js) usa o mesmo guarda do navegador e espera a campanha abrir.
-  window.marzPacote = { open: openFile, picker, current: () => PK, ready, dbGet, dbPut, onOpen: null };
+  window.marzPacote = { open: openFile, picker, current: () => PK, ready, dbGet, dbPut, liberar, onOpen: null };
 })();

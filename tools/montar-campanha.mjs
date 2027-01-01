@@ -50,6 +50,10 @@ const herois = (spec.herois || []).map(h => ({ ...h, arquivo: undefined, arquivo
 async function montarLivro(l, rotulo) {
   if (!l.livro_palavra) throw new Error(`${rotulo}: livro_palavra é obrigatória: o roteiro só entra selado`);
   const rot = JSON.parse(fs.readFileSync(path.join(dir, l.livro), 'utf8'));
+  // Cenas seladas que esta sessão usa: a palavra de cada uma entra dentro do livro selado, e a mesa abre a cena quando o grupo chega nela.
+  const liberar = {};
+  for (const c of rot.cenas || []) { const m = /(\d+)$/.exec(c.imagem || ''), sc = m && spec.cenas.find(x => x.n === +m[1] && x.selar); if (sc) liberar[sc.n] = sc.selar }
+  if (Object.keys(liberar).length) { rot.liberar_cenas = { ...(rot.liberar_cenas || {}), ...liberar }; console.log(`${rotulo}: o livro abre ${Object.keys(liberar).length} cena(s) selada(s) sozinho`) }
   if (!C.lvValido(rot)) throw new Error(`${rotulo}: roteiro do livro inválido (formato, ids de cena ou saídas)`);
   const livro = { selado: await C.sealLivro(rot, l.livro_palavra) };
   if (l.livro_voz) {

@@ -165,7 +165,10 @@
     const cena = cenaAtual(), n = lvImagemN(cena), pk = pkAtual();
     clearTimeout(timerSaida); fimDaSessao = LV.L.fim; perguntaRecusada = ''; ideiaAberta = false; msgIdeia = '';
     { const antes = vozAntes; vozAntes = []; falarVoz([...antes, ...(fimDaSessao ? [] : falasDaTela())]) }
-    if (n && pk && pk.pack.cenas.some(c => c.n === n) && state.scene !== n) setScene(n);
+    const trocarImagem = () => { if (n && pk && pk.pack.cenas.some(c => c.n === n) && state.scene !== n) setScene(n) };
+    const palavras = n && pk && sceneView(pk.pack, pk.revealed, n).locked ? (LV.rot.liberar || []).filter(e => e.n === n) : [];
+    if (palavras.length) PKG.liberar(palavras).then(() => { if (LV && lvImagemN(cenaAtual()) === n) { trocarImagem(); render() } });   // cena selada que o livro abre sozinho
+    else trocarImagem();
     ligarInimigo(true);
     save();
   }

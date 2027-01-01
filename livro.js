@@ -7,7 +7,7 @@ const LV_IDEIAS = 30;
 const LV_ATTRS = ['F', 'H', 'R', 'A', 'PdF'];
 const lvTxt = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 const lvInt = (v, a, b, d = a) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d };
-const lvId = v => typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : '';
+const lvId = v => typeof v === 'string' && /^[\p{L}\p{N}_-]{1,40}$/u.test(v) ? v : '';
 const lvArr = (v, f) => (Array.isArray(v) ? v : []).slice(0, LV_LIMITES.lista).map(f).filter(Boolean);
 const lvObj = v => v && typeof v === 'object' && !Array.isArray(v);
 
@@ -75,12 +75,13 @@ function lvCenaNorm(c) {
   } : null;
   // Enigma: todas as pistas ficam na tela antes da escolha; a solucao nao entra (a mesa nunca pode mostrar).
   const qb = lvObj(c.quebra_cabeca) ? { pistas: lvArr(c.quebra_cabeca.pistas, p => typeof p === 'string' && p.trim() ? lvTxt(p.trim(), 200) : null).slice(0, 6), em_jogo: lvTxt(c.quebra_cabeca.em_jogo, 300) } : null;
+  const sair = lvSairNorm(c.antes_de_sair);
   const rc = lvObj(c.resultado_do_combate) && lvObj(c.resultado_do_combate.vitoria_por_dano) ? lvResultado(c.resultado_do_combate.vitoria_por_dano) : null;
   return {
     id: c.id, titulo: lvTxt(c.titulo, 80), imagem: lvTxt(c.imagem, 40), texto: lvTxt(c.texto, LV_LIMITES.texto),
     objetivo: lvTxt(c.objetivo, 200), fatos: lvArr(c.fatos, f => typeof f === 'string' && f.trim() ? lvTxt(f.trim(), 160) : null).slice(0, 12),
     lugar: lvTxt(c.lugar, 80), partida: lvTxt(c.partida, 600), chegada: lvTxt(c.chegada, 600), enfase: lvArr(c.enfase, e => typeof e === 'string' && e.trim() ? lvTxt(e, 200) : null),
-    sair: lvSairNorm(c.antes_de_sair), quebra_cabeca: qb && qb.pistas.length ? qb : null,
+    sair, quebra_cabeca: qb && qb.pistas.length ? qb : null,
     texto_se: lvArr(c.texto_se, t => lvObj(t) && lvCondNorm(t.se) ? { se: lvCondNorm(t.se), texto: lvTxt(t.texto, LV_LIMITES.texto) } : null),
     tocaveis: lvArr(c.tocaveis, t => lvObj(t) && lvId(t.id) ? { id: t.id, rotulo: lvTxt(t.rotulo, 80), texto: lvTxt(t.texto, LV_LIMITES.texto), efeitos: lvEfeitos(t.efeitos) } : null),
     assuntos: lvArr(c.assuntos, s => lvObj(s) && lvId(s.id) ? {
@@ -92,7 +93,7 @@ function lvCenaNorm(c) {
     acoes: lvArr(c.acoes, lvAcaoNorm),
     inimigo: ini, vitoria: rc,
     sai_se: lvCondNorm(c.sai_se), seguir_manual: c.seguir_manual === true,
-    vai_para: lvId(sai.vai_para) || '', texto_ao_abrir: lvTxt(sai.texto_ao_abrir, 600),
+    vai_para: lvId(sai.vai_para) || ((sair && sair.opcoes.find(o => o.vai_para)) || {}).vai_para || '', texto_ao_abrir: lvTxt(sai.texto_ao_abrir, 600),
   };
 }
 // Valida e limpa o roteiro. null = roteiro inválido (a mesa avisa e não abre).
@@ -115,7 +116,12 @@ function lvValido(raw) {
   const tabelas = {};
   if (lvObj(raw.tabelas)) for (const k of Object.keys(raw.tabelas).slice(0, 8)) if (lvId(k) && Array.isArray(raw.tabelas[k]))
     tabelas[k] = raw.tabelas[k].slice(0, 20).map(r => lvObj(r) ? { dado: lvInt(r.dado, 1, 20), nome: lvTxt(r.nome, 40), efeito: lvTxt(r.efeito, 300) } : null).filter(Boolean);
-  return { id: lvId(raw.id) || (lvInt(raw.sessao, 1, 99, 1) > 1 ? 'sessao' + lvInt(raw.sessao, 1, 99, 1) : 'sessao'), titulo: lvTxt(raw.titulo, 80), sessao: lvInt(raw.sessao, 1, 99, 1), objetivo: lvTxt(raw.objetivo, 200), fatos_iniciais: lvArr(raw.fatos_iniciais, f => typeof f === 'string' && f.trim() ? lvTxt(f.trim(), 160) : null).slice(0, 12), marcas_iniciais: lvArr(raw.marcas_iniciais, m => typeof m === 'string' ? lvTxt(m, 60) : null), cenas, fim, tabelas, importantes };
+  // Cenas seladas do arquivo que esta sessao usa: a palavra de cada uma vai aqui dentro (o livro todo esta selado), e a mesa abre a cena quando o grupo chega nela.
+  const liberar = []; if (lvObj(raw.liberar_cenas)) for (const k of Object.keys(raw.liberar_cenas).slice(0, 40)) {
+    const n = Number(k), w = raw.liberar_cenas[k];
+    if (liberar.length < 12 && Number.isInteger(n) && n >= 1 && n <= 99 && typeof w === 'string' && w.trim()) liberar.push({ n, palavra: lvTxt(w.trim(), 80) });
+  }
+  return { id: lvId(raw.id) || (lvInt(raw.sessao, 1, 99, 1) > 1 ? 'sessao' + lvInt(raw.sessao, 1, 99, 1) : 'sessao'), titulo: lvTxt(raw.titulo, 80), sessao: lvInt(raw.sessao, 1, 99, 1), objetivo: lvTxt(raw.objetivo, 200), fatos_iniciais: lvArr(raw.fatos_iniciais, f => typeof f === 'string' && f.trim() ? lvTxt(f.trim(), 160) : null).slice(0, 12), marcas_iniciais: lvArr(raw.marcas_iniciais, m => typeof m === 'string' ? lvTxt(m, 60) : null), cenas, fim, tabelas, importantes, liberar };
 }
 
 // ───────── Estado ─────────

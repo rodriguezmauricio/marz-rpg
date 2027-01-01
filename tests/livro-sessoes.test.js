@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
 const ctx = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../livro.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '../voz.js'), 'utf8') +
-  '\n;this.X={lvValido,lvNovo,lvLimpo,lvIr,lvTocar,lvAcoes,lvResolver,lvCond,lvTexto,lvFatos,lvQuebraCabeca,lvInimigoAtivo,lvFalar,lvmInimigo,vzTextos,vzPartesCena,lvfPublico,lvfFone,lvEfeitosAplicar};', ctx);
+  '\n;this.X={lvValido,lvNovo,lvLimpo,lvIr,lvTocar,lvAcoes,lvResolver,lvCond,lvTexto,lvFatos,lvQuebraCabeca,lvInimigoAtivo,lvFalar,lvmInimigo,vzTextos,vzPartesCena,lvfPublico,lvfFone,lvEfeitosAplicar,lvSaida};', ctx);
 const X = ctx.X, j = o => JSON.parse(JSON.stringify(o));
 const raw = () => ({
   formato: 'marzrpg-roteiro', sessao: 2, titulo: 'Teste', fatos_iniciais: ['Ana tem uma vela.', 'Bia conhece o caminho.'],
@@ -201,4 +201,37 @@ test('o celular pode escolher lutar so enquanto a luta ainda nao abriu', () => {
   L.marcas.push('quer_lutar');
   assert.equal(X.lvfFone(c, ids, 0, { k: 'acao', a: 'lutar' }, L).ok, false);
   assert.equal(X.lvfPublico(c, L, ids, {}).acoes.some(a => a.id === 'lutar'), false);
+});
+
+// ── ids com acento (o roteiro real tem uma acao chamada "cha", com acento) ──
+test('id com acento vale (acao, cena, herois ficam sem acento) e id com simbolo continua recusado', () => {
+  const { rot } = mk(r => { r.cenas[0].acoes.push({ id: 'chá', heroi: 'ana', rotulo: 'Chá', resultado: { texto: 'Bebeu.', efeitos: [] } }, { id: 'a b', rotulo: 'x', resultado: { texto: 'x', efeitos: [] } }, { id: 'x<y', rotulo: 'x', resultado: { texto: 'x', efeitos: [] } }); });
+  assert.deepEqual(j(rot.cenas[0].acoes.map(a => a.id)), ['azul', 'verde', 'lutar', 'chá']);
+  assert.equal(X.vzTextos(rot)['c1.acao.chá'], 'Bebeu.');
+});
+
+// ── saida sem regra_de_saida: o caminho vem da pergunta antes de sair ──
+test('cena sem regra_de_saida segue pelo "seguir" da pergunta antes de sair (senao a mesa nao acharia como sair)', () => {
+  const { rot, L } = mk(r => {
+    delete r.cenas[1].regra_de_saida;
+    r.cenas[1].antes_de_sair = { pergunta: 'Mais algo?', opcoes: [{ id: 'olhar', rotulo: 'Olhar' }, { id: 'seguir', rotulo: 'Seguir', vai_para: 'c3' }, { id: 'ideia', rotulo: 'Outra ideia' }] };
+  });
+  assert.equal(rot.cenas[1].vai_para, 'c3');
+  assert.equal(X.lvSaida(rot.cenas[1], L).para, 'c3');
+  assert.equal(X.lvSaida(rot.cenas[1], L).manual, true);
+});
+test('regra_de_saida continua mandando quando existe, e sem nenhum caminho a saida fica vazia', () => {
+  const { rot } = mk(r => { r.cenas[0].antes_de_sair = { pergunta: 'x', opcoes: [{ id: 'seguir', rotulo: 'Seguir', vai_para: 'c3' }] }; });
+  assert.equal(rot.cenas[0].vai_para, 'c2');
+  const { rot: r2 } = mk(r => { delete r.cenas[1].regra_de_saida; });
+  assert.equal(r2.cenas[1].vai_para, '');
+});
+
+// ── cenas seladas que o livro da sessao abre sozinho (a palavra delas vai dentro do livro selado) ──
+test('liberar_cenas guarda numero da cena e palavra, com limites, e ignora o que nao presta', () => {
+  const { rot } = mk(r => { r.liberar_cenas = { '10': 'palavra um', '11': 'palavra dois', 'x': 'nao', '0': 'nao', '200': 'nao', '12': 7, '13': '' }; });
+  assert.deepEqual(j(rot.liberar), [{ n: 10, palavra: 'palavra um' }, { n: 11, palavra: 'palavra dois' }]);
+  assert.deepEqual(j(mk().rot.liberar), [], 'sem isso, nada se abre sozinho');
+  const { rot: r2 } = mk(r => { r.liberar_cenas = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [String(i + 1), 'p' + i])); });
+  assert.equal(r2.liberar.length, 12);
 });
