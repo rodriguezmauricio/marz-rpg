@@ -18,6 +18,7 @@ function vzTextos(rot) {
     put(`${c.id}.chegada`, c.chegada);
     put(`${c.id}.texto`, c.texto);
     if (c.sair) put(`${c.id}.antes_de_sair`, c.sair.pergunta);
+    if (c.quebra_cabeca) put(`${c.id}.em_jogo`, c.quebra_cabeca.em_jogo);
     c.texto_se.forEach((t, n) => put(`${c.id}.texto_se.${n}`, t.texto));
     c.tocaveis.forEach(t => put(`${c.id}.tocavel.${t.id}`, t.texto));
     c.assuntos.forEach(s => s.falas.forEach((f, n) => put(`${c.id}.assunto.${s.id}.${n}`, f.texto)));

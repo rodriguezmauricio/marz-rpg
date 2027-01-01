@@ -13,7 +13,7 @@ const lvObj = v => v && typeof v === 'object' && !Array.isArray(v);
 
 // Condição: {marca}, {marca_heroi:"heroi:marca"}, {item}, {truque_ativo}, {todas:[...]}, {alguma:[...]},
 // {cada_heroi_marca:"simbolo_{heroi}"}, {cada_heroi_marca_heroi:"marca"}, {momentos_feitos:true},
-// {acao_resolvida:true}, {combate_encerrado:true}. Qualquer coisa fora disso vira nada (null) e a condição nunca vale.
+// {acao_resolvida:true}, {combate_encerrado:true}, {pistas_vistas:[ids]} (tocou em todas essas coisas da cena). Qualquer coisa fora disso vira nada (null) e a condição nunca vale.
 function lvCondNorm(c) {
   if (!lvObj(c)) return null;
   const out = {};
@@ -23,6 +23,7 @@ function lvCondNorm(c) {
   if (typeof c.truque_ativo === 'string') out.truque_ativo = lvTxt(c.truque_ativo, 60);
   if (typeof c.cada_heroi_marca === 'string') out.cada_heroi_marca = lvTxt(c.cada_heroi_marca, 80);
   if (typeof c.cada_heroi_marca_heroi === 'string') out.cada_heroi_marca_heroi = lvTxt(c.cada_heroi_marca_heroi, 60);
+  if (Array.isArray(c.pistas_vistas)) { const l = c.pistas_vistas.slice(0, 12).filter(x => typeof x === 'string' && lvId(x)); if (l.length) out.pistas_vistas = l }
   for (const k of ['momentos_feitos', 'acao_resolvida', 'combate_encerrado']) if (c[k] === true) out[k] = true;
   for (const k of ['todas', 'alguma']) if (Array.isArray(c[k])) out[k] = c[k].slice(0, 12).map(lvCondNorm).filter(Boolean);
   return Object.keys(out).length ? out : null;
@@ -70,14 +71,16 @@ function lvCenaNorm(c) {
   const sai = lvObj(c.regra_de_saida) ? c.regra_de_saida : lvObj(c.saida) ? c.saida : {};
   const ini = lvObj(c.inimigo) ? {
     nome: lvTxt(c.inimigo.nome, 30) || 'Inimigo', defesa: lvInt(c.inimigo.defesa ?? c.inimigo.def, 0, 30, 8), vida: lvInt(c.inimigo.vida, 1, 99, 10),
-    dano: lvInt(c.inimigo.dano, 0, 30, 1), desvio: lvInt(c.inimigo.desvio, 0, 30, 5),
+    dano: lvInt(c.inimigo.dano, 0, 30, 1), desvio: lvInt(c.inimigo.desvio, 0, 30, 5), so_se_marca: typeof c.inimigo.so_se_marca === 'string' ? lvTxt(c.inimigo.so_se_marca, 60) : '',
   } : null;
+  // Enigma: todas as pistas ficam na tela antes da escolha; a solucao nao entra (a mesa nunca pode mostrar).
+  const qb = lvObj(c.quebra_cabeca) ? { pistas: lvArr(c.quebra_cabeca.pistas, p => typeof p === 'string' && p.trim() ? lvTxt(p.trim(), 200) : null).slice(0, 6), em_jogo: lvTxt(c.quebra_cabeca.em_jogo, 300) } : null;
   const rc = lvObj(c.resultado_do_combate) && lvObj(c.resultado_do_combate.vitoria_por_dano) ? lvResultado(c.resultado_do_combate.vitoria_por_dano) : null;
   return {
     id: c.id, titulo: lvTxt(c.titulo, 80), imagem: lvTxt(c.imagem, 40), texto: lvTxt(c.texto, LV_LIMITES.texto),
     objetivo: lvTxt(c.objetivo, 200), fatos: lvArr(c.fatos, f => typeof f === 'string' && f.trim() ? lvTxt(f.trim(), 160) : null).slice(0, 12),
     lugar: lvTxt(c.lugar, 80), partida: lvTxt(c.partida, 600), chegada: lvTxt(c.chegada, 600), enfase: lvArr(c.enfase, e => typeof e === 'string' && e.trim() ? lvTxt(e, 200) : null),
-    sair: lvSairNorm(c.antes_de_sair),
+    sair: lvSairNorm(c.antes_de_sair), quebra_cabeca: qb && qb.pistas.length ? qb : null,
     texto_se: lvArr(c.texto_se, t => lvObj(t) && lvCondNorm(t.se) ? { se: lvCondNorm(t.se), texto: lvTxt(t.texto, LV_LIMITES.texto) } : null),
     tocaveis: lvArr(c.tocaveis, t => lvObj(t) && lvId(t.id) ? { id: t.id, rotulo: lvTxt(t.rotulo, 80), texto: lvTxt(t.texto, LV_LIMITES.texto), efeitos: lvEfeitos(t.efeitos) } : null),
     assuntos: lvArr(c.assuntos, s => lvObj(s) && lvId(s.id) ? {
@@ -112,13 +115,13 @@ function lvValido(raw) {
   const tabelas = {};
   if (lvObj(raw.tabelas)) for (const k of Object.keys(raw.tabelas).slice(0, 8)) if (lvId(k) && Array.isArray(raw.tabelas[k]))
     tabelas[k] = raw.tabelas[k].slice(0, 20).map(r => lvObj(r) ? { dado: lvInt(r.dado, 1, 20), nome: lvTxt(r.nome, 40), efeito: lvTxt(r.efeito, 300) } : null).filter(Boolean);
-  return { id: lvId(raw.id) || 'sessao', titulo: lvTxt(raw.titulo, 80), sessao: lvInt(raw.sessao, 1, 99, 1), objetivo: lvTxt(raw.objetivo, 200), marcas_iniciais: lvArr(raw.marcas_iniciais, m => typeof m === 'string' ? lvTxt(m, 60) : null), cenas, fim, tabelas, importantes };
+  return { id: lvId(raw.id) || (lvInt(raw.sessao, 1, 99, 1) > 1 ? 'sessao' + lvInt(raw.sessao, 1, 99, 1) : 'sessao'), titulo: lvTxt(raw.titulo, 80), sessao: lvInt(raw.sessao, 1, 99, 1), objetivo: lvTxt(raw.objetivo, 200), fatos_iniciais: lvArr(raw.fatos_iniciais, f => typeof f === 'string' && f.trim() ? lvTxt(f.trim(), 160) : null).slice(0, 12), marcas_iniciais: lvArr(raw.marcas_iniciais, m => typeof m === 'string' ? lvTxt(m, 60) : null), cenas, fim, tabelas, importantes };
 }
 
 // ───────── Estado ─────────
 // marcas: do grupo; mh: marcas por herói {heroi:[marca]}; inv: itens {heroi:[item]}; uma: efeitos "uma vez" já usados;
 // feitos: ações resolvidas por cena; mom: escolhas dos momentos por cena; combateFim: o combate desta cena acabou.
-const lvNovo = rot => ({ id: rot.id, cena: rot.cenas[0].id, marcas: rot.marcas_iniciais.slice(), mh: {}, inv: {}, uma: {}, feitos: {}, mom: {}, bonus: {}, combateFim: false, fim: false, etapa: '', pergunta: false, imp: {}, ideias: [], vistas: [rot.cenas[0].id] });
+const lvNovo = rot => ({ id: rot.id, cena: rot.cenas[0].id, marcas: rot.marcas_iniciais.slice(), mh: {}, inv: {}, uma: {}, feitos: {}, mom: {}, bonus: {}, combateFim: false, fim: false, etapa: '', pergunta: false, imp: {}, ideias: [], vistas: [rot.cenas[0].id], tocados: {} });
 function lvLimpo(raw, rot) {
   if (!lvObj(raw) || raw.id !== rot.id) return lvNovo(rot);
   const L = lvNovo(rot), strs = (v, n = 80) => (Array.isArray(v) ? v : []).slice(0, 200).filter(x => typeof x === 'string').map(x => x.slice(0, n));
@@ -126,6 +129,8 @@ function lvLimpo(raw, rot) {
   L.marcas = strs(raw.marcas, 60); L.fim = raw.fim === true; L.combateFim = raw.combateFim === true;
   L.vistas = [rot.cenas[0].id]; if (L.cena !== rot.cenas[0].id) L.vistas.push(L.cena);
   for (const v of Array.isArray(raw.vistas) ? raw.vistas.slice(0, LV_LIMITES.cenas) : []) if (typeof v === 'string' && lvCena(rot, v) && !L.vistas.includes(v)) L.vistas.push(v);
+  L.tocados = {};   // coisas que o grupo ja olhou, por cena; so as que existem de verdade
+  if (lvObj(raw.tocados)) for (const c of rot.cenas) { const l = raw.tocados[c.id]; if (Array.isArray(l)) { const ok = c.tocaveis.map(t => t.id).filter(id => l.includes(id)); if (ok.length) L.tocados[c.id] = ok } }
   const ce = lvCena(rot, L.cena);   // a batida e a pergunta só valem se a cena tem mesmo o que mostrar
   L.etapa = (raw.etapa === 'partida' && ce.partida) || (raw.etapa === 'chegada' && ce.chegada) ? raw.etapa : '';
   L.pergunta = raw.pergunta === true && !!ce.sair && !L.fim;
@@ -149,10 +154,17 @@ function lvObjetivo(rot, L) {
 }
 // Fatos que os jogadores podem abrir: so os das cenas ja vistas, na ordem, sem repetir. Nunca de uma cena que ainda nao veio.
 function lvFatos(rot, L) {
-  const out = [];
+  const out = (rot.fatos_iniciais || []).filter((f, i, l) => l.indexOf(f) === i);
   for (const id of (L && L.vistas) || []) { const c = lvCena(rot, id); if (c) for (const f of c.fatos) if (!out.includes(f)) out.push(f) }
   return out;
 }
+// Enigma da cena: todas as pistas e a linha falada, sempre visiveis antes da escolha. Nunca devolve a solucao.
+const lvQuebraCabeca = (cena, L) => cena && cena.quebra_cabeca ? { pistas: cena.quebra_cabeca.pistas.slice(), emJogo: cena.quebra_cabeca.em_jogo } : null;
+// Inimigo que a mesa abre nesta cena: com so_se_marca, so depois que o grupo tem a marca (escolheu lutar).
+const lvInimigoAtivo = (cena, L) => cena && cena.inimigo && (!cena.inimigo.so_se_marca || (L && L.marcas.includes(cena.inimigo.so_se_marca))) ? cena.inimigo : null;
+// Luta que ainda depende de escolha: a cena tem inimigo com so_se_marca e o grupo ainda nao tem a marca. Ai o ataque da cena vira a escolha de lutar.
+const lvLutaPendente = (cena, L) => !!(cena && cena.inimigo && cena.inimigo.so_se_marca && !lvInimigoAtivo(cena, L));
+const lvListavel = (a, cena, L) => a.tipo === 'ataque' ? lvLutaPendente(cena, L) : !!(a.resultado || a.resultados);
 const lvTemMarca = (L, m) => L.marcas.includes(m);
 const lvTemMH = (L, heroi, m) => (L.mh[heroi] || []).includes(m);
 const lvTemItem = (L, item, heroi) => heroi ? (L.inv[heroi] || []).includes(item) : Object.values(L.inv).some(l => l.includes(item));
@@ -168,6 +180,7 @@ function lvCond(c, L, ctx = {}, cena = null) {
   if (c.cada_heroi_marca !== undefined && !(herois.length && herois.every(h => lvTemMarca(L, c.cada_heroi_marca.replace('{heroi}', h))))) return false;
   if (c.cada_heroi_marca_heroi !== undefined && !(herois.length && herois.every(h => lvTemMH(L, h, c.cada_heroi_marca_heroi)))) return false;
   if (c.momentos_feitos && !(cena && cena.momentos.every(m => (L.mom[cena.id] || {})[m.heroi]))) return false;
+  if (c.pistas_vistas && !(cena && c.pistas_vistas.every(id => ((L.tocados || {})[cena.id] || []).includes(id)))) return false;
   if (c.acao_resolvida && !(cena && (L.feitos[cena.id] || []).length)) return false;
   if (c.combate_encerrado && !L.combateFim) return false;
   if (c.todas && !c.todas.every(x => lvCond(x, L, ctx, cena))) return false;
@@ -228,13 +241,13 @@ function lvEfeitosAplicar(L, efeitos, ctx) {
 const lvMarcarFeito = (L, cenaId, acaoId) => { const l = L.feitos[cenaId] = L.feitos[cenaId] || []; if (!l.includes(acaoId)) l.push(acaoId) };
 // Lista o que o grupo pode fazer agora, com o motivo quando algo está desligado (falta item, marca, truque ou Mana).
 function lvAcoes(cena, L, ctx = {}) {
-  return cena.acoes.filter(a => a.tipo !== 'ataque' && (a.resultado || a.resultados)).map(a => {
+  return cena.acoes.filter(a => lvListavel(a, cena, L)).map(a => {
     const c = { ...ctx, heroi: a.heroi || ctx.heroi };
     let ok = true, motivo = '';
-    if (a.requer && !lvCond(a.requer, L, c, cena)) { ok = false; motivo = 'falta algo' }
+    if (a.requer && !lvCond(a.requer, L, c, cena)) { ok = false; motivo = a.requer.pistas_vistas ? 'olhem em volta antes' : 'falta algo' }
     if (a.heroi && ctx.herois && !ctx.herois.includes(a.heroi)) { ok = false; motivo = 'herói ausente' }
     if (ctx.pm && a.heroi && a.custo_pm > (ctx.pm[a.heroi] ?? 99)) { ok = false; motivo = 'sem Mana' }
-    return { id: a.id, rotulo: a.rotulo, heroi: a.heroi, truque: a.truque, custo_pm: a.custo_pm, teste: a.teste, disponivel: ok, motivo };
+    return { id: a.id, rotulo: a.rotulo, heroi: a.heroi, truque: a.truque, custo_pm: a.custo_pm, teste: a.teste, disponivel: ok, motivo, inicia_luta: a.tipo === 'ataque' };
   });
 }
 // Resolve uma ação. Sem `total` e com teste: devolve o pedido de dado (atributo, dificuldade). Com `total`: aplica o resultado.
@@ -244,6 +257,12 @@ function lvResolver(rot, L, cenaId, acaoId, ctx = {}, total = null) {
   if (!a) return { ok: false, erro: 'Ação desconhecida' };
   const heroi = a.heroi || ctx.heroi;
   if (!heroi) return { ok: false, erro: 'Escolha quem faz' };
+  if (a.tipo === 'ataque') {   // escolher lutar: poe a marca que abre a luta
+    if (!lvLutaPendente(cena, L)) return { ok: false, erro: 'Ação sem resultado' };
+    const ev = lvEfeitosAplicar(L, [{ marca: cena.inimigo.so_se_marca }], { heroi, chave: `${cenaId}/${acaoId}` });
+    lvMarcarFeito(L, cenaId, acaoId);
+    return { ok: true, nivel: 'sucesso', texto: '', custoPm: 0, heroi, eventos: ev, iniciaLuta: true };
+  }
   const c = { ...ctx, heroi };
   if (a.requer && !lvCond(a.requer, L, c, cena)) return { ok: false, erro: 'Falta algo para isso' };
   if (a.custo_pm > 0 && a.custo_pm > ((ctx.pm || {})[heroi] ?? 99)) return { ok: false, erro: 'Sem Mana' };
@@ -262,6 +281,8 @@ function lvResolver(rot, L, cenaId, acaoId, ctx = {}, total = null) {
 function lvTocar(rot, L, cenaId, id, ctx = {}) {
   const cena = lvCena(rot, cenaId), t = cena && cena.tocaveis.find(x => x.id === id);
   if (!t) return { ok: false, erro: 'Nada aí' };
+  if (!L.tocados) L.tocados = {};
+  const vistas = L.tocados[cenaId] = L.tocados[cenaId] || []; if (!vistas.includes(id)) vistas.push(id);
   const ev = lvEfeitosAplicar(L, t.efeitos, { heroi: ctx.heroi, chave: `${cenaId}/t:${id}` });
   return { ok: true, texto: t.texto, eventos: ev };
 }
@@ -399,7 +420,7 @@ function lvmLayout(ancoras, players) {
 // ───────── Celular ─────────
 // O que o celular de cada herói vê do livro: os momentos que faltam e as ações da cena (só o rótulo, nunca o texto nem os efeitos).
 // ids: ids dos heróis na ordem da mesa; ctx igual ao de lvAcoes ({ herois, pm }). h = índice do herói dono, -1 = qualquer um.
-function lvfPublico(cena, L, ids, ctx = {}) {
+function lvfPublico(cena, L, ids, ctx = {}) {   // (lvAcoes ja traz o ataque como escolha quando a luta ainda depende de lutar)
   const mom = [];
   for (const m of cena.momentos || []) {
     const h = ids.indexOf(m.heroi); if (h < 0 || (L.mom[cena.id] || {})[m.heroi]) continue;
@@ -413,7 +434,7 @@ function lvfPublico(cena, L, ids, ctx = {}) {
   return { mom, acoes };
 }
 // Confere um pedido que veio do celular do herói h e devolve só o que a mesa pode aplicar. Nada de confiar no que veio.
-function lvfFone(cena, ids, h, a) {
+function lvfFone(cena, ids, h, a, L) {
   const no = { ok: false };
   if (!Number.isInteger(h) || h < 0 || h >= ids.length || !a || typeof a !== 'object') return no;
   const heroi = ids[h];
@@ -423,7 +444,7 @@ function lvfFone(cena, ids, h, a) {
       return o ? { ok: true, k: 'momento', heroi, opcao: o.id } : no;
     }
     case 'acao': {
-      const x = cena.acoes.find(y => y.id === a.a && y.tipo !== 'ataque' && (y.resultado || y.resultados));
+      const x = cena.acoes.find(y => y.id === a.a && lvListavel(y, cena, L || { marcas: [] }));
       return x && (!x.heroi || x.heroi === heroi) ? { ok: true, k: 'acao', acao: x.id, heroi } : no;
     }
     case 'atacar': return { ok: true, k: 'atacar', heroi };

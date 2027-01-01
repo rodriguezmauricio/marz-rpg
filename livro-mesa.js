@@ -60,7 +60,7 @@
   const textosDoResultado = r => r.falas ? r.falas.map(f => f.texto) : r.texto ? [r.texto] : [];
   const partesDaCena = () => vzPartesCena(cenaAtual(), LV.L, ctxSaida());
   // O que está na tela agora e deve ser narrado: a batida de viagem, a pergunta antes de sair ou a cena.
-  const falasDaTela = () => { const c = cenaAtual(), e = lvEtapa(c, LV.L); return e ? [e.texto] : LV.L.pergunta && c.sair ? [c.sair.pergunta] : partesDaCena() };
+  const falasDaTela = () => { const c = cenaAtual(), e = lvEtapa(c, LV.L); return e ? [e.texto] : LV.L.pergunta && c.sair ? [c.sair.pergunta] : [...partesDaCena(), ...(c.quebra_cabeca && c.quebra_cabeca.em_jogo ? [c.quebra_cabeca.em_jogo] : [])] };
   // A mesa espera: viagem em andamento, pergunta aberta ou coisa marcada esperando a reação do grupo.
   const travado = () => !!(LV && (LV.L.etapa || LV.L.pergunta || lvImportante(LV.rot, LV.L)));
   async function carregarVoz(pk) {
@@ -154,21 +154,26 @@
     clearTimeout(timerSaida); fimDaSessao = LV.L.fim; perguntaRecusada = ''; ideiaAberta = false; msgIdeia = '';
     { const antes = vozAntes; vozAntes = []; falarVoz([...antes, ...(fimDaSessao ? [] : falasDaTela())]) }
     if (n && pk && pk.pack.cenas.some(c => c.n === n) && state.scene !== n) setScene(n);
-    const e = state.enemy;
-    if (cena.inimigo && !LV.L.combateFim) {
-      Object.assign(e, lvmInimigo(cena.inimigo, RM())); foeLivro = e.name; pending = null; renderEnemy();
+    ligarInimigo(true);
+    save();
+  }
+  // Abre (ou fecha) o inimigo do livro. Com so_se_marca a luta só abre quando o grupo tem a marca, mesmo no meio da cena.
+  function ligarInimigo(entrando) {
+    const cena = cenaAtual(), ini = lvInimigoAtivo(cena, LV.L), e = state.enemy;
+    if (ini && !LV.L.combateFim) {
+      if (!entrando && foeLivro && e.on && e.name === ini.nome) return;   // já está aberta
+      Object.assign(e, lvmInimigo(ini, RM())); foeLivro = e.name; pending = null; renderEnemy();
       aba = 'combate'; aberto = true; notice('Combate: ' + e.name + '.');
     } else if (foeLivro && e.on && e.name === foeLivro) { e.on = false; pending = null; foeLivro = ''; renderEnemy() }
     if (aba === 'combate' && !emCombate()) aba = 'fazer';
-    save();
   }
   function ancorasDaCena() {
     const pk = pkAtual(), n = lvImagemN(cenaAtual()) || state.scene;
     return pk ? sceneView(pk.pack, pk.revealed, n).ancoras || {} : {};
   }
   function vitoria() {
-    const cena = cenaAtual(); if (!cena.inimigo || LV.L.combateFim) return;
-    const e = state.enemy; if (!(e.on && e.name === cena.inimigo.nome && e.hp <= 0)) return;
+    const cena = cenaAtual(), ini = lvInimigoAtivo(cena, LV.L); if (!ini || LV.L.combateFim) return;
+    const e = state.enemy; if (!(e.on && e.name === ini.nome && e.hp <= 0)) return;
     LV.L.combateFim = true;
     const r = lvVitoria(LV.rot, LV.L, cena.id);
     const meu = linhaCombate; linhaCombate = '';
@@ -186,6 +191,7 @@
     for (const i of ev.itensGastos) linhas.push(`${nomeDe(i.heroi)} usou: ${i.item}`);
     if (ev.fimCombate) { const e = state.enemy; if (foeLivro && e.on && e.name === foeLivro) { e.on = false; foeLivro = ''; renderEnemy() } }
     for (const t of r.tabelas) { if (!pedido) pedido = { tabela: t, heroi: quem, rotulo: 'Role um dado: ' + t.replace(/_/g, ' ') } }
+    if (ev.marcas.length) ligarInimigo(false);   // uma marca nova pode ter aberto a luta (escolheram lutar)
     renderSheets(); return linhas;
   }
   function mostrar(r) { resultado = r; aberto = aberto || r.abrir === true; if (typeof vzIndices === 'function' && vzIndices(voz, textosDoResultado(r)).length) falarVoz(textosDoResultado(r)) }
@@ -205,7 +211,7 @@
   function terminarAcao(r, calc) {
     if (r.custoPm) lvmPm(state.players, r.heroi, r.custoPm);
     const linhas = aplicar(r.eventos);
-    mostrar({ nivel: r.nivel, calc, texto: r.texto, linhas });
+    mostrar({ nivel: r.nivel, calc, texto: r.iniciaLuta ? 'A luta começa.' : r.texto, linhas });
     guardar(); renderSheets(); render(); agendarSaida();
   }
   async function rolar(digitado) {
@@ -528,7 +534,7 @@
   }
   function fone(i, a) {
     if (!LV || fimDaSessao || travado() || (typeof rolling !== 'undefined' && rolling)) return;
-    const cena = cenaAtual(), ids = state.players.map((p, k) => idDe(k)), r = lvfFone(cena, ids, i, a);
+    const cena = cenaAtual(), ids = state.players.map((p, k) => idDe(k)), r = lvfFone(cena, ids, i, a, LV.L);
     if (!r.ok || state.players[i].hp <= 0) return;
     const meu = pedido && lvmIndice(state.players, pedido.heroi) === i;
     switch (r.k) {
@@ -545,6 +551,13 @@
   function listaFazer(cena) {
     const box = mk('div', 'lvl'); box.append(quemFaz());
     if (pedido) { box.append(caixaDado()); return box }
+    const q = lvQuebraCabeca(cena, LV.L);   // enigma: todas as pistas antes da escolha
+    if (q) {
+      const bq = mk('div', 'lvq'); bq.append(mk('div', 'lvh2', 'O que vocês sabem'));
+      const ul = mk('ul'); q.pistas.forEach(p => ul.append(mk('li', '', p))); bq.append(ul);
+      if (q.emJogo) bq.append(mk('p', 'lvq-j', q.emJogo));
+      box.append(bq);
+    }
     const acoes = lvAcoes(cena, LV.L, ctxAgir());
     if (!acoes.length) box.append(mk('p', 'lvvazio', 'Nada para fazer aqui agora. Olhem em volta ou conversem.'));
     for (const a of acoes) {
@@ -594,7 +607,7 @@
   function listaOlhar(cena) {
     const box = mk('div', 'lvl');
     if (!cena.tocaveis.length) box.append(mk('p', 'lvvazio', 'Nada chama atenção aqui.'));
-    for (const t of cena.tocaveis) { const b = btn('', () => tocar(t), 'lvac'); b.append(mk('span', 'lvac-r', t.rotulo)); box.append(b) }
+    for (const t of cena.tocaveis) { const b = btn('', () => tocar(t), 'lvac' + (((LV.L.tocados || {})[cena.id] || []).includes(t.id) ? ' feito' : '')); b.append(mk('span', 'lvac-r', t.rotulo)); box.append(b) }
     return box;
   }
   // Lado do pergaminho: à direita, e na luta à esquerda, a não ser que os heróis estejam mais à esquerda da cena (aí vai para a direita, para não cobrir ninguém). O ⇄ inverte.
@@ -728,6 +741,7 @@
   .lvac:hover:not(:disabled){background:#fffaf0}.lvac:disabled{opacity:.55}.lvac.feito{border-style:dashed}
   .lvac-r{display:flex;align-items:center;gap:10px}.lvdot{width:16px;height:16px;border-radius:50%;display:inline-block;box-shadow:0 0 0 2px #2a1a0a}
   .lvac-s{font:italic 600 26px Grenze,serif;color:#6a4a1a}
+  .lvq{display:block;margin:4px 0 8px;padding:8px 12px;border:1px solid #8a6a3a;border-radius:8px;background:#fff6df66}.lvq ul{margin:4px 0 0;padding-left:22px}.lvq li{font:600 26px/1.25 Grenze,serif;color:#2a1a0a;margin:3px 0}.lvq-j{margin:6px 0 0;font:italic 600 26px/1.25 Grenze,serif;color:#5a3a12}
   .lvh2{font:700 26px Grenze,serif;letter-spacing:.12em;text-transform:uppercase;color:#7a4a08;margin-top:6px}
   .lvvazio{margin:6px 0;font:italic 600 28px Grenze,serif;color:#5a3a12}
   .lvm{padding:8px 12px;border-radius:12px 4px 12px 4px;border:2px solid var(--pc);background:#fff6df88;display:flex;flex-direction:column;gap:6px}
