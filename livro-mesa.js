@@ -5,7 +5,7 @@
 (function () {
   if (typeof lvValido !== 'function' || !window.marzPacote) return;
   const $ = id => document.getElementById(id);
-  const app = $('app'), PKG = window.marzPacote, chaveLivro = id => 'livro:' + id, chaveVoz = id => 'voz:' + id;
+  const app = $('app'), PKG = window.marzPacote;
   let LV = null;                 // { rot, L } do livro aberto
   let quem = '';                 // herói que faz a ação (id do roteiro)
   let aberto = false;            // pergaminho de escolhas aberto
@@ -60,86 +60,98 @@
   const textosDoResultado = r => r.falas ? r.falas.map(f => f.texto) : r.texto ? [r.texto] : [];
   const partesDaCena = () => vzPartesCena(cenaAtual(), LV.L, ctxSaida());
   // O que está na tela agora e deve ser narrado: a batida de viagem, a pergunta antes de sair ou a cena.
-  const falasDaTela = () => { const c = cenaAtual(), e = lvEtapa(c, LV.L); return e ? [e.texto] : LV.L.pergunta && c.sair ? [c.sair.pergunta] : partesDaCena() };
+  const falasDaTela = () => { const c = cenaAtual(), e = lvEtapa(c, LV.L); return e ? [e.texto] : LV.L.pergunta && c.sair ? [c.sair.pergunta] : [...partesDaCena(), ...(c.quebra_cabeca && c.quebra_cabeca.em_jogo ? [c.quebra_cabeca.em_jogo] : [])] };
   // A mesa espera: viagem em andamento, pergunta aberta ou coisa marcada esperando a reação do grupo.
   const travado = () => !!(LV && (LV.L.etapa || LV.L.pergunta || lvImportante(LV.rot, LV.L)));
-  async function carregarVoz(pk) {
-    if (!pk || !pk.pack.livro || !pk.pack.livro.voz) { voz = null; vozPack = ''; return }
-    if (vozPack === pk.pack.id && voz) return;
-    let v = null; try { v = vzValido(await PKG.dbGet(chaveVoz(pk.pack.id))) } catch (e) {}
-    voz = v; vozPack = v ? pk.pack.id : '';
+  // Livros da campanha: a sessão 1 ("livro") e as outras ("livros"), cada uma com a sua palavra e a sua chave no navegador.
+  const livrosDoPack = pk => pk ? lvmLivros(pk.pack) : [];
+  async function carregarVoz(b) {
+    if (!b || !b.vozSel) { voz = null; vozPack = ''; return }
+    if (vozPack === b.chV && voz) return;
+    let v = null; try { v = vzValido(await PKG.dbGet(b.chV)) } catch (e) {}
+    voz = v; vozPack = v ? b.chV : '';
   }
   const esperaRolagem = () => new Promise(ok => { let t = 0; const f = () => (typeof rolling !== 'undefined' && rolling && t++ < 70) ? setTimeout(f, 120) : ok(); setTimeout(f, 200) });
 
   // ── Abrir, continuar, fechar ──
-  function iniciar(rot, L) {
-    LV = { rot, L }; quem = idDe(Math.min(state.active, state.players.length - 1)); aberto = !!L.pergunta; aba = 'fazer'; pedido = null; resultado = null; ficha = -1; fimDaSessao = L.fim; ideiaAberta = false; perguntaRecusada = ''; msgIdeia = ''; inicios.clear();
+  function iniciar(rot, L, b) {
+    if (vozPack !== (b ? b.chV : '')) { voz = null; vozPack = '' }   // a narração é de uma sessão só
+    LV = { rot, L, b }; quem = idDe(Math.min(state.active, state.players.length - 1)); aberto = !!L.pergunta; aba = 'fazer'; pedido = null; resultado = null; ficha = -1; fimDaSessao = L.fim; ideiaAberta = false; perguntaRecusada = ''; msgIdeia = ''; inicios.clear
     app.classList.add('lvOn'); entrarCena(); guardar(); render();
-    if (!voz) carregarVoz(pkAtual()).then(() => { if (voz && LV && LV.L === L) { falarVoz(fimDaSessao ? [] : falasDaTela()); render() } });
+    if (!voz) carregarVoz(b).then(() => { if (voz && LV && LV.L === L) { falarVoz(fimDaSessao ? [] : falasDaTela()); render() } });
   }
   function pausar() {
     if (!LV) return; clearTimeout(timerSaida); pararVoz();
     state.livro = { ...LV.L, pausado: true }; save(); LV = null; app.classList.remove('lvOn'); render();
   }
-  async function abrirDoArquivo(rot, novo) {
+  async function abrirDoArquivo(rot, novo, b) {
     if (state.players.length < 3) { notice('O livro-jogo é para 3 ou mais jogadores.'); return }
     const salvo = state.livro && !novo ? lvLimpo(state.livro, rot) : lvNovo(rot);
-    iniciar(rot, salvo);
+    iniciar(rot, salvo, b);
   }
   async function retomar() {
-    await PKG.ready; const pk = pkAtual();
-    if (!pk || !pk.pack.livro || !state.livro || state.livro.pausado || state.players.length < 3) return;
-    let rot = null; try { rot = await PKG.dbGet(chaveLivro(pk.pack.id)) } catch (e) {}
-    rot = rotGuardado(rot);
-    if (rot && rot.id === state.livro.id) iniciar(rot, lvLimpo(state.livro, rot));
+    await PKG.ready; const pk = pkAtual(), bs = livrosDoPack(pk);
+    if (!bs.length || !state.livro || state.livro.pausado || state.players.length < 3) return;
+    for (const b of bs) {
+      let rot = null; try { rot = rotGuardado(await PKG.dbGet(b.chL)) } catch (e) {}
+      if (rot && rot.id === state.livro.id) { iniciar(rot, lvLimpo(state.livro, rot), b); return }
+    }
   }
+  const campoPalavra = () => { const i = mk('input'); i.type = 'text'; i.autocomplete = 'off'; i.autocapitalize = 'off'; i.spellcheck = false; i.placeholder = 'Palavra da sessão'; i.setAttribute('aria-label', 'Palavra da sessão'); return i };
   async function dialogo() {
-    const pk = pkAtual(); if (!pk || !pk.pack.livro) { notice('Esta campanha não tem livro-jogo.'); return }
-    let rot = null; try { rot = await PKG.dbGet(chaveLivro(pk.pack.id)) } catch (e) {}
-    rot = rotGuardado(rot);
-    const temVoz = !!pk.pack.livro.voz; if (temVoz) await carregarVoz(pk);
-    const box = mk('div', 'pkBox');
+    const pk = pkAtual(), bs = livrosDoPack(pk); if (!bs.length) { notice('Esta campanha não tem livro-jogo.'); return }
+    const itens = [];
+    for (const b of bs) {
+      let rot = null, vozOk = !b.vozSel; try { rot = rotGuardado(await PKG.dbGet(b.chL)) } catch (e) {}
+      if (b.vozSel) { try { vozOk = !!vzValido(await PKG.dbGet(b.chV)) } catch (e) {} }
+      itens.push({ b, rot, vozOk });
+    }
+    const box = mk('div', 'pkBox'), fechar = () => $('modal').close(), varias = bs.length > 1;
     box.append(mk('h3', '', 'Livro da sessão'));
-    const fechar = () => $('modal').close();
-    if (rot) {
-      const andou = state.livro && state.livro.id === rot.id;
-      box.append(mk('p', '', LV ? 'O livro está aberto na mesa.' : andou ? 'O livro guardou onde vocês pararam.' : 'O livro está pronto.'));
+    const abertos = itens.filter(x => x.rot), fechados = itens.filter(x => !x.rot);
+    for (const { b, rot, vozOk } of abertos) {
+      const sec = mk('div', 'lvlivro'), noAr = !!(LV && LV.rot.id === rot.id), andou = !!(state.livro && state.livro.id === rot.id);
+      if (varias) sec.append(mk('h4', '', 'Sessão ' + b.n));
+      sec.append(mk('p', '', noAr ? 'O livro está aberto na mesa.' : andou ? 'O livro guardou onde vocês pararam.' : 'O livro está pronto.'));
       const row = mk('div', 'btns');
-      if (LV) row.append(btn('Pausar o livro', () => { fechar(); pausar() }, 'pkGo'));
-      else row.append(btn(andou ? 'Continuar' : 'Começar', () => { fechar(); abrirDoArquivo(rot, false) }, 'pkGo'));
-      if (andou || LV) row.append(btn('Recomeçar do início', () => { fechar(); if (LV) pausar(); state.livro = null; abrirDoArquivo(rot, true) }));
-      box.append(row);
-      if (temVoz && !voz) {   // o livro já abriu neste aparelho, a narração ainda não
-        box.append(mk('p', '', 'A narração ainda não está neste aparelho. Digite a palavra da sessão para ligar.'));
-        const i2 = mk('input'); i2.type = 'text'; i2.autocomplete = 'off'; i2.autocapitalize = 'off'; i2.spellcheck = false; i2.placeholder = 'Palavra da sessão'; i2.setAttribute('aria-label', 'Palavra da sessão');
-        const m2 = mk('p', 'pkMsg'); m2.setAttribute('role', 'status');
+      if (noAr) row.append(btn('Pausar o livro', () => { fechar(); pausar() }, 'pkGo'));
+      else row.append(btn(andou ? 'Continuar' : 'Começar', () => { fechar(); if (LV) pausar(); abrirDoArquivo(rot, false, b) }, 'pkGo'));
+      if (andou || noAr) row.append(btn('Recomeçar do início', () => { fechar(); if (LV) pausar(); state.livro = null; abrirDoArquivo(rot, true, b) }));
+      sec.append(row);
+      if (!vozOk) {   // o livro já abriu neste aparelho, a narração ainda não
+        sec.append(mk('p', '', 'A narração ainda não está neste aparelho. Digite a palavra da sessão para ligar.'));
+        const i2 = campoPalavra(), m2 = mk('p', 'pkMsg'); m2.setAttribute('role', 'status');
         const g2 = btn('Ligar a narração', async () => {
           if (!revealWordOk(i2.value)) { m2.textContent = 'Escreva a palavra.'; return }
           g2.disabled = true; m2.textContent = 'Abrindo…';
-          const v = await openVoz(pk.pack.livro.voz.selado, i2.value); g2.disabled = false;
+          const v = await openVoz(b.vozSel, i2.value); g2.disabled = false;
           if (!v) { m2.textContent = 'Palavra errada.'; i2.select(); return }
-          try { await PKG.dbPut(chaveVoz(pk.pack.id), v) } catch (e) { notice('O navegador não deixou guardar a narração; ela fecha ao recarregar.') }
-          voz = v; vozPack = pk.pack.id; fechar(); notice('Narração ligada.'); if (LV) { falarVoz(falasDaTela()); render() }
+          try { await PKG.dbPut(b.chV, v) } catch (e) { notice('O navegador não deixou guardar a narração; ela fecha ao recarregar.') }
+          if (LV && LV.rot.id === rot.id) { voz = v; vozPack = b.chV }
+          fechar(); notice('Narração ligada.'); if (LV && voz) { falarVoz(falasDaTela()); render() }
         }, 'pkGo');
         i2.onkeydown = e => { if (e.key === 'Enter') g2.click() };
-        const r2 = mk('div', 'btns'); r2.append(g2); box.append(i2, m2, r2);
+        const r2 = mk('div', 'btns'); r2.append(g2); sec.append(i2, m2, r2);
       }
-    } else {
-      box.append(mk('p', '', 'O mestre diz a palavra da sessão para abrir o livro.'));
-      const inp = mk('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.autocapitalize = 'off'; inp.spellcheck = false;
-      inp.placeholder = 'Palavra da sessão'; inp.setAttribute('aria-label', 'Palavra da sessão');
-      const msg = mk('p', 'pkMsg'); msg.setAttribute('role', 'status');
+      box.append(sec);
+    }
+    if (fechados.length) {
+      box.append(mk('p', '', abertos.length ? 'Outra sessão? Digite a palavra dela.' : 'O mestre diz a palavra da sessão para abrir o livro.'));
+      const inp = campoPalavra(), msg = mk('p', 'pkMsg'); msg.setAttribute('role', 'status');
       const go = btn('Abrir', async () => {
         if (!revealWordOk(inp.value)) { msg.textContent = 'Escreva a palavra.'; return }
         go.disabled = true; msg.textContent = 'Abrindo…';
-        const aberta = await openLivro(pk.pack.livro.selado, inp.value); go.disabled = false;
+        let aberta = null, qual = null;
+        for (const x of fechados) { aberta = await openLivro(x.b.selado, inp.value); if (aberta) { qual = x.b; break } }   // cada sessão tem a sua palavra: vale a que abrir
+        go.disabled = false;
         if (!aberta) { msg.textContent = 'Palavra errada.'; inp.select(); return }
-        try { await PKG.dbPut(chaveLivro(pk.pack.id), aberta) } catch (e) { notice('O navegador não deixou guardar o livro; ele fecha ao recarregar.') }
-        if (temVoz) {   // a narração abre com a mesma palavra; se falhar, o livro abre sem voz
-          const v = await openVoz(pk.pack.livro.voz.selado, inp.value);
-          if (v) { try { await PKG.dbPut(chaveVoz(pk.pack.id), v) } catch (e) { notice('O navegador não deixou guardar a narração; ela fecha ao recarregar.') } voz = v; vozPack = pk.pack.id }
+        try { await PKG.dbPut(qual.chL, aberta) } catch (e) { notice('O navegador não deixou guardar o livro; ele fecha ao recarregar.') }
+        if (LV) pausar();
+        if (qual.vozSel) {   // a narração abre com a mesma palavra; se falhar, o livro abre sem voz
+          const v = await openVoz(qual.vozSel, inp.value);
+          if (v) { try { await PKG.dbPut(qual.chV, v) } catch (e) { notice('O navegador não deixou guardar a narração; ela fecha ao recarregar.') } voz = v; vozPack = qual.chV }
         }
-        fechar(); abrirDoArquivo(aberta, false);
+        fechar(); abrirDoArquivo(aberta, false, qual);
       }, 'pkGo');
       inp.onkeydown = e => { if (e.key === 'Enter') go.click() };
       const row = mk('div', 'btns'); row.append(go);
@@ -153,22 +165,30 @@
     const cena = cenaAtual(), n = lvImagemN(cena), pk = pkAtual();
     clearTimeout(timerSaida); fimDaSessao = LV.L.fim; perguntaRecusada = ''; ideiaAberta = false; msgIdeia = '';
     { const antes = vozAntes; vozAntes = []; falarVoz([...antes, ...(fimDaSessao ? [] : falasDaTela())]) }
-    if (n && pk && pk.pack.cenas.some(c => c.n === n) && state.scene !== n) setScene(n);
-    const e = state.enemy;
-    if (cena.inimigo && !LV.L.combateFim) {
-      Object.assign(e, lvmInimigo(cena.inimigo, RM())); foeLivro = e.name; pending = null; renderEnemy();
+    const trocarImagem = () => { if (n && pk && pk.pack.cenas.some(c => c.n === n) && state.scene !== n) setScene(n) };
+    const palavras = n && pk && sceneView(pk.pack, pk.revealed, n).locked ? (LV.rot.liberar || []).filter(e => e.n === n) : [];
+    if (palavras.length) PKG.liberar(palavras).then(() => { if (LV && lvImagemN(cenaAtual()) === n) { trocarImagem(); render() } });   // cena selada que o livro abre sozinho
+    else trocarImagem();
+    ligarInimigo(true);
+    save();
+  }
+  // Abre (ou fecha) o inimigo do livro. Com so_se_marca a luta só abre quando o grupo tem a marca, mesmo no meio da cena.
+  function ligarInimigo(entrando) {
+    const cena = cenaAtual(), ini = lvInimigoAtivo(cena, LV.L), e = state.enemy;
+    if (ini && !LV.L.combateFim) {
+      if (!entrando && foeLivro && e.on && e.name === ini.nome) return;   // já está aberta
+      Object.assign(e, lvmInimigo(ini, RM())); foeLivro = e.name; pending = null; renderEnemy();
       aba = 'combate'; aberto = true; notice('Combate: ' + e.name + '.');
     } else if (foeLivro && e.on && e.name === foeLivro) { e.on = false; pending = null; foeLivro = ''; renderEnemy() }
     if (aba === 'combate' && !emCombate()) aba = 'fazer';
-    save();
   }
   function ancorasDaCena() {
     const pk = pkAtual(), n = lvImagemN(cenaAtual()) || state.scene;
     return pk ? sceneView(pk.pack, pk.revealed, n).ancoras || {} : {};
   }
   function vitoria() {
-    const cena = cenaAtual(); if (!cena.inimigo || LV.L.combateFim) return;
-    const e = state.enemy; if (!(e.on && e.name === cena.inimigo.nome && e.hp <= 0)) return;
+    const cena = cenaAtual(), ini = lvInimigoAtivo(cena, LV.L); if (!ini || LV.L.combateFim) return;
+    const e = state.enemy; if (!(e.on && e.name === ini.nome && e.hp <= 0)) return;
     LV.L.combateFim = true;
     const r = lvVitoria(LV.rot, LV.L, cena.id);
     const meu = linhaCombate; linhaCombate = '';
@@ -186,6 +206,7 @@
     for (const i of ev.itensGastos) linhas.push(`${nomeDe(i.heroi)} usou: ${i.item}`);
     if (ev.fimCombate) { const e = state.enemy; if (foeLivro && e.on && e.name === foeLivro) { e.on = false; foeLivro = ''; renderEnemy() } }
     for (const t of r.tabelas) { if (!pedido) pedido = { tabela: t, heroi: quem, rotulo: 'Role um dado: ' + t.replace(/_/g, ' ') } }
+    if (ev.marcas.length) ligarInimigo(false);   // uma marca nova pode ter aberto a luta (escolheram lutar)
     renderSheets(); return linhas;
   }
   function mostrar(r) { resultado = r; aberto = aberto || r.abrir === true; if (typeof vzIndices === 'function' && vzIndices(voz, textosDoResultado(r)).length) falarVoz(textosDoResultado(r)) }
@@ -205,7 +226,7 @@
   function terminarAcao(r, calc) {
     if (r.custoPm) lvmPm(state.players, r.heroi, r.custoPm);
     const linhas = aplicar(r.eventos);
-    mostrar({ nivel: r.nivel, calc, texto: r.texto, linhas });
+    mostrar({ nivel: r.nivel, calc, texto: r.iniciaLuta ? 'A luta começa.' : r.texto, linhas });
     guardar(); renderSheets(); render(); agendarSaida();
   }
   async function rolar(digitado) {
@@ -528,7 +549,7 @@
   }
   function fone(i, a) {
     if (!LV || fimDaSessao || travado() || (typeof rolling !== 'undefined' && rolling)) return;
-    const cena = cenaAtual(), ids = state.players.map((p, k) => idDe(k)), r = lvfFone(cena, ids, i, a);
+    const cena = cenaAtual(), ids = state.players.map((p, k) => idDe(k)), r = lvfFone(cena, ids, i, a, LV.L);
     if (!r.ok || state.players[i].hp <= 0) return;
     const meu = pedido && lvmIndice(state.players, pedido.heroi) === i;
     switch (r.k) {
@@ -545,6 +566,13 @@
   function listaFazer(cena) {
     const box = mk('div', 'lvl'); box.append(quemFaz());
     if (pedido) { box.append(caixaDado()); return box }
+    const q = lvQuebraCabeca(cena, LV.L);   // enigma: todas as pistas antes da escolha
+    if (q) {
+      const bq = mk('div', 'lvq'); bq.append(mk('div', 'lvh2', 'O que vocês sabem'));
+      const ul = mk('ul'); q.pistas.forEach(p => ul.append(mk('li', '', p))); bq.append(ul);
+      if (q.emJogo) bq.append(mk('p', 'lvq-j', q.emJogo));
+      box.append(bq);
+    }
     const acoes = lvAcoes(cena, LV.L, ctxAgir());
     if (!acoes.length) box.append(mk('p', 'lvvazio', 'Nada para fazer aqui agora. Olhem em volta ou conversem.'));
     for (const a of acoes) {
@@ -594,7 +622,7 @@
   function listaOlhar(cena) {
     const box = mk('div', 'lvl');
     if (!cena.tocaveis.length) box.append(mk('p', 'lvvazio', 'Nada chama atenção aqui.'));
-    for (const t of cena.tocaveis) { const b = btn('', () => tocar(t), 'lvac'); b.append(mk('span', 'lvac-r', t.rotulo)); box.append(b) }
+    for (const t of cena.tocaveis) { const b = btn('', () => tocar(t), 'lvac' + (((LV.L.tocados || {})[cena.id] || []).includes(t.id) ? ' feito' : '')); b.append(mk('span', 'lvac-r', t.rotulo)); box.append(b) }
     return box;
   }
   // Lado do pergaminho: à direita, e na luta à esquerda, a não ser que os heróis estejam mais à esquerda da cena (aí vai para a direita, para não cobrir ninguém). O ⇄ inverte.
@@ -659,7 +687,7 @@
   // ── Menu ──
   const nc = $('newCampaign'), bLivro = document.createElement('button'); bLivro.id = 'livroBtn'; bLivro.textContent = 'Livro da sessão'; bLivro.title = 'Abre o livro-jogo da sessão (a palavra da sessão destrava)'; bLivro.onclick = dialogo;
   nc ? nc.before(bLivro) : $('menu') && $('menu').append(bLivro);
-  const atualizarMenu = () => { const pk = pkAtual(); bLivro.hidden = !(pk && pk.pack.livro) };
+  const atualizarMenu = () => { bLivro.hidden = !livrosDoPack(pkAtual()).length };
   atualizarMenu();
   const antes = PKG.onOpen; PKG.onOpen = () => { if (antes) antes(); if (LV) pausar(); pararVoz(); voz = null; vozPack = ''; atualizarMenu() };
   PKG.ready.then(() => { atualizarMenu(); return retomar() });
@@ -728,6 +756,7 @@
   .lvac:hover:not(:disabled){background:#fffaf0}.lvac:disabled{opacity:.55}.lvac.feito{border-style:dashed}
   .lvac-r{display:flex;align-items:center;gap:10px}.lvdot{width:16px;height:16px;border-radius:50%;display:inline-block;box-shadow:0 0 0 2px #2a1a0a}
   .lvac-s{font:italic 600 26px Grenze,serif;color:#6a4a1a}
+  .lvq{display:block;margin:4px 0 8px;padding:8px 12px;border:1px solid #8a6a3a;border-radius:8px;background:#fff6df66}.lvq ul{margin:4px 0 0;padding-left:22px}.lvq li{font:600 26px/1.25 Grenze,serif;color:#2a1a0a;margin:3px 0}.lvq-j{margin:6px 0 0;font:italic 600 26px/1.25 Grenze,serif;color:#5a3a12}
   .lvh2{font:700 26px Grenze,serif;letter-spacing:.12em;text-transform:uppercase;color:#7a4a08;margin-top:6px}
   .lvvazio{margin:6px 0;font:italic 600 28px Grenze,serif;color:#5a3a12}
   .lvm{padding:8px 12px;border-radius:12px 4px 12px 4px;border:2px solid var(--pc);background:#fff6df88;display:flex;flex-direction:column;gap:6px}
