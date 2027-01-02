@@ -46,6 +46,7 @@ As imagens ficam na pasta serie/ do repositório (e em Downloads/MarzRPG/serie),
 - Causa: nenhum guia de arte dizia "anime", então cada pedido de imagem começava do zero. Cenas antigas da Academia têm cara de pintura.
 - Feito: `estilo-das-imagens.md`, com um bloco único para colar em todo pedido, os outros guias apontando para ele e um teste que falha se alguém tirar a regra.
 - Decisão: vale para todas as campanhas. O layout das telas não muda.
+- Depois, no mesmo dia: cenas 1 (Entrada da Academia) e 8 (Lago Negro) refeitas em anime no Google Flow, com o bloco novo, a 0 créditos.
 
 ## Ideias de episódio
 - "Uma noite, uma IA e uma mesa de RPG": a sessão 1 inteira em 8 a 12 minutos, do 01 ao v8.
