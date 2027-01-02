@@ -63,9 +63,9 @@
     location.reload();
   }
 
-  function create(solo, n = 2) {
+  function create(solo, n = 2, nome = '') {
     const s = fresh(n);
-    s.campaign = solo ? 'Nova campanha solo' : n > 2 ? 'Nova campanha de ' + n : 'Nova campanha';
+    s.campaign = nome || (solo ? 'Nova campanha solo' : n > 2 ? 'Nova campanha de ' + n : 'Nova campanha');
     if (solo) s.players[1].name = '';
     const id = newId();
     idx.list.push({ id, name: s.campaign, solo, n });
@@ -94,6 +94,11 @@
   const b = document.createElement('button');
   b.id = 'campaigns'; b.textContent = 'Campanhas'; b.title = 'Troca de campanha ou cria uma nova sem apagar as outras';
   b.onclick = panel;
+  // Volta para a tela de entrada (entrada.html).
+  const be = document.createElement('button');
+  be.id = 'entradaBtn'; be.textContent = 'Tela de entrada'; be.title = 'Escolher solo, casais ou grupos e ver as aventuras';
+  be.onclick = () => { try { save(); syncName() } catch (e) {} location.href = 'entrada.html' };
+  document.getElementById('menu')?.append(be);
   const nc = document.getElementById('newCampaign');
   nc ? nc.before(b) : document.getElementById('menu')?.append(b);
   if (nc) { nc.textContent = 'Zerar campanha'; nc.title = 'Zera só a campanha aberta. As outras campanhas ficam.' }
@@ -114,5 +119,13 @@
   .campNow{font-size:15px;font-weight:700;color:#7a4e1c}`;
   document.head.append(css);
   applySolo();
+  // Bilhete deixado pela tela de entrada (entrada.js): abre a campanha escolhida ou cria uma nova.
+  (function entrega() {
+    if (typeof enLerEntrega !== 'function') return;
+    let raw = null; try { raw = localStorage.getItem(EN_ENTREGA); localStorage.removeItem(EN_ENTREGA) } catch (e) {}
+    const e = raw && enLerEntrega(raw); if (!e) return;
+    if (e.abrir) { if (idx.list.some(c => c.id === e.abrir)) open(e.abrir) }
+    else if (e.criar) create(e.criar.solo, e.criar.n, e.criar.nome);
+  })();
   window.marzCampaigns = { list: () => idx.list.slice(), current: () => idx.current, open, create, panel };
 })();

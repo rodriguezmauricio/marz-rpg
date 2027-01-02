@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>marzRPG · Quem joga esta noite?</title>
+<link rel="stylesheet" href="papel.css">
+<link rel="stylesheet" href="entrada.css">
+</head>
+<body>
+<div class="bg" id="bgA"></div><div class="bg" id="bgB"></div>
+<div class="sT"></div><div class="sB"></div>
+
+<header class="topo">
+  <p class="lbl">marzRPG</p>
+  <h1>Quem joga esta noite?</h1>
+  <p class="sub" id="sub">Escolha a mesa. As aventuras esperam por vocês.</p>
+</header>
+
+<form class="codigo scrap" id="codigo" autocomplete="off">
+  <label for="cod">Já tem uma mesa aberta?</label>
+  <input id="cod" autocapitalize="characters" spellcheck="false" placeholder="CÓDIGO" aria-label="Código da mesa">
+  <button type="submit" id="codGo">Entrar</button>
+  <p class="erro" id="codErro" role="status" aria-live="polite"></p>
+</form>
+
+<main class="portas" id="portas" role="group" aria-label="Modo de jogo"></main>
+
+<section class="faixa" aria-labelledby="avTit">
+  <h2 id="avTit" class="lbl-sepia">Aventuras</h2>
+  <div class="avs" id="avs"></div>
+  <p class="rodape">Grátis para jogar. O livro da noite é seu.</p>
+</section>
+
+<script src="entrada.js"></script>
+<script src="entrada-tela.js"></script>
+</body>
+</html>
