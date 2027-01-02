@@ -1,0 +1,77 @@
+/* MarzRPG · tela de entrada, no layout de papel rasgado (papel/papel.css). Projetor: 1rem = 1,25vw (24px em 1920). */
+*{box-sizing:border-box;margin:0}
+html{font-size:min(1.25vw,2.22vh)}
+body{width:100vw;height:100vh;overflow:hidden;background:#100e0b;color:var(--osso);font:500 1rem/1.3 var(--ui);position:relative}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--marz);outline-offset:3px}
+.bg{position:absolute;inset:0;background:center 40%/cover no-repeat;filter:saturate(.85) brightness(.78);opacity:0;transition:opacity .7s ease}
+.bg.on{opacity:1}
+.sT{position:absolute;left:0;right:0;top:0;height:34%;background:linear-gradient(#0b0a08d9,#0b0a0800)}
+.sB{position:absolute;inset:0;background:linear-gradient(90deg,#0b0a08b8,#0b0a0800 50%),linear-gradient(0deg,#0b0a0890 26%,#0b0a0800 62%)}
+
+.topo{position:absolute;left:2.8rem;top:1.6rem;width:40rem;text-shadow:0 1px .5rem #000,0 0 .15rem #000}
+.lbl{font:700 1.1rem/1.1 var(--ui);color:var(--osso2);letter-spacing:.02em}
+.topo h1{font:600 3rem/1 var(--cartaz);margin:.3rem 0 .4rem;color:var(--osso)}
+.topo .sub{font:500 1.35rem/1.25 var(--serif);color:var(--osso)}
+
+/* código da mesa: um papel pequeno em cima, à direita */
+.codigo{position:absolute;right:2.4rem;top:1.5rem;display:grid;grid-template-columns:auto 8.4rem auto;gap:.3rem .7rem;align-items:center;padding:.15rem .9rem .3rem}
+.codigo label{font:700 1.05rem/1.1 var(--ui);color:var(--sepia2)}
+.codigo input{height:2.3rem;border:1.5px solid var(--sepia);border-radius:38% 6% 30% 8%/22% 55% 18% 60%;background:#fff3;padding:0 .7rem;font:700 1.1rem/1 var(--ui);letter-spacing:.2em;text-transform:uppercase;color:var(--sepia);min-width:0}
+.codigo input::placeholder{color:var(--sepia2);opacity:.65;letter-spacing:.14em}
+.codigo button{height:2.3rem;padding:0 1rem;background:var(--sepia);color:var(--papel-cor);font:800 1.05rem/1 var(--cartaz);border-radius:38% 6% 30% 8%/22% 55% 18% 60%}
+.codigo .erro{grid-column:1/-1;min-height:0;font:700 .95rem/1.1 var(--ui);color:var(--sangue)}.codigo .erro:empty{display:none}
+
+/* três portas: cada modo é um papel com a sua imagem */
+.portas{position:absolute;left:0;right:0;top:11rem;display:flex;justify-content:center;gap:1.6rem}
+.porta{position:relative;width:17.5rem;padding:.05rem .15rem .55rem;text-align:left;display:block;transition:translate .25s ease,filter .25s ease}
+.porta .foto{display:block;height:10.4rem;background:center/cover no-repeat;box-shadow:0 .1rem .4rem #0007,inset 0 0 0 1px #0004}
+.porta .tit{display:block;font:600 2.15rem/1 var(--cartaz);margin:.55rem .5rem .1rem;color:var(--sepia)}
+.porta .marcas{display:flex;gap:.3rem;margin:.1rem .5rem .3rem;color:var(--sepia2);font-size:1rem}
+.porta small{display:block;margin:0 .5rem;font:700 1.08rem/1.2 var(--ui);color:var(--sepia2)}
+.porta:not([aria-pressed=true]){filter:drop-shadow(0 .2rem .35rem #0009) brightness(.86) saturate(.85)}
+.porta:hover:not([aria-pressed=true]){translate:0 -.3rem}
+.porta[aria-pressed=true]{translate:0 -.6rem;background:var(--papel) center 12%/330% 190%}
+.porta[aria-pressed=true] .tit::before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.35em;vertical-align:.08em;background:color-mix(in srgb,var(--marz) 70%,var(--mescla));rotate:45deg}
+
+/* as aventuras: a folha de baixo */
+.faixa{position:absolute;left:0;right:0;bottom:0;height:13.2rem;padding:2rem 2.8rem 0}
+.faixa h2{font:700 1.15rem/1.1 var(--ui);color:var(--sepia2);margin-bottom:.35rem}
+.avs{display:flex;gap:1.6rem;overflow-x:auto;padding-bottom:.4rem;scrollbar-width:thin}
+.av{flex:1 0 24rem;max-width:30rem;display:grid;grid-template-columns:5rem 1fr;grid-template-areas:"f t" "f a";gap:.1rem 1rem;align-items:center}
+.av .f{grid-area:f;width:5rem;height:5rem;border-radius:50%;background:center/cover no-repeat;box-shadow:0 0 0 2px var(--papel-cor),0 0 0 3.5px var(--sepia),0 .15rem .3rem #0006;align-self:start;margin-top:.2rem}
+.av .t{grid-area:t}
+.av .t b{display:block;font:600 1.6rem/1.05 var(--cartaz);color:var(--sepia)}
+.av .t small{display:block;font:700 1.05rem/1.2 var(--ui);color:var(--sepia2);margin-top:.15rem}
+.av .t .barra{margin-top:.35rem;width:11rem;height:.62rem}
+.av .a{grid-area:a;justify-self:start;display:inline-flex;align-items:center;gap:.5rem;height:2.5rem;padding:0 1rem;border:.5rem solid transparent;border-image:var(--tira) 26 fill/.5rem stretch;filter:drop-shadow(0 .15rem .25rem #0008);font:600 1.3rem/1 var(--cartaz);color:var(--sepia)}
+.av .a:hover{filter:drop-shadow(0 .15rem .25rem #0008) brightness(1.08)}
+.av.continuar .a{box-shadow:inset 0 -.2rem 0 -.1rem color-mix(in srgb,var(--marz) 72%,var(--mescla))}
+.av.breve{opacity:.62}.av.breve .a{filter:none;border-image:none;border:1.5px dashed var(--fio2);cursor:default;font-size:1.1rem}
+.av.breve .f{filter:grayscale(.85)}
+.rodape{position:absolute;right:2.8rem;bottom:.9rem;font:700 .95rem/1 var(--ui);color:var(--sepia2)}
+
+/* celular e janela estreita: uma coluna, rolando */
+@media (max-width:760px){
+  html{font-size:16px}
+  body{height:auto;min-height:100vh;overflow:auto;position:static}
+  .bg,.sT,.sB{position:fixed}
+  .topo,.codigo,.portas,.faixa{position:relative;left:auto;right:auto;top:auto;bottom:auto}
+  .topo{width:auto;padding:1.4rem 1.2rem .4rem}
+  .topo h1{font-size:2.4rem}.topo .sub{font-size:1.2rem}
+  .portas{flex-direction:column;gap:.9rem;padding:.8rem 1.1rem}
+  .porta{width:auto;display:grid;grid-template-columns:7.2rem 1fr;grid-template-areas:"f t" "f m" "f d";align-items:center;padding:.1rem .2rem .2rem;min-height:5.6rem}
+  .porta .foto{grid-area:f;height:100%;min-height:5.2rem}
+  .porta .tit{grid-area:t;font-size:1.75rem;margin:.2rem .7rem 0}.porta .marcas{grid-area:m;margin:0 .7rem}.porta small{grid-area:d;margin:0 .7rem .2rem;font-size:1rem}
+  .porta[aria-pressed=true]{translate:0 0;background:var(--papel) center 12%/200% 190%}
+  .faixa{height:auto;min-height:14rem;margin-top:.8rem;padding:2.2rem 1.2rem 3.2rem;background:var(--papel) center top/max(100%,40rem) 9rem no-repeat,linear-gradient(var(--papel-cor),var(--papel-cor)) 0 2rem/100% 100% no-repeat}
+  .avs{flex-direction:column;overflow:visible;gap:1.1rem}
+  .av{flex:none;max-width:none;grid-template-columns:4.2rem 1fr}.av .f{width:4.2rem;height:4.2rem}
+  .av .a{height:2.75rem;min-width:44px}
+  .rodape{position:static;margin-top:1.2rem;text-align:center}
+  .codigo{margin:.9rem 1.1rem .2rem;grid-template-columns:1fr 6.6rem auto;padding:.4rem .9rem .5rem}
+  .codigo label{grid-column:1/-1}
+  .codigo input{height:2.75rem}.codigo button{height:2.75rem}
+}
+@media (prefers-reduced-motion:reduce){.bg,.porta{transition:none}}

@@ -1,0 +1,27 @@
+/* MarzRPG · papel rasgado: o layout final (2 jan 2027). Tokens e peças, copiados do look vivo do jogo.
+   Claro é o padrão; <html data-tema="escuro"> troca tudo para papel preto. Ver papel/LEIA-ME.md. */
+@font-face{font-family:Alegreya;font-weight:500;font-style:normal;font-display:swap;src:url(papel/f/Alegreya-500.woff2) format('woff2')}
+@font-face{font-family:Alegreya;font-weight:500;font-style:italic;font-display:swap;src:url(papel/f/Alegreya-500i.woff2) format('woff2')}
+@font-face{font-family:'Alegreya Sans';font-weight:500;font-display:swap;src:url(papel/f/AlegreyaSans-500.woff2) format('woff2')}
+@font-face{font-family:'Alegreya Sans';font-weight:700;font-display:swap;src:url(papel/f/AlegreyaSans-700.woff2) format('woff2')}
+@font-face{font-family:'Alegreya Sans';font-weight:800;font-display:swap;src:url(papel/f/AlegreyaSans-800.woff2) format('woff2')}
+@font-face{font-family:Grenze;font-weight:500 700;font-display:swap;src:url(papel/f/Grenze.woff2) format('woff2')}
+:root{--osso:#eee5d0;--osso2:#cdbf9f;--ruim:#ffb79c;--marz:#e8502a;
+--sepia:#3a2b1a;--sepia2:#634b2c;--sangue:#8a2410;
+--cartaz:Grenze,Georgia,serif;--serif:Alegreya,Georgia,serif;--ui:"Alegreya Sans",system-ui,sans-serif;
+--papel:url(papel/img/papel.webp);--folha-img:url(papel/img/folha.webp);--tira:url(papel/img/tira.webp);--tira-alta:url(papel/img/tira-alta.webp);--disco:url(papel/img/disco.webp);--traco:url(papel/img/traco.webp);
+--papel-cor:#d8c69c;--folha:#e3d3a8;--mescla:#2a1400;--fio:#3a2b1a33;--fio2:#3a2b1a73}
+:root[data-tema=escuro]{--papel:url(papel/img/papel-preto.webp);--folha-img:url(papel/img/folha-preto.webp);--tira:url(papel/img/tira-preto.webp);--tira-alta:url(papel/img/tira-alta-preto.webp);--disco:url(papel/img/disco-preto.webp);--traco:url(papel/img/traco-preto.webp);
+--papel-cor:#1b1815;--folha:#1b1815;--mescla:#fff6e6;--sepia:#fffaf0;--sepia2:#d3c9b4;--sangue:#ffa184;--fio:#ffffff2b;--fio2:#ffffff66}
+/* um pedaço de papel rasgado por cima da cena */
+.scrap{border:.7rem solid transparent;border-image:var(--tira) 26 fill/.7rem stretch;filter:drop-shadow(0 .2rem .35rem #0009);color:var(--sepia)}
+/* o papel redondo */
+.disco{background:var(--disco) center/100% 100% no-repeat;filter:drop-shadow(0 .15rem .25rem #0009);color:var(--sepia)}
+/* a folha de baixo da tela, com a borda de cima rasgada */
+.faixa{background:var(--papel) center top/max(100%,84rem) 16.5rem no-repeat;background-color:transparent;filter:drop-shadow(0 -.3rem .7rem #0009);color:var(--sepia)}
+/* barra e marcas desenhadas à mão */
+.barra{position:relative;display:block;height:.72rem;border:1.5px solid currentColor;border-radius:38% 6% 30% 8%/22% 55% 18% 60%;overflow:hidden;rotate:-.6deg;color:var(--sepia)}
+.barra i{display:block;height:100%;background:currentColor}
+.barra.marz i{background:color-mix(in srgb,var(--marz) 82%,var(--mescla))}
+.marca{display:inline-block;width:.7em;height:.7em;border:1.5px solid currentColor;border-radius:38% 6% 30% 8%/22% 55% 18% 60%;background:currentColor}
+.sinal{width:.68em;height:.68em;flex:none;fill:color-mix(in srgb,var(--marz) 66%,var(--mescla))}

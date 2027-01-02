@@ -14,6 +14,9 @@ Abra `index.html` no navegador, em tela cheia, no computador ligado ao projetor.
 - Som por cena em duas camadas, Música e Ambiente, com crossfade ao trocar de cena. No botão de som da mesa: volume geral, e cada camada liga, desliga e tem volume próprio (começa baixo). Sons originais em `audio/`, licença CC0: ver `docs/audio-creditos.md`.
 - Atalhos: Espaço rola, Tab troca o jogador, 1 a 0 trocam a cena, M liga o som.
 
+## Tela de entrada
+`entrada.html` é a primeira tela: a pessoa escolhe **Solo, Casais ou Grupos** (três portas de papel) e vê as aventuras daquele modo: continuar a que parou (com as cenas já visitadas), começar uma nova ou ver o que vem aí. "Continuar" e "Começar" levam à mesa (`index.html`) já na campanha certa: a tela deixa um bilhete no navegador e `campanhas.js` o lê. O campo de código leva ao celular (`ficha.html?sala=...`). Não há conta nem senha: tudo vem do que a mesa já guarda no navegador. Na mesa, Menu > Tela de entrada volta para lá. Layout: papel rasgado, o design final (ver `papel/LEIA-ME.md`). Lógica pura em `entrada.js` (`tests/entrada.test.js`), tela em `entrada-tela.js` e `entrada.css` (`tests/entrada.smoke.js`). O site ainda abre direto na mesa em `/`; trocar a raiz pela entrada é decisão do Mauricio.
+
 ## Campanhas
 Menu > Campanhas troca de campanha sem apagar as outras e cria campanhas novas, a dois ou solo. Na solo, a tela mostra uma ficha só. Cada campanha tem a sua pasta em `campanhas/` com o briefing do mestre e a bíblia. "Zerar campanha" zera só a que está aberta.
 
