@@ -86,6 +86,9 @@ const est = (scene, vis, max = 10) => ({ scene, sceneMax: max, pack: '', visited
     } else {
       const fora = await t.p.evaluate(() => [...document.querySelectorAll('.porta,.faixa,.codigo,.topo')].filter(e => { const r = e.getBoundingClientRect(); return r.bottom > innerHeight + 1 || r.right > innerWidth + 1 }).map(e => e.className));
       ok(fora.length === 0, nome + ': tudo dentro da tela ' + fora.join(','));
+      const bate = await t.p.evaluate(() => { const r = document.querySelector('.rodape').getBoundingClientRect();
+        return [...document.querySelectorAll('.av, .av *')].filter(e => { const b = e.getBoundingClientRect(); return b.width && b.height && !(b.right <= r.left || b.left >= r.right || b.bottom <= r.top || b.top >= r.bottom) }).length });
+      ok(bate === 0, nome + ': o rodapé não cobre nenhuma aventura (' + bate + ')');
     }
     if (sem) await t.p.screenshot({ path: path.join(sem, 'entrada-' + nome + '.png'), fullPage: w < 760 });
     await t.c.close();
