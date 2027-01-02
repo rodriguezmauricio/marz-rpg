@@ -1,5 +1,7 @@
 MODE: interactive
 
+NOTA (2 de janeiro de 2027): este conceito fala da interface. A imagem dentro da iluminura e os personagens são sempre anime: ver `estilo-das-imagens.md`.
+
 ONE-SENTENCE CONCEPT
 A tela é um grimório iluminado de fantasia que ainda está sendo escrito: a cena é a iluminura central, os dois jogadores vivem nas margens como glosas à tinta, e cada rolagem de dado é escrita na página na frente de vocês.
 

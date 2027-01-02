@@ -41,6 +41,13 @@ As imagens ficam na pasta serie/ do repositório (e em Downloads/MarzRPG/serie),
 13. 05h24: "Cria o repositório." No meio, a ideia de virar módulo do MarzOS com marketplace. Decisão: repositório próprio, com o MarzOS se conectando depois.
 14. 05h27: momento de honestidade. O Claude ia colocar "Feito com MarzOS" no menu e no README, e o Mauricio para tudo: "Realmente foi feito com MarzOS? No momento foi o Claude. Eu não quero mentir." O selo sai, e a regra vira parte da série: cada ferramenta só leva crédito pelo que fez.
 
+### 2 de janeiro de 2027: anime vira regra na fonte
+- Pedido: que o RPG seja sempre em anime, consertado na fonte, sem precisar repetir.
+- Causa: nenhum guia de arte dizia "anime", então cada pedido de imagem começava do zero. Cenas antigas da Academia têm cara de pintura.
+- Feito: `estilo-das-imagens.md`, com um bloco único para colar em todo pedido, os outros guias apontando para ele e um teste que falha se alguém tirar a regra.
+- Decisão: vale para todas as campanhas. O layout das telas não muda.
+- Depois, no mesmo dia: cenas 1 (Entrada da Academia) e 8 (Lago Negro) refeitas em anime no Google Flow, com o bloco novo, a 0 créditos.
+
 ## Ideias de episódio
 - "Uma noite, uma IA e uma mesa de RPG": a sessão 1 inteira em 8 a 12 minutos, do 01 ao v8.
 - Reels de antes e depois: 01 → 03 → 06 → 07 → v8, um corte por versão.

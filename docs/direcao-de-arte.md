@@ -6,6 +6,9 @@
 - Retratos de inimigo: o rosto sempre aparece e nunca olha para a esquerda (o cartão fica no canto inferior esquerdo). Olhar para a direita ou para baixo serve. Se a arte vier olhando para a esquerda, espelhar.
 - Cores: Mauricio azul, Fran laranja, sem verde na interface. Vida vermelha, Mana azul. O nome do recurso é Mana em todo o jogo.
 
+## Imagens: sempre anime (regra fixa, 2 de janeiro de 2027)
+Toda imagem do jogo é anime 2D: contorno preto visível, cor chapada e sombra de borda dura, no personagem e no fundo. Nunca pintura, 3D ou foto, em nenhuma campanha ou tema. O bloco para colar em todo pedido de imagem está em `estilo-das-imagens.md`. As regras de layout deste documento continuam iguais.
+
 ## Tema alternativo guardado: Cristal celeste (7 de dezembro de 2026)
 Ideia do Mauricio para virar o tema geral no lugar do papiro. Referência em docs/referencias/tema-cristal-celeste.png (arte de terceiros, só para consulta interna, não publicar).
 - Faixas e painéis de vidro azul profundo, com brilho interno e pontos de estrela.

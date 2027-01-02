@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Monta o arquivo de campanha do MarzRPG (para o mestre abrir na mesa) a partir de uma pasta.
 // Uso: node tools/montar-campanha.mjs <pasta> <saida.json>
-// A pasta tem um campanha.json e as imagens (webp, jpg ou png, de preferência até 1280 px de largura):
+// A pasta tem um campanha.json e as imagens (webp, jpg ou png, de preferência até 1280 px de largura).
+// As imagens são sempre anime: o bloco de estilo para o pedido está em docs/estilo-das-imagens.md. Formato:
 //   { "id": "minha-campanha", "nome": "Nome",
 //     "cenas": [ { "n": 1, "nome": "A ponte", "arquivo": "cena-01.webp", "nota": "texto curto", "inimigo": { "nome": "Sapo", "def": 8, "vida": 10, "dano": 2, "mp": 0 } },
 //                { "n": 10, "nome": "Segredo", "arquivo": "cena-10.webp", "selar": "palavra do mestre" } ],
