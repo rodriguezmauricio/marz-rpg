@@ -25,7 +25,7 @@ campanhas/<campanha>/biblia.md reúne o mundo, os lugares, os NPCs, os itens e a
 ## Da campanha para a websérie
 - Cada crônica vira o roteiro base de um episódio: o resumo vira a narração e os momentos marcantes viram os cortes curtos.
 - Grave o áudio da sessão (com o consentimento da Fran). A voz do mestre com as reações de vocês é o conteúdo mais forte.
-- As imagens de cena e de personagem já geradas servem de base visual para os episódios.
+- As imagens de cena e de personagem já geradas servem de base visual para os episódios. Imagem nova, ou refeita, é sempre anime: ver `estilo-das-imagens.md`.
 
 ## Prova de autoria
 Crônicas e bíblias com data, mais as conversas salvas, formam o histórico de criação de cada história original.

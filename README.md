@@ -17,6 +17,9 @@ Abra `index.html` no navegador, em tela cheia, no computador ligado ao projetor.
 ## Campanhas
 Menu > Campanhas troca de campanha sem apagar as outras e cria campanhas novas, a dois ou solo. Na solo, a tela mostra uma ficha só. Cada campanha tem a sua pasta em `campanhas/` com o briefing do mestre e a bíblia. "Zerar campanha" zera só a que está aberta.
 
+## Imagens: sempre anime
+Toda imagem do jogo, em qualquer campanha, é anime 2D. Antes de pedir uma imagem a qualquer ferramenta, cole o bloco de [`docs/estilo-das-imagens.md`](docs/estilo-das-imagens.md) no começo do pedido.
+
 ## Pastas
 - `img/`: cenas, personagens, ícones, molduras e ornamentos. Em `img/opcoes/` ficam as 8 opções de roupa.
 - `docs/`: briefing do mestre, plano do multiplayer, registro da campanha, diário da websérie, conceito artístico e prompt usado no ChatGPT.

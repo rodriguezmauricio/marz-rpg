@@ -61,7 +61,7 @@ A aluna que esqueceu o nome: devolver-lhe o nome com o livro da biblioteca. Dá 
 O gato da diretora: some na estufa e aparece no observatório. Prêmio: uma poção de 5 de Vida.
 A canção de Orla: aprender os versos e cantar juntos. Prêmio: Mana cheia.
 
-INIMIGOS E LUGARES PARA CRIAR DEPOIS (ainda sem imagem)
+INIMIGOS E LUGARES PARA CRIAR DEPOIS (ainda sem imagem; quando forem desenhados, sempre em anime: docs/estilo-das-imagens.md)
 Grimório Faminto (Defesa 8, Vida 8, dano 2), Esqueleto Estudante, Fada Cinzenta, Sombra do Corredor, Sapo de Prata, Golem de Gelo. Lugares extras: Cozinha da Academia, Jardim dos Espelhos, Dormitório Esquecido, Praia dos Naufrágios.
 
 ESTRUTURA DA SESSÃO
